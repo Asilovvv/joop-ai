@@ -19,7 +19,7 @@ from . import autofill, billing, health, stock
 from .agent.engine import handle_incoming
 from .catalog import parse_price
 from .channels.base import IncomingMessage
-from .models import Business, Conversation, ConversationNote, Faq, Message, Prospect, Service, Staff
+from .models import Business, Conversation, Faq, Message, Prospect, Service, Staff
 from .niches import all_packs
 from .presets import create_business
 from .slots import generate_slots
@@ -89,11 +89,10 @@ def run_dialogue(session: Session, business: Business, get_llm: Any, lang: str, 
     conv = session.exec(select(Conversation).where(Conversation.business_id == business.id, Conversation.channel == "console",
                                                    Conversation.chat_id == PITCH_CHAT)).first()
     if conv is not None:
-        for m in session.exec(select(Message).where(Message.conversation_id == conv.id)).all():
-            session.delete(m)
-        for n in session.exec(select(ConversationNote).where(ConversationNote.conversation_id == conv.id)).all():
-            session.delete(n)
-        session.delete(conv)
+        # The old dialogue stays as it is: a booking it made points to it, and deleting it would fail on that key.
+        # Its chat id is freed for the new dialogue; it is a test chat of the demo, not counted anywhere.
+        conv.chat_id = f"{PITCH_CHAT}-old-{secrets.token_hex(4)}"
+        session.add(conv)
         session.flush()
     first = session.exec(select(Service).where(Service.business_id == business.id).order_by(Service.sort)).first()
     service = (first.name_ky if lang == "ky" and first and first.name_ky else first.name if first else "услуга").lower()
