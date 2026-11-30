@@ -42,7 +42,7 @@ from ..slots import (CLOSED, MAX_GENERATE_DAYS, claim_slot, free_on_day, generat
                      seats_left, seats_needed)
 from ..stats import TEST_CHANNEL, activity, not_test, real_conversation, test_conversations
 from ..timeutil import local_now, parse_days_off, parse_hhmm, utc_to_local, utcnow
-from .app import _base_url, _by_phone, _delete_service, _login_fails, _retire_staff, _rt, _settings, cancel_booking, client_ip, move_order, record_failure, throttled
+from .app import _base_url, _by_phone, _delete_service, _login_fails, _retire_staff, _rt, _settings, ai_state, cancel_booking, client_ip, move_order, record_failure, throttled
 from .saas import checklist, unique_slug
 from .menu import qr_rows
 
@@ -545,7 +545,8 @@ def mobile_bookings(request: Request, day: str = "", days: int = 1):
 def mobile_summary(request: Request):
     """Counts for the app's home screen: active bookings today, tomorrow and in the next 7 days, and the next visit;
     and `period`: the panel's line while the AI is about to stop or has stopped for payment (joop/period_end.py), with
-    `pay_url` for the owner to pay in the browser, None otherwise."""
+    `pay_url` for the owner to pay in the browser, None otherwise; and `ai`: whether customers get the AI's answers
+    right now, as the panel's first chip says it (app.ai_state: ok, off, stopped, down) — the app writes the words."""
     with new_session() as s:
         who = _signed_in(s, request)
         if who is None:
@@ -564,7 +565,8 @@ def mobile_summary(request: Request):
                 "week": len(week),
                 "next": _booking(s, upcoming[0]) if upcoming else None,
                 "deposits": [_booking(s, b) for b in to_check],
-                "period": _period_line(s, request, who)}
+                "period": _period_line(s, request, who),
+                "ai": ai_state(s, who.business, utcnow(), _rt(request).can_answer)}
 
 
 def _period_line(s: Session, request: Request, who: Who) -> dict | None:
