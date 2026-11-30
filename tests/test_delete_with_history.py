@@ -241,3 +241,25 @@ def test_delete_item_alone(business):
         stock.delete_item(s, s.get(Service, item_id))
         s.commit()
     gone_with_its_history(item_id)
+
+
+def test_an_add_on_deleted_is_not_offered_by_its_number_to_the_next_item(business):
+    """Review of #334: SQLite gives a deleted add-on's number to the next item, which the AI then offered to
+    customers after a booking («Имплант под ключ — 45 000 сом»). The item that offered it stops offering it."""
+    with db.new_session() as s:
+        base = s.exec(select(Service).where(Service.business_id == business.id)).first()
+        addon = Service(business_id=business.id, name="Фторирование", price="500", price_value=500)
+        s.add(addon)
+        s.commit()
+        base.upsell_id = addon.id
+        s.add(base)
+        s.commit()
+        base_id, addon_id = base.id, addon.id
+    with db.new_session() as s:
+        stock.delete_item(s, s.get(Service, addon_id))
+        s.commit()
+        assert s.get(Service, base_id).upsell_id == 0
+    with db.new_session() as s:  # the next item takes the freed number (SQLite reuses it) and is not offered
+        s.add(Service(business_id=business.id, name="Имплант под ключ", price="45 000", price_value=45000))
+        s.commit()
+        assert s.get(Service, base_id).upsell_id == 0
