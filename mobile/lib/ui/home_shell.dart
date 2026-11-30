@@ -296,6 +296,17 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     : Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 0), child: PeriodBanner(line: line));
               },
             ),
+            // The same place says when customers are not answered for another reason: the owner's switch, or a
+            // model failing for everyone (then their messages come as leads, and people answer them).
+            BlocBuilder<SummaryCubit, SummaryState>(
+              buildWhen: (a, b) => a.summary?.ai != b.summary?.ai,
+              builder: (context, state) {
+                final ai = state.summary?.ai;
+                return ai == 'off' || ai == 'down'
+                    ? Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 0), child: AiBanner(state: ai!))
+                    : const SizedBox.shrink();
+              },
+            ),
             Expanded(child: IndexedStack(index: _index, children: [for (final t in tabs) _screen(t)])),
           ]),
           floatingActionButton: tabs[_index] == _Tab.today || tabs[_index] == _Tab.bookings

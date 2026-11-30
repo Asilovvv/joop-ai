@@ -136,6 +136,9 @@ class FakeJoop {
   /// The summary's line about the end of the trial or paid month (null: nothing to say).
   Map<String, dynamic>? period;
 
+  /// The summary's `ai`: whether customers get the AI's answers now (ok, off, stopped, down).
+  String aiState = 'ok';
+
   /// The owner's test chat (/api/mobile/try).
   final tryChat = <Map<String, dynamic>>[];
 
@@ -503,7 +506,7 @@ class FakeJoop {
       return json({'today': on('2026-11-13'), 'tomorrow': on('2026-11-14'), 'week': active.length,
           'next': active.isEmpty ? null : active.first,
           'deposits': active.where((b) => (b['deposit'] as Map?)?['status'] == 'check').toList(),
-          'period': period});
+          'period': period, 'ai': aiState});
     }
     final deposit = RegExp(r'^/api/mobile/bookings/(\d+)/deposit$').firstMatch(path);
     if (deposit != null) {

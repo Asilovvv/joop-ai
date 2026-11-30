@@ -7,7 +7,7 @@ two sides: the business's owner and staff (sign-in, bookings) and customers (a b
 | --- | --- |
 | `POST /api/mobile/login` | `{"company", "password", "user"?}` → a token and who signed in (`owner`, `staff` or `master`) |
 | `GET /api/mobile/me` | the business and the person behind the token |
-| `GET /api/mobile/summary` | active bookings today, tomorrow and in 7 days, the next visit, and `period`: the line about the end of the trial or paid month (shown above every tab) |
+| `GET /api/mobile/summary` | active bookings today, tomorrow and in 7 days, the next visit, and `period`: the line about the end of the trial or paid month (shown above every tab); `ai`: whether customers get the AI's answers right now, as the panel's first chip says it — `ok`, `off` (the owner's switch), `stopped` (payment: `period` says it), `down` (the model fails for everyone); the app shows `off` and `down` above every tab |
 | `GET /api/mobile/bookings?day=YYYY-MM-DD&days=N` | bookings of `N` days (1–31) from `day`, the business's local date |
 | `POST /api/mobile/bookings/{id}/cancel` | cancels a booking and frees its time, the same code as the panel's button |
 | `GET /api/mobile/orders` | open orders, newest first, then the last 30 closed; each with its next steps |
