@@ -42,7 +42,7 @@ PROBE_QUIET = timedelta(minutes=1)  # no probe right after a call: a late answer
 PING = 'Reply with the JSON {"reply": "ok"}.'
 
 _lock = threading.Lock()
-_recent: deque[tuple[datetime, str, bool]] = deque(maxlen=50)  # when, the reason, the provider's own failure
+_recent: deque[tuple[datetime, str, bool, bool]] = deque(maxlen=50)  # when, the reason, the provider's own failure, a late retry
 _unsure = False  # the last call failed, whatever the cause, and none has succeeded since
 _in_a_row = 0  # calls the provider itself failed since the model last answered
 _next_probe: datetime | None = None
@@ -100,12 +100,14 @@ def reason_of(exc: BaseException) -> str:
     return known.get(kind) or f"ошибка вызова модели ({type(exc.__cause__ or exc).__name__})"
 
 
-def record_failure(exc: BaseException, now: datetime, probe: bool = False) -> None:
-    """A model call failed. `probe`: the server's own small call, which fails only when the model fails for all."""
+def record_failure(exc: BaseException, now: datetime, probe: bool = False, late: bool = False) -> None:
+    """A model call failed. `probe`: the server's own small call, which fails only when the model fails for all.
+    `late`: a retry of one waiting chat (joop/recovery.py). A refusal that only this chat's request gets counts as
+    the provider's failure until the probe asks the model itself; the probe is never held back by a late retry."""
     global _unsure, _in_a_row
     theirs = probe or kind_of(exc) != "output"
     with _lock:
-        _recent.append((now, reason_of(exc), theirs))
+        _recent.append((now, reason_of(exc), theirs, late))
         _unsure = True
         _in_a_row += theirs
 
@@ -120,7 +122,7 @@ def record_success(now: datetime) -> None:
 
 def last_reason(now: datetime) -> str:
     with _lock:
-        recent = [r for t, r, _theirs in _recent if now - t <= WINDOW]
+        recent = [r for t, r, _theirs, _late in _recent if now - t <= WINDOW]
     return recent[-1] if recent else ""
 
 
@@ -137,7 +139,7 @@ def probe(rt, now: datetime, down: bool = False) -> bool | None:
     None: nothing to ask. The scheduler asks every tick, after the businesses' jobs."""
     global _next_probe
     with _lock:  # an unusable answer (BadOutput) tells nothing of the provider: only its own failures make a probe wait
-        asked = next((t for t, _reason, theirs in reversed(_recent) if theirs), None)
+        asked = next((t for t, _reason, theirs, late in reversed(_recent) if theirs and not late), None)
         due = ((_unsure or down) and (asked is None or now - asked >= PROBE_QUIET)
                and (_next_probe is None or now >= _next_probe))
         if due:
@@ -190,7 +192,7 @@ def status(session: Session, now: datetime) -> Status:
     last_at = session.exec(select(func.max(Lead.created_at)).where(Lead.kind == "error", Lead.created_at >= since)).one()
     with _lock:
         success = _last_success
-        known = [theirs for t, _reason, theirs in _recent if t >= since]
+        known = [theirs for t, _reason, theirs, _late in _recent if t >= since]
     # after a restart the requests outnumber what the server remembers: then their cause is unknown, and they count
     output_only = bool(failures) and len(known) >= failures and not any(known)
     return Status(failures=failures, reason=last_reason(now), last_at=last_at, last_success=success,
