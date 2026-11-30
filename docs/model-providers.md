@@ -36,3 +36,6 @@ LLM_PROVIDER=openai LLM_BASE_URL=<endpoint> LLM_API_KEY=<key> JOOP_MODEL=<model 
 ```
 
 On GitHub: add the repository secret `LLM_API_KEY`, then Actions → eval → Run workflow with `provider=openai`, `base_url` and `model` filled in. Cost in the results is shown only for models with a known price (`joop/pricing.py`).
+
+The demo video is recorded the same way: Actions → demo-video → Run workflow with the same three inputs. Its title card
+names the model that answered.
