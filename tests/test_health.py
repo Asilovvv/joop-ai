@@ -109,7 +109,7 @@ def test_founder_hears_once_when_the_ai_is_back(business, settings, rt, llm):
     sent = _Alerts(posted)  # the Monday digest (joop/founder_digest.py) also goes to the founder: not an alert
     fail(business.id, 3)
     sched = Scheduler(rt, 300)
-    llm.replies = [credit_error]  # still down at the first round: the waiting customers are tried and stay waiting
+    llm.replies = [credit_error] * 2  # still down at the first round: the waiting customer's retry, then the server's own call
     sched.tick(NOW_UTC + timedelta(minutes=1))
     assert len(sent) == 1 and "ИИ не отвечает клиентам" in sent[0][1]["text"]
 
@@ -133,7 +133,7 @@ def test_founder_hears_once_when_the_ai_is_back(business, settings, rt, llm):
     assert len(sent) == 2  # said once
 
     fail(business.id, 3, now=NOW_UTC + timedelta(minutes=20), tag="c")  # a new outage gets its own alert at once
-    llm.replies = [credit_error]
+    llm.replies = [credit_error] * 2  # the waiting customer's retry, then the server's own call
     sched.tick(NOW_UTC + timedelta(minutes=21))
     assert len(sent) == 3 and "ИИ не отвечает клиентам" in sent[2][1]["text"]
 
@@ -181,7 +181,7 @@ def test_the_server_asks_the_model_itself_after_one_unanswered_customer(business
         with db.new_session() as s:
             assert health.status(s, NOW_UTC + timedelta(minutes=minute)).down, minute
     asked = len(llm.calls)
-    assert asked <= (130 - 12) // 5 + 2  # one call a tick at most: the late answer to the customer, or the probe
+    assert asked <= 2 * ((130 - 12) // 5 + 1)  # at most two calls a tick: the late answer to the customer, then the probe
 
     llm.replies = []  # topped up: the fake model answers again
     sched.tick(NOW_UTC + timedelta(minutes=132))
@@ -246,3 +246,44 @@ def test_the_founder_reads_what_the_server_saw():
     assert health.Status(0, "x", None, in_a_row=True).seen == (
         "За последние 30 минут клиенты не писали, но на проверочный вызов сервера модель не отвечает")
 
+
+
+class OneChatRefused(FakeLLM):
+    """The provider answers every request but one chat's: that request is refused (HTTP 400 for it alone)."""
+
+    def respond(self, system, messages, schema=None):
+        self.calls.append({"system": system, "messages": messages, "schema": schema})
+        if any("запрещённое слово" in str(m.get("content")) for m in messages):
+            try:
+                raise RuntimeError("Error code: 400 - Output blocked by content filtering policy")
+            except RuntimeError as exc:
+                raise LLMError("Claude API call failed: BadRequestError") from exc
+        return AgentReply("ok" if system == health.PING else "Чистка — 3 000 сом.")
+
+
+def test_one_chat_refused_by_the_provider_does_not_call_the_model_down_for_everyone(business, settings, rt):
+    """Review of #329: the server retries the refused chat every tick. Each retry is a late failure, and the probe
+    must still ask the model itself: it answers, so nobody is called down while the others are answered."""
+    recovery.reset()
+    llm = rt._llm = OneChatRefused()
+    sent = founder_inbox(rt, settings)
+    sched = Scheduler(rt, 300)
+    at = lambda m: NOW_UTC + timedelta(minutes=m)  # noqa: E731
+
+    def say_to(chat, text, now):
+        with db.new_session() as s:
+            out = handle_incoming(s, s.get(Business, business.id), IncomingMessage("telegram", chat, "text", text, "", f"{chat}-h"),
+                                  lambda: llm, now)
+            s.commit()
+            return out.reply
+
+    assert say_to("other", "Сколько стоит чистка?", at(0)) == "Чистка — 3 000 сом."
+    assert say_to("one-chat", "запрещённое слово", at(1)) == ERROR_REPLY
+    for minute in range(5, 185, 5):
+        if minute in (65, 125):  # once an hour somebody else writes, and is answered
+            assert say_to(f"c{minute}", "Сколько стоит чистка?", at(minute - 1)) == "Чистка — 3 000 сом."
+        sched.tick(at(minute))
+        with db.new_session() as s:
+            assert not health.status(s, at(minute)).down, minute
+    assert not sent
+    assert probes(llm) > 0  # the model was asked itself, and it answered
