@@ -589,7 +589,8 @@ pip install playwright && playwright install chromium     # ffmpeg is needed too
 python scripts/record_demo.py out/demo --captions en      # needs ANTHROPIC_API_KEY
 ```
 
-On GitHub: Actions → demo-video → Run workflow; the MP4 files and the dialogue as text are an artifact of the run.
+On GitHub: Actions → demo-video → Run workflow (with a second provider: `provider=openai`, `base_url` and `model`, as for
+the evaluation); the MP4 files and the dialogue as text are an artifact of the run.
 The run fails and keeps no video when, in the test chat, the model does not answer or the code answers in its
 place; the Kyrgyz answer does not name the price list's price as a number of its own («1 500» is not «500») or is in
 Russian; the answer about free time names a time «Окна» does not show free or leaves out the earliest one; no booking
