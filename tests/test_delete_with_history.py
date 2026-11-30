@@ -263,3 +263,31 @@ def test_an_add_on_deleted_is_not_offered_by_its_number_to_the_next_item(busines
         s.add(Service(business_id=business.id, name="Имплант под ключ", price="45 000", price_value=45000))
         s.commit()
         assert s.get(Service, base_id).upsell_id == 0
+
+
+def test_a_demo_is_refilled_after_its_dialogue_booked(app_client, rt):  # noqa: F811
+    """Review of #334: once the demo's second question booked a time, the next pitch failed on the conversation's
+    foreign key («ИИ сейчас недоступен»), and the old demo stayed."""
+    token = owner_login(app_client)
+    app_client.post("/owner/prospects", data={"name": "Салон «Айгерим»", "niche": "beauty", "instagram": "aigerim.kg", "csrf": token})
+    with db.new_session() as s:
+        pid = s.exec(select(Prospect.id)).one()
+
+    def pitch(replies):
+        rt._llm = FakeLLM(replies)
+        rt._llm.write = lambda instruction, text, usage: json.dumps(FOUND, ensure_ascii=False)
+        return app_client.post(f"/owner/prospects/{pid}", data={"action": "pitch", "source": SOURCE, "csrf": token}, follow_redirects=False)
+
+    assert pitch([AgentReply("Ок."), AgentReply("Ок.")]).headers["location"] == f"/owner/prospects/{pid}/pitch"
+    with db.new_session() as s:
+        b = s.get(Business, s.get(Prospect, pid).demo_business_id)
+        slot = s.exec(select(Slot).where(Slot.business_id == b.id, Slot.status == "free")).first()
+        slot_id = slot.id
+    booked = AgentReply("Записала вас!", booking={"slot_id": slot_id, "name": "Айгерим", "phone": "0555 123 456"})
+    assert pitch([AgentReply("Ок."), booked]).headers["location"] == f"/owner/prospects/{pid}/pitch"
+    with db.new_session() as s:
+        assert len(s.exec(select(Booking).where(Booking.business_id == b.id)).all()) == 1
+
+    response = pitch([AgentReply("Ок."), AgentReply("Ок.")])  # was: error 500, the old demo stayed
+    assert response.headers["location"] == f"/owner/prospects/{pid}/pitch"
+    assert "недоступен" not in app_client.get(response.headers["location"]).text
