@@ -103,6 +103,8 @@ class S {
     required this.goToPay,
     required this.tellOwner,
     required this.payLinkCopied,
+    required this.aiOffLine,
+    required this.aiDownLine,
     required this.bookYourself,
     required this.linkCopied,
     required this.openPublicPage,
@@ -480,6 +482,10 @@ class S {
   final String goToPay;
   final String tellOwner;
   final String payLinkCopied;
+
+  /// Above every tab while customers do not get the AI's answers: the owner's switch is off, or the model fails.
+  final String aiOffLine;
+  final String aiDownLine;
 
   // the customer's card of a business: its booking page and public page
   final String bookYourself;
@@ -892,6 +898,9 @@ class S {
     goToPay: 'Перейти к оплате',
     tellOwner: 'Оплачивает владелец — скажите ему.',
     payLinkCopied: 'Ссылка на оплату скопирована — откройте её в браузере.',
+    aiOffLine: 'ИИ выключен в настройках: клиентам сейчас отвечаете вы.',
+    aiDownLine: 'ИИ сейчас не отвечает: сбой на стороне сервиса. Клиенты получают ответ «Извините, сейчас не получается '
+        'ответить», а их сообщения приходят вам как заявки. Ответьте на них сами, пока ИИ не вернётся.',
     bookYourself: 'Записаться самому — 24/7',
     linkCopied: 'Ссылка скопирована — откройте её в браузере.',
     openPublicPage: _ruOpenPublicPage,
@@ -1275,6 +1284,9 @@ class S {
     goToPay: 'Төлөмгө өтүү', // check with a native speaker
     tellOwner: 'Ээси төлөйт — ага айтып коюңуз.', // check with a native speaker
     payLinkCopied: 'Төлөм шилтемеси көчүрүлдү — аны браузерде ачыңыз.', // check with a native speaker
+    aiOffLine: 'ИИ жөндөөлөрдө өчүрүлгөн: кардарларга азыр сиз жооп бересиз.', // check with a native speaker
+    aiDownLine: 'ИИ азыр жооп бербей жатат: кызматта ката чыкты. Кардарлар «Кечиресиз, азыр жооп бере албай жатабыз» '
+        'деген жооп алышат, ал эми алардын билдирүүлөрү сизге өтүнмө болуп келет. ИИ кайтканча өзүңүз жооп бериңиз.', // check with a native speaker
     bookYourself: 'Өзүңүз жазылыңыз — 24/7', // check with a native speaker
     linkCopied: 'Шилтеме көчүрүлдү — аны браузерде ачыңыз.', // check with a native speaker
     openPublicPage: _kyOpenPublicPage,

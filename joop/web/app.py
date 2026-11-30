@@ -601,21 +601,31 @@ def example_ok(request: Request, csrf: str = Form("")):
     return _back("/panel")
 
 
-def ai_chip(s: Session, b: Business, now: datetime, can_answer: bool) -> tuple[str, str, str]:
-    """The dashboard's first chip: do customers get the AI's answers right now? (class, words, a line for under the
-    chips). Three things stop them, and the chip names the one that does: the owner's switch, the subscription (the
-    banner on top of the page says why and how to pay), and the model itself: when the server cannot call it at all
-    (`can_answer`: Runtime.can_answer, a server without its model key) or when it keeps failing for everyone
-    (joop/health.py; the provider's own words go to the founder only)."""
+def ai_state(s: Session, b: Business, now: datetime, can_answer: bool) -> str:
+    """Do customers get the AI's answers right now? "ok", or the one thing that stops them: "off" (the owner's
+    switch), "stopped" (the subscription), "down" (the model itself: the server cannot call it at all — `can_answer`:
+    Runtime.can_answer, a server without its model key — or it keeps failing for everyone, joop/health.py; the
+    provider's own words go to the founder only). The panel's chip and the app's line say it in their own words."""
     if not b.bot_enabled:
-        return "warn", "ИИ выключен", ""
+        return "off"
     if not billing.access_ok(s, b.id, now):
-        return "warn", "ИИ остановлен", ""
+        return "stopped"
     if not can_answer or model_health.status(s, now).down:
-        return "warn", "ИИ сейчас не отвечает", (
+        return "down"
+    return "ok"
+
+
+def ai_chip(s: Session, b: Business, now: datetime, can_answer: bool) -> tuple[str, str, str]:
+    """The dashboard's first chip, from ai_state: (class, words, a line for under the chips). On "stopped" the banner
+    on top of the page says why and how to pay."""
+    return {
+        "off": ("warn", "ИИ выключен", ""),
+        "stopped": ("warn", "ИИ остановлен", ""),
+        "down": ("warn", "ИИ сейчас не отвечает", (
             "Сбой на стороне сервиса: клиенты получают ответ «Извините, сейчас не получается ответить», а их сообщения "
-            "приходят вам как заявки. Ответьте на них сами, пока ИИ не вернётся.")
-    return "ok", "ИИ отвечает", ""
+            "приходят вам как заявки. Ответьте на них сами, пока ИИ не вернётся.")),
+        "ok": ("ok", "ИИ отвечает", ""),
+    }[ai_state(s, b, now, can_answer)]
 
 
 @router.get("/panel")

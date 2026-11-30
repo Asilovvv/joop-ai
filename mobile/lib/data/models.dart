@@ -200,7 +200,8 @@ class Booking extends Equatable {
 }
 
 class Summary extends Equatable {
-  const Summary({required this.today, required this.tomorrow, required this.week, this.next, this.deposits = const [], this.period});
+  const Summary(
+      {required this.today, required this.tomorrow, required this.week, this.next, this.deposits = const [], this.period, this.ai = 'ok'});
 
   factory Summary.fromJson(Map<String, dynamic> json) => Summary(
         today: json['today'] as int,
@@ -211,6 +212,7 @@ class Summary extends Equatable {
           for (final b in (json['deposits'] as List? ?? const [])) Booking.fromJson(b as Map<String, dynamic>)
         ],
         period: json['period'] == null ? null : PeriodLine.fromJson(json['period'] as Map<String, dynamic>),
+        ai: (json['ai'] as String?) ?? 'ok',
       );
 
   final int today;
@@ -224,8 +226,12 @@ class Summary extends Equatable {
   /// The panel's line while the AI is about to stop or has stopped for payment; null otherwise.
   final PeriodLine? period;
 
+  /// Whether customers get the AI's answers right now, as the panel's first chip says it: ok; off (the owner's switch);
+  /// stopped (payment: [period] says it); down (the model fails for everyone). An older server sends nothing: ok.
+  final String ai;
+
   @override
-  List<Object?> get props => [today, tomorrow, week, next, deposits, period];
+  List<Object?> get props => [today, tomorrow, week, next, deposits, period, ai];
 }
 
 /// The end of the trial or the paid month (joop/period_end.py), as the panel shows it on every page.
