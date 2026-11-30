@@ -367,7 +367,7 @@ def _model_reply(
         health.record_success(now)
     except Exception as exc:
         log.exception("Model call failed for business %s", business.slug)
-        health.record_failure(exc, now)  # the reason for the founder; the business sees only the lead
+        health.record_failure(exc, now, late=late)  # the reason for the founder; the business sees only the lead
         if late:
             raise
         lead = _add_lead(session, business, conv, "error", f"ИИ не смог ответить на сообщение: «{text[:300]}»", now, off)
