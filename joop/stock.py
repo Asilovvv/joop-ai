@@ -124,6 +124,9 @@ def delete_item(session: Session, item: Service) -> None:
     for line in session.exec(select(OrderLine).where(OrderLine.item_id == item.id)).all():
         line.item_id = None
         session.add(line)
+    for other in session.exec(select(Service).where(Service.upsell_id == item.id)).all():
+        other.upsell_id = 0  # an item that offered it stops offering it: its number goes to the next item added
+        session.add(other)
     session.flush()  # these leave before the item
     session.delete(item)
 
