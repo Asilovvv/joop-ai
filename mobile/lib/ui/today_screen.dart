@@ -305,3 +305,32 @@ class PeriodBanner extends StatelessWidget {
     );
   }
 }
+
+/// Customers do not get the AI's answers now for a reason other than payment (that is [PeriodBanner]'s): the owner
+/// switched it off in the panel, or the model fails for every business. Above every tab, as the period line.
+class AiBanner extends StatelessWidget {
+  const AiBanner({super.key, required this.state});
+
+  final String state;
+
+  @override
+  Widget build(BuildContext context) {
+    final down = state == 'down';
+    final scheme = Theme.of(context).colorScheme;
+    final background = down ? scheme.errorContainer : const Color(0xFFFFF1C2);
+    final foreground = down ? scheme.onErrorContainer : const Color(0xFF5C4400);
+    return Container(
+      key: Key('ai-$state'),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(16)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(down ? Icons.error_outline : Icons.pause_circle_outline, color: foreground),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(down ? S.current.aiDownLine : S.current.aiOffLine,
+              style: TextStyle(color: foreground, fontWeight: FontWeight.w600)),
+        ),
+      ]),
+    );
+  }
+}
