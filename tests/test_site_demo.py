@@ -178,3 +178,18 @@ def test_a_failing_model_is_not_offered_to_visitors(site, llm, rt):
     r = say(site, "Сколько стоит маникюр?")
     assert r.json()["reply"] == "Маникюр с покрытием — 1 200 сом." and r.json()["left"] == demo.PER_SESSION - 1  # failures were not counted
 
+
+
+def test_failed_demo_answers_do_not_use_up_the_sites_daily_limit(site, llm, settings, rt):
+    """Review of #329: five failed answers made the next, answered message a 429 «лимит исчерпан» for a day, and a
+    browser's failures were all stored. A failed answer is not stored, so it counts against neither limit."""
+    from joop.agent.llm import AgentReply, LLMError
+
+    low = dataclasses.replace(settings, anthropic_api_key="test-key", site_demo_daily_limit=5)
+    llm.replies = [LLMError("Your credit balance is too low")] * 5
+    with TestClient(create_app(low, rt, init=False)) as c:
+        csrf = page_csrf(c)
+        assert [say(c, f"Сколько стоит маникюр? {n}", csrf=csrf).status_code for n in range(5)] == [503] * 5
+        llm.replies = [AgentReply("Маникюр с покрытием — 1 200 сом.")]
+        r = say(c, "Сколько стоит маникюр?", csrf=csrf)
+        assert r.status_code == 200 and r.json()["reply"] == "Маникюр с покрытием — 1 200 сом."

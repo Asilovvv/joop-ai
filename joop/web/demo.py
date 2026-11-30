@@ -127,6 +127,17 @@ def _give_back_address(ip: str) -> None:
         if count > 0:
             _by_address[ip] = (count - 1, first)
 
+def _forget_failed_exchange(session: Session, business_id: int, chat_id: str, after_message: int) -> None:
+    """Deletes the messages of one chat stored after `after_message` (the visitor's failed question)."""
+    conv = session.exec(select(Conversation).where(Conversation.business_id == business_id, Conversation.channel == "console",
+                                                   Conversation.chat_id == chat_id)).first()
+    if conv is None:
+        return
+    for message in session.exec(select(Message).where(Message.conversation_id == conv.id, Message.id > after_message)).all():
+        session.delete(message)
+    session.commit()
+
+
 def _answer(get_llm, key: str, token: str, text: str, limit: int):
     """The demo's answer, or the response that refuses it. Runs in a worker thread: it waits on the model, which on
     the event loop froze every other request of the server."""
@@ -140,12 +151,17 @@ def _answer(get_llm, key: str, token: str, text: str, limit: int):
             business = demo_business(s, key)
             chat_id = f"site-{key}-{token}"
             incoming = IncomingMessage("console", chat_id, "text", text, "Гость", f"console:{chat_id}:{secrets.token_hex(6)}")
+            last_message = s.exec(select(func.max(Message.id))).one() or 0
             outcome = handle_incoming(s, business, incoming, get_llm)
-            s.commit()
             if outcome.reply == ERROR_REPLY:
                 # The model failed. A customer of a real business is told «передал ваше сообщение администратору» and
                 # staff get the request; a visitor of the site has no administrator to wait for, and is told the truth.
+                # The visitor's message was stored before the model was asked: it is taken out again, so that it uses
+                # up neither the site's daily limit nor the founder's count of customers left without an answer.
+                s.rollback()
+                _forget_failed_exchange(s, business.id, chat_id, last_message)
                 return JSONResponse({"error": UNAVAILABLE}, status_code=503)
+            s.commit()
         except Exception:
             s.rollback()
             log.exception("Site demo failed for %s", key)
