@@ -1,6 +1,7 @@
 # Records the demo walk-through as a video on the real model (scripts/record_demo.py), started by hand:
-# Actions -> demo-video -> Run workflow. Needs the repository secret ANTHROPIC_API_KEY; one recording is a handful
-# of model calls (well under a cent on claude-haiku-5-5).
+# Actions -> demo-video -> Run workflow. Needs the repository secret ANTHROPIC_API_KEY, or, with provider=openai, the
+# secret LLM_API_KEY and the inputs base_url and model (docs/model-providers.md): the same choice as the eval workflow.
+# One recording is a handful of model calls (well under a cent on claude-haiku-5-5).
 # The MP4 files and the dialogue as text are kept as an artifact of the run for 30 days. A recording fails, and keeps
 # no video, when the model does not answer (an empty balance) or the walk breaks: see the script's header. With
 # "both", a language that failed does not take the other one's video with it: what was made is kept, the run is red.
@@ -17,6 +18,14 @@ on:
         description: "Model for this recording (empty = JOOP_MODEL default, claude-haiku-5-5)"
         required: false
         default: ""
+      provider:
+        description: "anthropic, or openai = any OpenAI-compatible API (needs the secret LLM_API_KEY, base_url and model)"
+        required: false
+        default: "anthropic"
+      base_url:
+        description: "OpenAI-compatible endpoint for provider=openai (docs/model-providers.md)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -29,7 +38,36 @@ jobs:
   record:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      JOOP_MODEL: ${{ inputs.model }}
+      LLM_PROVIDER: ${{ inputs.provider }}
+      LLM_BASE_URL: ${{ inputs.base_url }}
+      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+      CAPTIONS: ${{ inputs.captions }}
     steps:
+      - name: The model's key and the inputs, before anything is installed
+        run: |
+          if [ "$LLM_PROVIDER" = "openai" ]; then
+            if [ -z "$LLM_API_KEY" ] || [ -z "$LLM_BASE_URL" ] || [ -z "$JOOP_MODEL" ]; then
+              echo "::error::provider=openai needs the secret LLM_API_KEY and the inputs base_url and model"
+              exit 1
+            fi
+            case "$LLM_BASE_URL" in
+              https://*) ;;
+              *) echo "::error::base_url must start with https:// (the key is sent there)"; exit 1 ;;
+            esac
+          elif [ "$LLM_PROVIDER" != "anthropic" ] && [ -n "$LLM_PROVIDER" ]; then
+            echo "::error::provider must be anthropic or openai"
+            exit 1
+          elif [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::Add the repository secret ANTHROPIC_API_KEY (Settings -> Secrets and variables -> Actions)"
+            exit 1
+          fi
+          case "$CAPTIONS" in
+            both|en|ru) ;;
+            *) echo "::error::captions must be en, ru or both"; exit 1 ;;
+          esac
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
@@ -45,19 +83,10 @@ jobs:
           ffmpeg -version | head -1 && ffprobe -version | head -1
 
       - name: Record
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          JOOP_MODEL: ${{ inputs.model }}
-          CAPTIONS: ${{ inputs.captions }}
         run: |
-          if [ -z "$ANTHROPIC_API_KEY" ]; then
-            echo "::error::Add the repository secret ANTHROPIC_API_KEY (Settings -> Secrets and variables -> Actions)"
-            exit 1
-          fi
           case "$CAPTIONS" in
             both) langs="en ru" ;;
-            en|ru) langs="$CAPTIONS" ;;
-            *) echo "::error::captions must be en, ru or both"; exit 1 ;;
+            *) langs="$CAPTIONS" ;;
           esac
           failed=""
           for lang in $langs; do
