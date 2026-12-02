@@ -13,7 +13,7 @@ from sqlmodel import select
 from .config import get_settings
 from .db import init_db, new_session
 from .models import Business
-from .presets import SlugTaken, create_business
+from .presets import SlugTaken, create_business, showcase
 from .niches import all_packs
 from .profile import ProfileError, apply_profile, load_profile
 from .security import hash_password
@@ -116,10 +116,14 @@ def cmd_create_business(args) -> int:
             return 1
         if profile is not None:
             apply_profile(s, business, profile)
+        if args.showcase:
+            showcase(s, business)
         s.commit()
         print(f"Готово. Логин панели: {business.slug}")
         print(f"Код для уведомлений в Telegram: /admin {business.admin_link_code}")
-        if args.demo:
+        if args.showcase:
+            print("Для показа: пример считается данными компании, страница записи открыта.")
+        elif args.demo:
             print("Добавлены демо-данные ниши и окна на неделю. Замените их в панели на настоящие.")
     return 0
 
@@ -242,7 +246,7 @@ def cmd_dev(args) -> int:
     if not business.telegram_bot_token:
         print("Вставьте токен бота в панели на странице «Каналы» — бот заработает без перезапуска.")
     try:
-        uvicorn.run(create_app(settings, rt), host="127.0.0.1", port=args.port)
+        uvicorn.run(create_app(settings, rt), host=args.host, port=args.port)
     finally:
         poller.stop()
     return 0
@@ -309,6 +313,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--niche", default="dental", choices=sorted(all_packs()), help="ниша: пакет из joop/niches")
     p.add_argument("--password", help="пароль панели (если не указать, спросит)")
     p.add_argument("--demo", action="store_true", help="добавить демо-прайс, врачей и окна")
+    p.add_argument("--showcase", action="store_true",
+                   help="для показа на своём компьютере: пример считается данными компании, страница записи открыта")
     p.set_defaults(func=cmd_create_business)
 
     p = sub.add_parser("import-profile", help="загрузить прайс, вопросы и правила из YAML")
@@ -345,6 +351,8 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("dev", help="панель на компьютере + Telegram без публичного адреса")
     p.add_argument("--slug", required=True)
+    p.add_argument("--host", default="127.0.0.1",
+                   help="0.0.0.0 — панель и страница записи открываются и с телефона в той же сети Wi-Fi (demo.command)")
     p.add_argument("--port", type=int, default=8000)
     p.set_defaults(func=cmd_dev)
 
