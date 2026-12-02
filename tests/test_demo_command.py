@@ -158,3 +158,28 @@ def test_launcher_never_listens_on_plain_http_with_a_servers_settings(folder):
     assert "joop.example.kg" not in done.stdout
     script = (REPO / "demo.command").read_text(encoding="utf-8")
     assert 'export SECURE_COOKIES=false PUBLIC_BASE_URL=""' in script
+
+
+def test_a_gemini_key_is_taken_with_its_provider(folder):
+    """The free Gemini key is the live AI of a show when the Anthropic balance is empty: pasted where the launcher
+    asks for the key, it must set up the provider it belongs to (as deploy/setup.sh does), not stand in for an
+    Anthropic key. A key pasted later for the other provider replaces the first, provider and model too."""
+    unreachable = {"HTTPS_PROXY": "http://127.0.0.1:9", "https_proxy": "http://127.0.0.1:9"}  # the check fails at once
+    gemini = "AIza" + "g" * 35
+    run = _launch(folder, DEMO_PASSWORD="rehearsal-pass-12", DEMO_MODEL_KEY=gemini, **unreachable)
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert gemini not in run.stdout + run.stderr  # the key is never printed
+    assert "Ключ Google Gemini" in run.stdout and "Модель НЕ отвечает" in run.stdout
+    env = _env_file(folder)
+    assert env["LLM_PROVIDER"] == "openai" and env["LLM_API_KEY"] == gemini and env["JOOP_MODEL"] == "gemini-3.8-flash"
+    assert env["LLM_BASE_URL"] == "https://generativelanguage.googleapis.com/v1beta/openai"
+    assert "ANTHROPIC_API_KEY" not in env and stat.S_IMODE((folder / ".env").stat().st_mode) == 0o600
+
+    put = subprocess.run(["bash", "-c", f'PY="{sys.executable}"; eval "$(sed -n "/^put_key()/,/^}}/p" demo.command)"; '
+                                        'printf %s sk-ant-api03-replacement | put_key'],
+                         cwd=folder, capture_output=True, text=True, timeout=60)
+    assert put.returncode == 0 and "Ключ Anthropic" in put.stdout, put.stderr
+    env = _env_file(folder)
+    assert env["ANTHROPIC_API_KEY"] == "sk-ant-api03-replacement"
+    assert not {"LLM_PROVIDER", "LLM_BASE_URL", "LLM_API_KEY", "JOOP_MODEL"} & set(env)  # Anthropic with its default model
+    assert env["SESSION_SECRET"] and env["OWNER_PASSWORD"]  # the rest of the file is kept
