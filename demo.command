@@ -27,12 +27,22 @@ stop() {
 if [ -n "$JOOP_PYTHON" ]; then
   PY="$JOOP_PYTHON"
 else
-  command -v python3 >/dev/null || stop "Не найден python3. Нужен Python 3.11 или новее: https://www.python.org/downloads/"
-  python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)' \
-    || stop "Нужен Python 3.11 или новее, а здесь $(python3 --version 2>&1): https://www.python.org/downloads/"
+  # Finder starts this file without the shell's own settings, so the python3 found first may be the system's old one
+  # while Anaconda, Homebrew or python.org has a newer one: take the first 3.11 or newer.
+  BASE=""
+  for candidate in python3.14 python3.13 python3.12 python3.11 python3 \
+      /opt/anaconda3/bin/python3 "$HOME/anaconda3/bin/python3" /opt/miniconda3/bin/python3 "$HOME/miniconda3/bin/python3" \
+      /opt/homebrew/bin/python3 /usr/local/bin/python3 /Library/Frameworks/Python.framework/Versions/3.*/bin/python3; do
+    if command -v "$candidate" >/dev/null 2>&1 \
+        && "$candidate" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)' 2>/dev/null; then
+      BASE="$candidate"
+      break
+    fi
+  done
   if [ ! -x .venv/bin/python ]; then
-    echo "Первый запуск: создаю окружение .venv…"
-    python3 -m venv .venv || stop "Не удалось создать окружение .venv."
+    [ -n "$BASE" ] || stop "Нужен Python 3.11 или новее, он не найден: https://www.python.org/downloads/ — установите и запустите снова."
+    echo "Первый запуск: создаю окружение .venv ($("$BASE" --version 2>&1))…"
+    "$BASE" -m venv .venv || stop "Не удалось создать окружение .venv."
   fi
   PY=.venv/bin/python
   if [ ! -f .venv/.joop-installed ] || [ requirements.txt -nt .venv/.joop-installed ]; then
