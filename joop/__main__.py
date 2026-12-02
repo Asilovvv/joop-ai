@@ -240,6 +240,7 @@ def cmd_dev(args) -> int:
         print("Компания не найдена. Создайте её: python -m joop create-business --slug ... --name ... --demo")
         return 1
     rt = Runtime(settings)
+    rt.polled.add(business.id)  # its bot answers through this process: «Каналы» connects it without https
     poller = TelegramPoller(rt, business.id)
     poller.start()
     print(f"Панель: http://127.0.0.1:{args.port}/login (логин {business.slug})")

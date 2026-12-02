@@ -113,12 +113,14 @@ bash demo.command      # macOS: double-click demo.command in Finder
 ```
 
 The first run (about 3 minutes, needs the internet) installs the dependencies into `.venv`, writes `.env` with a
-session secret, asks for a demo password (12 characters or more) and the model key, checks the key with one short
-question, and creates the clinic «Демо Стоматология» (login `demo`) as an owner would leave it before a demo: the
+session secret, asks for a demo password (12 characters or more) and the model key — Anthropic (`sk-ant-…`) or Google
+Gemini (`AIza…`, its free tier needs no card; another model than the one the evaluation measured) — checks the key
+with one short question, and creates the clinic «Демо Стоматология» (login `demo`) as an owner would leave it before a demo: the
 example confirmed as its own data and the booking page open (`create-business --showcase`). Every run then serves the
 site, the panel, the founder console (`/owner`, the same password) and Telegram polling on the laptop's Wi-Fi address
 (`dev --host 0.0.0.0`) and prints the links: a phone in the same network books from the QR code on «Табличка на
-стойку», and the mobile app signs in through «Другой сервер». Without a key everything but the AI's answers works.
+стойку», and the mobile app signs in through «Другой сервер». The clinic's bot connects in «Каналы» without an https
+address: this process polls Telegram for it (`Runtime.polled`). Without a key everything but the AI's answers works.
 Not for real customers: plain http, an address that changes with the network, no backups (a server:
 [docs/deploy.md](docs/deploy.md)).
 
