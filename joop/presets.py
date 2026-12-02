@@ -44,3 +44,20 @@ def create_business(
         business.example_niche = niche
         business.name = name.strip() or business.name
     return business
+
+
+def showcase(session: Session, business: Business) -> None:
+    """A demo on one computer (demo.command): what an owner does in the panel before anyone is shown the product.
+    «Это наши настоящие данные» on «Сводка»: the rows still equal to the example count as the business's own, and the
+    example's fictional address, phone and description are cleared, not confirmed (app.example_ok). «Прайс онлайн»:
+    the public page is open, and where the niche books time customers book on it themselves (menu.menu_save).
+    Without the two a QR code leads to a closed page and the page shows no prices."""
+    from . import samples
+
+    for field in samples.example_contacts(business):
+        setattr(business, field, "")
+    business.example_ok = True
+    business.menu_enabled = True
+    if get_pack(business.niche).has("booking"):
+        business.page_booking = True
+    session.add(business)
