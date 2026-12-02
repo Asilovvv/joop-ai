@@ -1,6 +1,7 @@
 """Connecting a business's own Telegram bot by its BotFather token: from the panel's launch checklist and «Каналы»
 (joop/web/saas.py) and from the owner's app (/api/mobile/setup/telegram). The only way a bot token gets saved: it is
-checked with Telegram first, so an unchecked token never shows as connected."""
+checked with Telegram first, so an unchecked token never shows as connected. On a server the bot's webhook is pointed
+here; on a laptop that polls for the business (Runtime.polled) there is nothing to point."""
 
 from __future__ import annotations
 
@@ -46,10 +47,12 @@ def connect(session: Session, rt, settings, business: Business, token: str) -> C
     session.add(business)
     session.commit()
     relink = alerts_other_bot(business)  # the alert chats were linked through the previous bot
-    if not settings.public_base_url.startswith("https://"):
+    if business.id in rt.polled:
+        pass  # this process asks Telegram for the bot's messages itself (python -m joop dev, demo.command): no webhook
+    elif not settings.public_base_url.startswith("https://"):
         return Connected(True, username, [(f"Токен бота @{username} сохранён. Чтобы бот отвечал, серверу нужен адрес https "
                                            "(PUBLIC_BASE_URL).", "error")])
-    if not client.set_webhook(f"{settings.public_base_url}/webhooks/telegram/{business.slug}", business.telegram_secret):
+    elif not client.set_webhook(f"{settings.public_base_url}/webhooks/telegram/{business.slug}", business.telegram_secret):
         return Connected(True, username, [("Не удалось подключить бота. Попробуйте ещё раз через минуту.", "error")])
     notes = [(f"Бот @{username} подключён. Напишите ему — ИИ ответит.", "ok")]
     if relink:

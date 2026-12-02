@@ -1961,6 +1961,7 @@ def channels_page(request: Request):
             "channels",
             b,
             public_base=base,
+            polled=b.id in _rt(request).polled,
             telegram_url=f"{base}/webhooks/telegram/{b.slug}" if base else "",
             meta_url=f"{base}/webhooks/meta" if base else "",
             meta_ready=bool(settings.meta_verify_token and (settings.meta_app_secret or settings.instagram_app_secret)),
@@ -2213,6 +2214,9 @@ def telegram_connect(request: Request, csrf: str = Form("")):
     client = _rt(request).telegram(b)
     if client is None:
         _flash(request, "Сначала сохраните токен бота.", "error")
+        return _back("/panel/channels")
+    if b.id in _rt(request).polled:  # python -m joop dev, demo.command: a webhook would stop the polling the bot answers by
+        _flash(request, "Этот компьютер сам забирает сообщения бота у Telegram: вебхук не нужен, бот уже отвечает.")
         return _back("/panel/channels")
     if not settings.public_base_url.startswith("https://"):
         _flash(request, "Нужен PUBLIC_BASE_URL с https. Для теста на компьютере используйте режим опроса: python -m joop dev.", "error")
