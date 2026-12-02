@@ -24,6 +24,9 @@ class Runtime:
         self.settings = settings
         self.http = http or httpx.Client(timeout=20.0)
         self._llm = llm
+        # Businesses whose Telegram bot this process asks for messages itself (long polling: python -m joop dev, which
+        # demo.command runs). Their bot answers without a webhook, so without a public https address.
+        self.polled: set[int] = set()
         from . import health
 
         health.use_provider(settings.model_api_name)

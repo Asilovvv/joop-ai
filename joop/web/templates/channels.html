@@ -53,7 +53,8 @@
     <button class="btn ghost small" type="submit">Отключить бота</button>
   </form>
   {% endif %}
-  {% if not public_base.startswith('https://') %}<p class="small muted">Сервер запущен без адреса https (PUBLIC_BASE_URL): бот будет отвечать только в режиме опроса на компьютере — <code>python -m joop dev --slug {{ business.slug }}</code>.</p>{% endif %}
+  {% if polled %}<p class="small muted">Этот компьютер сам забирает сообщения бота у Telegram, поэтому публичный адрес не нужен: бот отвечает, пока программа запущена.</p>
+  {% elif not public_base.startswith('https://') %}<p class="small muted">Сервер запущен без адреса https (PUBLIC_BASE_URL): бот будет отвечать только в режиме опроса на компьютере — <code>python -m joop dev --slug {{ business.slug }}</code>.</p>{% endif %}
 </section>
 
 <section class="card stack" id="altegio">
