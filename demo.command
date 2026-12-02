@@ -12,7 +12,7 @@
 # deploy/setup.sh and docs/deploy.md.
 #
 # For scripts and tests: JOOP_PYTHON (use this interpreter and install nothing), DEMO_PASSWORD (no question),
-# DEMO_PREPARE_ONLY=1 (stop before the server starts), PORT (8000).
+# DEMO_MODEL_KEY (the model key, no question), DEMO_PREPARE_ONLY=1 (stop before the server starts), PORT (8000).
 
 cd "$(dirname "$0")" || exit 1
 
@@ -141,10 +141,32 @@ fi
 # --- the model key -----------------------------------------------------------------------------------------------
 has_key() { env_has ANTHROPIC_API_KEY || env_has LLM_API_KEY || [ -n "$ANTHROPIC_API_KEY" ] || [ -n "$LLM_API_KEY" ]; }
 
+put_key() {  # the key from stdin, with the provider its beginning names: Anthropic sk-ant-…, Google Gemini AIza…
+  "$PY" -c '
+import os
+import sys
+from pathlib import Path
+
+key = sys.stdin.read().strip()
+gemini = key.startswith("AIza")  # as deploy/setup.sh tells them; its free tier needs no card (docs/model-providers.md)
+values = ({"LLM_PROVIDER": "openai", "LLM_BASE_URL": "https://generativelanguage.googleapis.com/v1beta/openai",
+           "LLM_API_KEY": key, "JOOP_MODEL": "gemini-3.8-flash"} if gemini else {"ANTHROPIC_API_KEY": key})
+gone = {"ANTHROPIC_API_KEY", "LLM_PROVIDER", "LLM_BASE_URL", "LLM_API_KEY", "JOOP_MODEL"}  # the other provider too
+path = Path(".env")
+lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+kept = [line for line in lines if line.split("=", 1)[0].strip() not in gone]
+handle = os.open(".env.new", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+with os.fdopen(handle, "w", encoding="utf-8") as out:
+    out.write("\n".join([*kept, *(f"{k}={v}" for k, v in values.items())]) + "\n")
+os.replace(".env.new", ".env")
+print("Ключ Google Gemini: отвечает модель gemini-3.8-flash." if gemini else "Ключ Anthropic.")
+'
+}
+
 ask_key() {
   read -r -s -p "Ключ: " KEY; echo
   KEY=$(printf '%s' "$KEY" | tr -d '[:space:]')
-  if [ -n "$KEY" ]; then printf '%s' "$KEY" | env_put ANTHROPIC_API_KEY; fi
+  if [ -n "$KEY" ]; then printf '%s' "$KEY" | put_key; fi
   unset KEY
 }
 
@@ -164,16 +186,20 @@ sys.exit(1)
 PYTHON
 }
 
+if ! has_key && [ -n "$DEMO_MODEL_KEY" ]; then
+  printf '%s' "$DEMO_MODEL_KEY" | put_key
+fi
 if ! has_key && [ -t 0 ]; then
   echo
-  echo "Ключ модели Anthropic (platform.claude.com → API keys, начинается с sk-ant-). Вставьте его и нажмите Enter:"
-  echo "на экране он не показывается и остаётся только в файле .env на этом компьютере."
+  echo "Ключ модели: Anthropic (platform.claude.com → API keys, начинается с sk-ant-) или бесплатный Google Gemini"
+  echo "(aistudio.google.com → Get API key, начинается с AIza). Вставьте его и нажмите Enter: на экране он не"
+  echo "показывается и остаётся только в файле .env на этом компьютере."
   echo "Без ключа — просто Enter: всё работает, кроме ответов ИИ в чате."
   ask_key
 fi
 if has_key; then
   echo "Проверяю ключ модели одним коротким вопросом…"
-  if ! model_answers && [ -t 0 ] && ! env_has LLM_API_KEY; then
+  if ! model_answers && [ -t 0 ]; then
     echo "Вставьте другой ключ, или просто Enter — показ пойдёт без ответов ИИ."
     ask_key
     model_answers
