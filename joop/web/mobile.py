@@ -42,7 +42,7 @@ from ..slots import (CLOSED, MAX_GENERATE_DAYS, claim_slot, free_on_day, generat
                      seats_left, seats_needed)
 from ..stats import TEST_CHANNEL, activity, not_test, real_conversation, test_conversations
 from ..timeutil import local_now, parse_days_off, parse_hhmm, utc_to_local, utcnow
-from .app import _base_url, _by_phone, _delete_service, _login_fails, _retire_staff, _rt, _settings, ai_state, cancel_booking, client_ip, move_order, record_failure, throttled
+from .app import _base_url, _by_phone, _delete_service, _login_fails, _retire_staff, _rt, _settings, ai_state, cancel_booking, client_ip, login_key, move_order, record_failure, throttled
 from .saas import checklist, unique_slug
 from .menu import qr_rows
 
@@ -164,11 +164,11 @@ def _signed_in(s: Session, request: Request) -> Who | None:
 @router.post("/api/mobile/login")
 def mobile_login(request: Request, body: LoginIn):
     company, person, now = body.company.strip().lower(), body.user.strip().lower(), time_module.time()
-    key = f"{company}/{person}" if person else company
-    if throttled(key, request, now):
-        return _fail(429, "Слишком много неудачных попыток. Попробуйте через 15 минут.")
     with new_session() as s:
         business = s.exec(select(Business).where(Business.slug == company)).first() or _by_phone(s, company)
+        key = login_key(business, company, person)
+        if throttled(key, request, now):
+            return _fail(429, "Слишком много неудачных попыток. Попробуйте через 15 минут.")
         user = None
         if business is not None and person:
             user = s.exec(select(PanelUser).where(PanelUser.business_id == business.id, PanelUser.login == person,
