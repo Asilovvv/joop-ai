@@ -150,7 +150,7 @@ from pathlib import Path
 key = sys.stdin.read().strip()
 gemini = key.startswith("AIza")  # as deploy/setup.sh tells them; its free tier needs no card (docs/model-providers.md)
 values = ({"LLM_PROVIDER": "openai", "LLM_BASE_URL": "https://generativelanguage.googleapis.com/v1beta/openai",
-           "LLM_API_KEY": key, "JOOP_MODEL": "gemini-3.8-flash"} if gemini else {"ANTHROPIC_API_KEY": key})
+           "LLM_API_KEY": key, "JOOP_MODEL": "gemini-3.6-flash"} if gemini else {"ANTHROPIC_API_KEY": key})
 gone = {"ANTHROPIC_API_KEY", "LLM_PROVIDER", "LLM_BASE_URL", "LLM_API_KEY", "JOOP_MODEL"}  # the other provider too
 path = Path(".env")
 lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
@@ -159,7 +159,7 @@ handle = os.open(".env.new", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
 with os.fdopen(handle, "w", encoding="utf-8") as out:
     out.write("\n".join([*kept, *(f"{k}={v}" for k, v in values.items())]) + "\n")
 os.replace(".env.new", ".env")
-print("Ключ Google Gemini: отвечает модель gemini-3.8-flash." if gemini else "Ключ Anthropic.")
+print("Ключ Google Gemini: отвечает модель gemini-3.6-flash." if gemini else "Ключ Anthropic.")
 '
 }
 
