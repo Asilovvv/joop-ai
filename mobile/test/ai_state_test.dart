@@ -77,4 +77,11 @@ void main() {
     expect(find.byKey(const Key('ai-down')), findsOneWidget);
     expect(find.textContaining('ИИ кайтканча өзүңүз жооп бериңиз'), findsOneWidget);
   });
+
+  testWidgets('a server without its model key: says so, not «сбой»', (tester) async {
+    await _home(tester, FakeJoop()..aiState = 'nokey');
+    expect(find.byKey(const Key('ai-nokey')), findsOneWidget);
+    expect(find.textContaining('нет ключа модели ИИ'), findsOneWidget);
+    expect(find.textContaining('сбой'), findsNothing);
+  });
 }

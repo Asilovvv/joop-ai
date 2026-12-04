@@ -315,7 +315,7 @@ class AiBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final down = state == 'down';
+    final down = state == 'down' || state == 'nokey';
     final scheme = Theme.of(context).colorScheme;
     final background = down ? scheme.errorContainer : const Color(0xFFFFF1C2);
     final foreground = down ? scheme.onErrorContainer : const Color(0xFF5C4400);
@@ -327,7 +327,7 @@ class AiBanner extends StatelessWidget {
         Icon(down ? Icons.error_outline : Icons.pause_circle_outline, color: foreground),
         const SizedBox(width: 10),
         Expanded(
-          child: Text(down ? S.current.aiDownLine : S.current.aiOffLine,
+          child: Text(state == 'nokey' ? S.current.aiNoKeyLine : (down ? S.current.aiDownLine : S.current.aiOffLine),
               style: TextStyle(color: foreground, fontWeight: FontWeight.w600)),
         ),
       ]),
