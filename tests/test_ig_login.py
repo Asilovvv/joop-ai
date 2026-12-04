@@ -139,15 +139,20 @@ def test_cancelling_at_instagram_says_so(ig_settings, rt, business):
     assert ig.calls == []
 
 
-def test_an_account_of_another_company_is_not_taken(ig_settings, rt, business):
+def test_instagrams_own_login_takes_the_account_back_from_a_company_that_typed_its_id(ig_settings, rt, business):
+    """Security review 4.12: an id typed into «Каналы» by another company used to block the real owner, while Instagram
+    already sent the account's messages to Joop, and they landed in that other company. Logging in at Instagram proves
+    the account is this owner's: the other company loses it."""
     with db.new_session() as s:
         other = Business(slug="other", name="Другая клиника", password_hash="x", ig_account_id="17841400000000001", ig_access_token="t")
         s.add(other)
         s.commit()
+        other_id = other.id
     with app_with(ig_settings, rt, Instagram()) as c:
         state = start(c)
-        assert "уже подключён к другой компании" in c.get(f"/panel/channels/instagram/callback?code=c&state={state}").text
-    assert saved(business.id).ig_account_id == ""
+        assert "подключён" in c.get(f"/panel/channels/instagram/callback?code=c&state={state}").text
+    assert saved(business.id).ig_account_id == "17841400000000001"
+    assert saved(other_id).ig_account_id == "" and saved(other_id).ig_access_token == ""
 
 
 def test_no_button_until_the_server_can_finish(settings, rt, business):

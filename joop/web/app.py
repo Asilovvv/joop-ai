@@ -197,6 +197,8 @@ def _bid(request: Request) -> int:
 # Panel sections only the owner (the company password) opens; staff logins (PanelUser) do the daily work.
 OWNER_ONLY = ("/panel/settings", "/panel/channels", "/panel/altegio", "/panel/crm", "/panel/api", "/panel/setup", "/panel/billing",
               "/panel/accounts", "/panel/broadcasts", "/panel/example")
+# The site chat (webchat.py) runs in an iframe on the business's own site; every other page refuses to be framed.
+EMBEDDABLE = ("/c/",)
 OWNER_NAV = {"settings", "channels", "setup", "billing", "accounts", "broadcasts", "api"}
 # A master's own login (PanelUser.staff_id) opens only her bookings, customers and cash; everything else is the
 # whole business's data. "/panel" sends her to her bookings.
@@ -207,6 +209,9 @@ MASTER_NAV = {"bookings", "customers", "cash"}
 def _business(s: Session, request: Request) -> Business:
     business = s.get(Business, _bid(request))
     if business is None:
+        request.session.clear()
+        raise LoginRequired
+    if request.session.get("opw") != owner_mark(business):  # the company password changed since this login
         request.session.clear()
         raise LoginRequired
     uid = request.session.get("uid")
@@ -499,6 +504,8 @@ def _login_failed(key: str, now: float) -> None:
 
 
 LOGIN_MAX_FAILS_PER_NAME = 50  # from all addresses together: bounds guessing spread over many addresses
+LOGIN_MAX_FAILS_PER_ADDRESS = 30  # from one address over all names: bounds guessing through many spellings of a login
+LOGIN_FAILS_KEPT = 20_000  # counters in memory; the oldest go first
 
 
 def client_ip(request: Request) -> str:
@@ -510,16 +517,33 @@ def client_ip(request: Request) -> str:
 
 
 def throttled(name: str, request: Request, now: float) -> bool:
-    """Too many failures for this name from this address, or for this name overall."""
-    count, first = _login_fails.get(f"{name}|*", (0, now))
-    if now - first <= LOGIN_LOCK_SECONDS and count >= LOGIN_MAX_FAILS_PER_NAME:
-        return True
+    """Too many failures for this name from this address, for this name overall, or from this address overall."""
+    for key, limit in ((f"{name}|*", LOGIN_MAX_FAILS_PER_NAME), (f"*|{client_ip(request)}", LOGIN_MAX_FAILS_PER_ADDRESS)):
+        count, first = _login_fails.get(key, (0, now))
+        if now - first <= LOGIN_LOCK_SECONDS and count >= limit:
+            return True
     return _login_locked(f"{name}|{client_ip(request)}", now)
 
 
 def record_failure(name: str, request: Request, now: float) -> None:
+    if len(_login_fails) >= LOGIN_FAILS_KEPT:  # a flood of made-up names must not grow memory without end
+        for old in sorted(_login_fails, key=lambda k: _login_fails[k][1])[: LOGIN_FAILS_KEPT // 10]:
+            _login_fails.pop(old, None)
     _login_failed(f"{name}|{client_ip(request)}", now)
     _login_failed(f"{name}|*", now)
+    _login_failed(f"*|{client_ip(request)}", now)
+
+
+def login_key(business: Business | None, company: str, person: str) -> str:
+    """The throttle key of the account a login reaches, not of the text typed: «0555-123-456.» and «0555123456»
+    reach one company through its phone and share one counter."""
+    who = f"b{business.id}" if business is not None else f"?{company}"
+    return f"{who}/{person}" if person else who
+
+
+def owner_mark(business: Business) -> str:
+    """Kept in an owner's session: a new company password ends the sessions opened with the old one."""
+    return business.admin_password_hash[-16:]
 
 
 def _by_phone(s: Session, text: str) -> Business | None:
@@ -536,12 +560,12 @@ def login(request: Request, slug: str = Form(""), password: str = Form(""), user
     """The company password logs in the owner; a staff member adds their own login (PanelUser)."""
     _check_csrf(request, csrf)
     company, person, now = slug.strip().lower(), user.strip().lower(), time_module.time()
-    key = f"{company}/{person}" if person else company
-    if throttled(key, request, now):
-        _flash(request, "Слишком много неудачных попыток. Попробуйте через 15 минут.", "error")
-        return _back("/login")
     with new_session() as s:
         business = s.exec(select(Business).where(Business.slug == company)).first() or _by_phone(s, company)
+        key = login_key(business, company, person)
+        if throttled(key, request, now):
+            _flash(request, "Слишком много неудачных попыток. Попробуйте через 15 минут.", "error")
+            return _back("/login")
         account = None
         if business is not None and person:
             account = s.exec(select(PanelUser).where(PanelUser.business_id == business.id, PanelUser.login == person,
@@ -556,6 +580,7 @@ def login(request: Request, slug: str = Form(""), password: str = Form(""), user
         _login_fails.pop(f"{key}|{client_ip(request)}", None)
         request.session.clear()
         request.session["bid"] = business.id
+        request.session["opw"] = owner_mark(business)
         if account is not None:
             request.session["uid"], request.session["who"] = account.id, account.name
             request.session["master"] = bool(account.staff_id)
@@ -1940,7 +1965,8 @@ def settings_password(request: Request, current: str = Form(""), new: str = Form
             b.admin_password_hash = hash_password(new)
             s.add(b)
             s.commit()
-            _flash(request, "Пароль изменён.")
+            request.session["opw"] = owner_mark(b)  # this session stays; every other one ends
+            _flash(request, "Пароль изменён. Все другие входы в панель закрыты.")
     return _back("/panel/settings")
 
 
@@ -2096,8 +2122,17 @@ def _channels_save(request: Request, form):
                 setattr(b, field, value(field))
                 if field == "ig_access_token":
                     b.ig_token_refreshed_at = utcnow()  # a freshly pasted token is valid for 60 days
+        kept = []  # an account id alone proves nothing: whoever typed someone else's id first got their messages
+        for field, token in (("wa_phone_number_id", "wa_access_token"), ("ig_account_id", "ig_access_token")):
+            new_id = value(field)[:120]
+            if new_id and new_id != getattr(b, field) and not value(token):
+                kept.append(field)
         for field in ("wa_phone_number_id", "wa_reminder_template", "wa_missed_call_template", "ig_account_id"):
-            setattr(b, field, value(field)[:120])
+            if field not in kept:
+                setattr(b, field, value(field)[:120])
+        if kept:
+            _flash(request, "Новый ID аккаунта сохраняется только вместе с его токеном доступа, он не сохранён. "
+                            "Для Instagram проще нажать «Подключить Instagram».", "error")
         b.ig_comments = bool(form.get("ig_comments"))
         b.ig_comment_keywords = value("ig_comment_keywords")[:300]
         b.ig_comment_public_reply = value("ig_comment_public_reply")[:200]
@@ -2155,9 +2190,10 @@ def instagram_login_done(request: Request, code: str = "", state: str = "", erro
         return _back("/panel/channels")
     with new_session() as s:
         b = _business(s, request)
-        if s.exec(select(Business).where(Business.ig_account_id == account.account_id, Business.id != b.id)).first():
-            _flash(request, "Этот аккаунт Instagram уже подключён к другой компании.", "error")
-            return _back("/panel/channels")
+        # Instagram's own login proves this owner controls the account now: a company that only typed its id loses it.
+        for other in s.exec(select(Business).where(Business.ig_account_id == account.account_id, Business.id != b.id)).all():
+            other.ig_account_id, other.ig_access_token, other.ig_username = "", "", ""
+            s.add(other)
         b.ig_account_id, b.ig_access_token, b.ig_username = account.account_id, account.token, account.username
         b.ig_token_refreshed_at = utcnow()  # 60 days from now; the scheduler refreshes it weekly
         s.add(b)
@@ -2380,6 +2416,19 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None,
         same_site="lax",
         max_age=14 * 24 * 3600,
     )
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        headers = response.headers
+        headers.setdefault("X-Content-Type-Options", "nosniff")
+        headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        if not request.url.path.startswith(EMBEDDABLE):  # nobody may frame the panel and click for its owner
+            headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+            headers.setdefault("Content-Security-Policy", "frame-ancestors 'self'")
+        if settings.secure_cookies:  # served over https: browsers never try plain http again for a year
+            headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+        return response
+
     app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
     app.include_router(router)
     from .saas import OwnerRequired, router as saas_router  # imported here: saas uses this module's helpers
