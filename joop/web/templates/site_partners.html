@@ -1,0 +1,41 @@
+{% extends "site_base.html" %}
+{% block title %}Партнёрам — Joop AI{% endblock %}
+{% block content %}
+<section class="hero">
+<div class="wrap hero-grid single">
+  <div>
+    <p class="eyebrow">Партнёрам</p>
+    <h1>Настраивайте Joop AI бизнесам и получайте долю с каждой оплаты.</h1>
+    <p class="lead">Для SMM-специалистов, маркетологов, агентств и всех, кто знает владельцев салонов, клиник и кафе. Владельцу некогда разбираться — вы настраиваете, он платит подписку, вы получаете {{ percent }}% с каждой его оплаты, пока он пользуется сервисом.</p>
+    <a class="cta" href="#form">Стать партнёром</a>
+  </div>
+</div>
+</section>
+<section class="block" id="how">
+  <div class="wrap">
+    <h2>Как это работает</h2>
+    <div class="grid3">
+      <div><h3>Ваша ссылка</h3><p>После заявки вы получаете личную ссылку. Бизнес, который зарегистрировался по ней, закрепляется за вами.</p></div>
+      <div><h3>Ваша настройка</h3><p>Заполняете прайс, часы и окна, подключаете каналы. За настройку берёте с клиента сами — эту цену назначаете вы.</p></div>
+      <div><h3>Ваша доля</h3><p>{{ percent }}% с каждой оплаты подписки{% if price %} ({{ '{:,}'.format(price).replace(',', ' ') }} сом в месяц){% endif %}. На личной странице видно, кто подключился и сколько начислено.</p></div>
+    </div>
+    <p class="muted small">Клиенту не нужна своя подписка на ИИ: расходы на модель уже в цене Joop AI. Доля считается с оплат, которые действительно поступили; выплата — переводом по договорённости.</p>
+  </div>
+</section>
+<section class="block" id="form">
+  <div class="wrap">
+    <h2>Заявка</h2>
+    {% for kind, text in flashes %}<p class="flash {{ kind }}" role="status">{{ text }}</p>{% endfor %}
+    <form method="post" action="/studio" class="contact studio-form">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="page" value="/partnery">
+      <label>Имя или название агентства<input name="business_name" required maxlength="120"></label>
+      <label>Телефон или WhatsApp<input name="phone" required inputmode="tel" autocomplete="tel"></label>
+      <label>С какими бизнесами вы работаете и сколько из них могли бы подключить<textarea name="description" rows="5" required minlength="20"></textarea></label>
+      <label class="hp" aria-hidden="true">Сайт<input name="website" tabindex="-1" autocomplete="off"></label>
+      <button class="cta" type="submit">Отправить заявку</button>
+      <p class="muted small">Отправляя заявку, вы соглашаетесь с <a href="/privacy">политикой конфиденциальности</a>.</p>
+    </form>
+  </div>
+</section>
+{% endblock %}

@@ -72,6 +72,8 @@ class Settings:
     signup_enabled: bool = True
     trial_days: int = 14
     price_som: int = 0  # monthly price; 0 = not published yet, sign-up still works with a trial
+    setup_price_som: int = 0  # one-off «настройка под ключ» (/pod-klyuch); 0 = the page names no price
+    partner_percent: int = 20  # share of a referred business's payments named on /partnery; a partner's own is Partner.percent
     annual_months: int = 0  # a year for the price of this many months, offered at the end of the second paid month; 0 = no offer text
     owner_password: str = ""  # founder console password; empty = console disabled
     # The model provider: "anthropic" (default) or "openai" — any OpenAI-compatible API (joop/agent/openai_compat.py).
@@ -168,6 +170,8 @@ def settings_from_env() -> Settings:
         signup_enabled=_flag(env.get("SIGNUP_ENABLED"), True),
         trial_days=_int(env.get("TRIAL_DAYS"), 14),
         price_som=_int(env.get("PRICE_SOM"), 0),
+        setup_price_som=max(0, _int(env.get("SETUP_PRICE_SOM"), 0)),
+        partner_percent=max(0, min(_int(env.get("PARTNER_PERCENT"), 20), 50)),
         annual_months=max(0, min(_int(env.get("ANNUAL_MONTHS"), 0), 12)),
         owner_password=env.get("OWNER_PASSWORD", "").strip(),
         site_demo_daily_limit=_int(env.get("SITE_DEMO_DAILY_LIMIT"), 300),

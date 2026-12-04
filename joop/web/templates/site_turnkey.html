@@ -1,0 +1,45 @@
+{% extends "site_base.html" %}
+{% block title %}Настройка под ключ — Joop AI{% endblock %}
+{% block content %}
+<section class="hero">
+<div class="wrap hero-grid single">
+  <div>
+    <p class="eyebrow">Настройка под ключ</p>
+    <h1>Некогда разбираться? Настроим Joop AI за вас.</h1>
+    <p class="lead">Пришлите прайс и часы работы — фото, файл или ссылку на Instagram. Мы заполним всё сами, подключим каналы и покажем, как ИИ отвечает вашим клиентам. Вам останется проверить и включить.</p>
+    <a class="cta" href="#form">Оставить заявку</a>
+  </div>
+</div>
+</section>
+<section class="block" id="what">
+  <div class="wrap">
+    <h2>Что входит</h2>
+    <div class="grid3">
+      <div><h3>Прайс и расписание</h3><p>Услуги и цены, мастера, часы работы и свободные окна для записи — по вашим материалам, слово в слово.</p></div>
+      <div><h3>Каналы</h3><p>Telegram-бот и чат на сайте — сразу. WhatsApp и Instagram — вместе с вами: их подтверждает Meta, это занимает время.</p></div>
+      <div><h3>Проверка и обучение</h3><p>Тестовый диалог на русском и кыргызском при вас, страница записи с QR-кодом и 30 минут объяснений для администратора.</p></div>
+    </div>
+    <p class="lead">{% if setup_price %}Настройка — <b>{{ '{:,}'.format(setup_price).replace(',', ' ') }} сом</b>, один раз.{% else %}Стоимость настройки назовём после заявки — она зависит от размера прайса и числа каналов.{% endif %}
+    Дальше — обычная подписка{% if price %}: {{ '{:,}'.format(price).replace(',', ' ') }} сом в месяц{% endif %}, первые {{ trial_days }} дней бесплатно. Расходы на ИИ включены: отдельная подписка на ИИ вам не нужна.</p>
+    <p class="muted small">Цены, которые называет ИИ, берутся только из вашего прайса. Хотите настроить сами — <a href="/signup">регистрация</a> занимает несколько минут.</p>
+  </div>
+</section>
+<section class="block" id="form">
+  <div class="wrap">
+    <h2>Заявка</h2>
+    {% for kind, text in flashes %}<p class="flash {{ kind }}" role="status">{{ text }}</p>{% endfor %}
+    <form method="post" action="/studio" class="contact studio-form">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="page" value="/pod-klyuch">
+      <label>Название бизнеса<input name="business_name" required maxlength="120"></label>
+      <label>Сфера<select name="niche">{% for key, p in packs.items() %}<option value="{{ key }}" {{ 'selected' if key == 'dental' }}>{{ p.label }}</option>{% endfor %}</select></label>
+      <label>Ваше имя<input name="contact_name" maxlength="80" autocomplete="name"></label>
+      <label>Телефон или WhatsApp<input name="phone" required inputmode="tel" autocomplete="tel"></label>
+      <label>Где клиенты вам пишут и где посмотреть прайс (Instagram, сайт, 2ГИС)<textarea name="description" rows="5" required minlength="20"></textarea></label>
+      <label class="hp" aria-hidden="true">Сайт<input name="website" tabindex="-1" autocomplete="off"></label>
+      <button class="cta" type="submit">Отправить заявку</button>
+      <p class="muted small">Отправляя заявку, вы соглашаетесь с <a href="/privacy">политикой конфиденциальности</a>.</p>
+    </form>
+  </div>
+</section>
+{% endblock %}
