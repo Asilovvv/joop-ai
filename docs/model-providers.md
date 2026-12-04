@@ -24,7 +24,7 @@ The client asks for JSON by schema; a service that does not accept that falls ba
 ## On the server
 
 `deploy/setup.sh` asks for one key: one starting with `sk-ant-` sets up Anthropic; one starting with `AIza`
-sets up Gemini (`LLM_PROVIDER=openai`, the endpoint above, `JOOP_MODEL` asked with `gemini-3.8-flash` as the
+sets up Gemini (`LLM_PROVIDER=openai`, the endpoint above, `JOOP_MODEL` asked with `gemini-3.6-flash` as the
 default) and reminds the owner about the paid tier. `check --live` then makes one call through that client.
 
 ## Running the evaluation on a second provider

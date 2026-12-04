@@ -13,7 +13,7 @@ sudo bash setup.sh
 ```
 
 It asks three questions: the domain, the model key — Anthropic (`sk-ant-…`) or Google Gemini (`AIza…`; then
-also the model id, Enter for `gemini-3.8-flash`; on real customers use Gemini's paid tier, see
+also the model id, Enter for `gemini-3.6-flash`; on real customers use Gemini's paid tier, see
 `docs/model-providers.md`) — the subscription price (Enter to decide later),
 and, optionally, a Telegram bot token for your outage alerts (then it asks you to message the bot and finds
 your chat id itself). It does steps 3–5 for you: installs Docker and git, gets the code into `/opt/joop-ai`,

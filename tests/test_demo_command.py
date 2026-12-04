@@ -171,7 +171,7 @@ def test_a_gemini_key_is_taken_with_its_provider(folder):
     assert gemini not in run.stdout + run.stderr  # the key is never printed
     assert "Ключ Google Gemini" in run.stdout and "Модель НЕ отвечает" in run.stdout
     env = _env_file(folder)
-    assert env["LLM_PROVIDER"] == "openai" and env["LLM_API_KEY"] == gemini and env["JOOP_MODEL"] == "gemini-3.8-flash"
+    assert env["LLM_PROVIDER"] == "openai" and env["LLM_API_KEY"] == gemini and env["JOOP_MODEL"] == "gemini-3.6-flash"
     assert env["LLM_BASE_URL"] == "https://generativelanguage.googleapis.com/v1beta/openai"
     assert "ANTHROPIC_API_KEY" not in env and stat.S_IMODE((folder / ".env").stat().st_mode) == 0o600
 

@@ -73,7 +73,7 @@ else
     case "$JOOP_MODEL_KEY" in
         sk-ant-*) JOOP_PROVIDER=anthropic ;;
         AIza*)    JOOP_PROVIDER=gemini
-                  ask "Модель Gemini (Enter — gemini-3.8-flash): " JOOP_GEMINI_MODEL gemini-3.8-flash ;;
+                  ask "Модель Gemini (Enter — gemini-3.6-flash): " JOOP_GEMINI_MODEL gemini-3.6-flash ;;
         *)        fail "ключ Anthropic начинается с sk-ant-, ключ Gemini — с AIza" ;;
     esac
     ask "Цена подписки в сомах в месяц (Enter — решите позже): " JOOP_PRICE_SOM ""
