@@ -618,6 +618,12 @@ def ai_state(s: Session, b: Business, now: datetime, can_answer: bool) -> str:
 def ai_chip(s: Session, b: Business, now: datetime, can_answer: bool) -> tuple[str, str, str]:
     """The dashboard's first chip, from ai_state: (class, words, a line for under the chips). On "stopped" the banner
     on top of the page says why and how to pay."""
+    state = ai_state(s, b, now, can_answer)
+    if state == "down" and not can_answer:  # not a failure: this server was started without its model key
+        return ("warn", "ИИ сейчас не отвечает", (
+            "У этого сервера нет ключа модели ИИ, поэтому ИИ не отвечает; всё остальное работает. Клиенты получают ответ "
+            "«Извините, сейчас не получается ответить», а их сообщения приходят вам как заявки. Ключ задаёт тот, кто "
+            "запускает сервер: при показе на своём компьютере — при запуске demo.command."))
     return {
         "off": ("warn", "ИИ выключен", ""),
         "stopped": ("warn", "ИИ остановлен", ""),
@@ -625,7 +631,7 @@ def ai_chip(s: Session, b: Business, now: datetime, can_answer: bool) -> tuple[s
             "Сбой на стороне сервиса: клиенты получают ответ «Извините, сейчас не получается ответить», а их сообщения "
             "приходят вам как заявки. Ответьте на них сами, пока ИИ не вернётся.")),
         "ok": ("ok", "ИИ отвечает", ""),
-    }[ai_state(s, b, now, can_answer)]
+    }[state]
 
 
 @router.get("/panel")
