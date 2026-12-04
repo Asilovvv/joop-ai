@@ -603,7 +603,8 @@ def verdicts(lab) -> list[Verdict]:
 # their caller another way and say so before anything else (a payment provider's signature, an API key, JSON-RPC).
 PUBLIC = {
     "GET /", "GET /vozmozhnosti", "GET /privacy", "GET /data-deletion", "GET /offline", "GET /sw.js", "GET /health",
-    "GET /login", "GET /signup", "GET /audit", "GET /studio", "GET /owner/login", "POST /owner/login",
+    "GET /login", "GET /signup", "GET /audit", "GET /studio", "GET /pod-klyuch", "GET /partnery", "GET /owner/login",
+    "POST /owner/login",
     "GET /ai/{slug}", "GET /site/{slug}", "GET /r/{code}", "GET /partner/{secret}", "GET /t/{token}", "GET /test/{code}",
     "GET /c/{slug}", "POST /c/{slug}/chat", "GET /c/{slug}/updates", "GET /c/{slug}/widget.js",
     "GET /m/{slug}", "GET /m/{slug}/qr.svg", "GET /m/{slug}/book", "POST /m/{slug}/book", "GET /m/{slug}/book/{token}",

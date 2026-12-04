@@ -38,24 +38,48 @@ def studio_form(request: Request):
 @router.post("/studio")
 def studio_order(request: Request, kind: str = Form("site"), business_name: str = Form(""), contact_name: str = Form(""),
                  phone: str = Form(""), niche: str = Form("other"), description: str = Form(""), website: str = Form(""),
-                 csrf: str = Form("")):
+                 page: str = Form("/studio"), csrf: str = Form("")):
     _check_csrf(request, csrf)
+    page = page if page in studio.FORM_PAGES else "/studio"  # the form's own page, never an address from outside
+    kind = studio.FORM_PAGES[page] or (kind if kind in studio.KINDS else "other")
     if website:  # honeypot
-        return _back("/studio")
+        return _back(page)
     if time.time() - float(request.session.get("studio_at", 0) or 0) < 30:
         _flash(request, "Заявка уже отправлена. Подождите полминуты, если хотите отправить ещё одну.", "error")
-        return _back("/studio#form")
+        return _back(f"{page}#form")
     if len(business_name.strip()) < 2 or len(re.sub(r"\D", "", phone)) < 9 or len(description.strip()) < 20:
         _flash(request, "Укажите название, телефон и опишите, что нужно (хотя бы пару предложений).", "error")
-        return _back("/studio#form")
+        return _back(f"{page}#form")
     with new_session() as s:
-        s.add(StudioRequest(kind=kind if kind in studio.KINDS else "other", business_name=business_name.strip()[:120],
+        s.add(StudioRequest(kind=kind, business_name=business_name.strip()[:120],
                             contact_name=contact_name.strip()[:80], phone=phone.strip()[:40],
                             niche=niche if niche in all_packs() else "other", description=description.strip()[:4000]))
         s.commit()
     request.session["studio_at"] = time.time()
     _flash(request, "Спасибо! Заявка принята — мы свяжемся с вами по телефону или в WhatsApp.")
-    return _back("/studio#form")
+    return _back(f"{page}#form")
+
+
+def _form_page(request: Request, template: str, **ctx):
+    from .app import _csrf, _site
+
+    return _site(request, template, csrf=_csrf(request), flashes=request.session.pop("flash", []), packs=picker_packs(),
+                 updated="04.12.2026", **ctx)
+
+
+@router.get("/pod-klyuch")
+def turnkey_page(request: Request):
+    """«Настройка под ключ»: the owner sends the price list, we set the AI administrator up; the request goes to the
+    founder's Studio queue. Most owners will not fill a panel themselves, however short the checklist is."""
+    s = _settings(request)
+    return _form_page(request, "site_turnkey.html", setup_price=s.setup_price_som, price=s.price_som, trial_days=s.trial_days)
+
+
+@router.get("/partnery")
+def partners_page(request: Request):
+    """For those who set businesses up and bring them in: the share, how it is counted, and an application."""
+    s = _settings(request)
+    return _form_page(request, "site_partners.html", percent=s.partner_percent, price=s.price_som)
 
 
 @router.get("/site/{slug}")
@@ -80,7 +104,7 @@ def owner_studio(request: Request, status: str = ""):
             q = q.where(StudioRequest.status == status)
         items = s.exec(q).all()
     rows = [{"r": r, "site": json.loads(r.content_json) if r.content_json else None} for r in items]
-    return _owner_render(request, "owner_studio.html", active="studio", rows=rows, kinds=studio.KINDS,
+    return _owner_render(request, "owner_studio.html", active="studio", rows=rows, kinds=studio.REQUEST_KINDS,
                          statuses=studio.STATUSES, current=status, base=_settings(request).public_base_url)
 
 

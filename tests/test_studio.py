@@ -140,3 +140,59 @@ def test_studio_order_becomes_joop_company_with_trial(client):
     client.post(f"/owner/studio/{rid}", data={"action": "save", "booking_url": "https://t.me/dent_jal_bot", "csrf": token})
     site = client.get("/site/dent-dzhal").text
     assert "Записаться через ИИ" in site and "https://t.me/dent_jal_bot" in site
+
+
+# --- «Настройка под ключ» and the partners' page: the same queue, their own pages ---------------------------------
+
+
+def _send(client, page, **over):
+    token = csrf_of(client.get(page).text)
+    data = {"business_name": "Салон «Айгерим»", "contact_name": "Айгерим", "phone": "0555 123 456", "niche": "beauty",
+            "description": "Пишут в Instagram @aigerim.kg, прайс там же в закрепе.", "page": page, "csrf": token}
+    data.update(over)
+    return client.post("/studio", data=data, follow_redirects=False)
+
+
+def test_a_turnkey_request_lands_in_the_founders_queue_and_returns_to_its_page(client):
+    page = client.get("/pod-klyuch").text
+    assert "Настроим Joop AI за вас" in page and "отдельная подписка на ИИ вам не нужна" in page
+    r = _send(client, "/pod-klyuch")
+    assert r.headers["location"] == "/pod-klyuch#form"
+    assert "Заявка принята" in client.get("/pod-klyuch").text
+    with db.new_session() as s:
+        item = s.exec(select(StudioRequest)).one()
+        assert (item.kind, item.niche, item.status) == ("setup", "beauty", "new")
+    owner_login(client)
+    assert "Настройка Joop AI под ключ" in client.get("/owner/studio").text  # named in the queue, not a bare «setup»
+
+
+def test_a_partner_application_is_its_own_kind_and_the_form_cannot_pick_it_elsewhere(client):
+    assert _send(client, "/partnery", business_name="SMM-агентство Нур").headers["location"] == "/partnery#form"
+    with db.new_session() as s:
+        assert s.exec(select(StudioRequest)).one().kind == "partner"
+        s.delete(s.exec(select(StudioRequest)).one())
+        s.commit()
+    client.cookies.clear()  # the 30-second guard is per browser
+    assert _send(client, "/studio", kind="partner").headers["location"] == "/studio#form"
+    with db.new_session() as s:
+        assert s.exec(select(StudioRequest)).one().kind == "other"  # the Studio form offers only its own kinds
+
+
+def test_the_form_returns_only_to_its_own_pages(client):
+    token = csrf_of(client.get("/studio").text)
+    r = client.post("/studio", follow_redirects=False, data={
+        "business_name": "Салон", "phone": "0555 123 456", "description": "Нужен сайт-визитка с прайсом и адресом.",
+        "page": "https://evil.example/", "csrf": token})
+    assert r.headers["location"] == "/studio#form"
+
+
+def test_prices_on_the_pages_are_the_servers_own_or_absent(saas_settings, rt, engine):  # noqa: F811
+    import dataclasses
+
+    with TestClient(create_app(saas_settings, rt, init=False)) as c:
+        assert "Стоимость настройки назовём после заявки" in c.get("/pod-klyuch").text  # no price set: none invented
+        assert "20% с каждой его оплаты" in c.get("/partnery").text  # Partner.percent's default
+    priced = dataclasses.replace(saas_settings, setup_price_som=5000, partner_percent=25, price_som=3000)
+    with TestClient(create_app(priced, rt, init=False)) as c:
+        assert "5 000 сом" in c.get("/pod-klyuch").text and "3 000 сом в месяц" in c.get("/pod-klyuch").text
+        assert "25% с каждой его оплаты" in c.get("/partnery").text

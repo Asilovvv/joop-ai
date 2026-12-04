@@ -11,6 +11,10 @@ import re
 from typing import Any
 
 KINDS = {"site": "Сайт-визитка", "slides": "Презентация", "menu": "Меню или прайс", "other": "Другое"}
+# Requests from the site's other forms land in the same queue of the founder: «Настройка под ключ» (/pod-klyuch) and
+# a partner's application (/partnery). They are not offered in the Studio form's own list.
+REQUEST_KINDS = {**KINDS, "setup": "Настройка Joop AI под ключ", "partner": "Заявка партнёра"}
+FORM_PAGES = {"/studio": None, "/pod-klyuch": "setup", "/partnery": "partner"}  # the page a form sits on → its kind
 STATUSES = {"new": "Новая", "draft": "Черновик готов", "sent": "Отправлено клиенту", "paid": "Оплачено",
             "done": "Сдано", "lost": "Отказ"}
 
