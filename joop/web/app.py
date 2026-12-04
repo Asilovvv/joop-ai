@@ -16,6 +16,7 @@ from fastapi import APIRouter, BackgroundTasks, FastAPI, Form, HTTPException, Re
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from itsdangerous import BadSignature, URLSafeTimedSerializer
 from sqlalchemy import func
 from sqlmodel import Session, select
 from starlette.concurrency import run_in_threadpool
@@ -516,9 +517,16 @@ def client_ip(request: Request) -> str:
     return request.client.host if request.client else ""
 
 
-def throttled(name: str, request: Request, now: float) -> bool:
-    """Too many failures for this name from this address, for this name overall, or from this address overall."""
-    for key, limit in ((f"{name}|*", LOGIN_MAX_FAILS_PER_NAME), (f"*|{client_ip(request)}", LOGIN_MAX_FAILS_PER_ADDRESS)):
+def throttled(name: str, request: Request, now: float, known: bool = False) -> bool:
+    """Too many failures for this name from this address, for this name overall, or from this address overall.
+
+    `known`: this browser has logged in to this account before (KNOWN_COOKIE). The cap for the name overall is then
+    skipped, so guessing from many other addresses cannot lock the owner out of their own panel; the caps for this
+    address still apply."""
+    caps = [(f"*|{client_ip(request)}", LOGIN_MAX_FAILS_PER_ADDRESS)]
+    if not known:
+        caps.append((f"{name}|*", LOGIN_MAX_FAILS_PER_NAME))
+    for key, limit in caps:
         count, first = _login_fails.get(key, (0, now))
         if now - first <= LOGIN_LOCK_SECONDS and count >= limit:
             return True
@@ -539,6 +547,33 @@ def login_key(business: Business | None, company: str, person: str) -> str:
     reach one company through its phone and share one counter."""
     who = f"b{business.id}" if business is not None else f"?{company}"
     return f"{who}/{person}" if person else who
+
+
+KNOWN_COOKIE = "joop_known"
+KNOWN_DAYS = 90
+KNOWN_KEPT = 5  # accounts one browser remembers
+
+
+def _known_serializer(request: Request) -> URLSafeTimedSerializer:
+    return URLSafeTimedSerializer(_settings(request).session_secret, salt="known-login")
+
+
+def known_logins(request: Request) -> list[str]:
+    """Accounts (login_key) this browser has logged in to: signed, so a guesser cannot write one himself."""
+    raw = request.cookies.get(KNOWN_COOKIE, "")
+    if not raw:
+        return []
+    try:
+        keys = _known_serializer(request).loads(raw, max_age=KNOWN_DAYS * 24 * 3600)
+    except BadSignature:
+        return []
+    return [k for k in keys if isinstance(k, str)] if isinstance(keys, list) else []
+
+
+def remember_login(request: Request, response: RedirectResponse, key: str) -> None:
+    keys = [key] + [k for k in known_logins(request) if k != key]
+    response.set_cookie(KNOWN_COOKIE, _known_serializer(request).dumps(keys[:KNOWN_KEPT]), max_age=KNOWN_DAYS * 24 * 3600,
+                        httponly=True, samesite="lax", secure=_settings(request).secure_cookies)
 
 
 def owner_mark(business: Business) -> str:
@@ -563,7 +598,7 @@ def login(request: Request, slug: str = Form(""), password: str = Form(""), user
     with new_session() as s:
         business = s.exec(select(Business).where(Business.slug == company)).first() or _by_phone(s, company)
         key = login_key(business, company, person)
-        if throttled(key, request, now):
+        if throttled(key, request, now, known=key in known_logins(request)):
             _flash(request, "Слишком много неудачных попыток. Попробуйте через 15 минут.", "error")
             return _back("/login")
         account = None
@@ -588,7 +623,9 @@ def login(request: Request, slug: str = Form(""), password: str = Form(""), user
             account.last_login_at = utcnow()
             s.add(account)
             s.commit()
-    return _back("/panel")
+    response = _back("/panel")
+    remember_login(request, response, key)
+    return response
 
 
 @router.post("/logout")
