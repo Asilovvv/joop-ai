@@ -101,3 +101,31 @@ def test_a_signup_in_the_app_makes_the_device_known(app, monkeypatch):
         login = {"company": slug, "password": "long-enough-pass"}
         assert c.post("/api/mobile/login", json=login).status_code == 429
         assert c.post("/api/mobile/login", json={**login, "known": known}).status_code == 200
+
+
+def test_a_new_password_ends_what_the_known_note_allows(app, monkeypatch):
+    """Independent review of 4 Dec: someone who once had the password kept the lifted cap after it was changed."""
+    with TestClient(app) as c:
+        token = csrf_of(c.get("/login").text)
+        assert _owner_login(c, token).headers["location"] == "/panel"
+        app_note = c.post("/api/mobile/login", json={"company": "aktish", "password": "secret-pass"}).json()["known"]
+        r = c.post("/panel/settings/password", data={"current": "secret-pass", "new": "brand-new-pass-1",
+                                                     "csrf": csrf_of(c.get("/panel/settings").text)}, follow_redirects=False)
+        assert r.status_code in (302, 303)
+        c.post("/logout", data={"csrf": csrf_of(c.get("/login").text)})
+        token = _guess_from_many_addresses(c, monkeypatch, web_app.LOGIN_MAX_FAILS_PER_NAME)
+        r = c.post("/login", data={"slug": "aktish", "password": "brand-new-pass-1", "csrf": token}, follow_redirects=False)
+        assert r.headers["location"] == "/login"  # the old browser note no longer lifts the cap
+        r = c.post("/api/mobile/login", json={"company": "aktish", "password": "brand-new-pass-1", "known": app_note})
+        assert r.status_code == 429  # nor the old app note
+
+
+def test_signing_up_on_the_site_makes_the_browser_known(settings, rt, engine):
+    import dataclasses
+    _login_fails.clear()
+    with TestClient(create_app(dataclasses.replace(settings, signup_enabled=True), rt, init=False)) as c:
+        token = csrf_of(c.get("/signup").text)
+        c.post("/signup", data={"name": "Салон Гүл", "niche": "beauty", "contact_name": "Айгуль", "phone": "0555 111 222",
+                                "password": "long-password", "csrf": token}, follow_redirects=False)
+        assert c.cookies.get(KNOWN_COOKIE)
+    _login_fails.clear()
