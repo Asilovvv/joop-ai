@@ -34,6 +34,10 @@ on:
         description: "OpenAI-compatible endpoint for provider=openai (docs/model-providers.md)"
         required: false
         default: ""
+      pace:
+        description: "Seconds between model calls, for a key with a small quota (free Gemini); empty = no waiting"
+        required: false
+        default: ""
 
 permissions:
   contents: write  # only to push result files to the eval-results branch
@@ -45,7 +49,7 @@ concurrency:
 jobs:
   eval:
     runs-on: ubuntu-latest
-    timeout-minutes: 120  # slower models need more than the 40 minutes Haiku takes
+    timeout-minutes: 350  # slower models and paced runs (input pace) need far more than the 40 minutes Haiku takes
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -64,6 +68,7 @@ jobs:
           LLM_PROVIDER: ${{ inputs.provider }}
           LLM_BASE_URL: ${{ inputs.base_url }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          EVAL_PACE_SECONDS: ${{ inputs.pace }}
         run: |
           if [ "$LLM_PROVIDER" = "openai" ]; then
             if [ -z "$LLM_API_KEY" ] || [ -z "$LLM_BASE_URL" ] || [ -z "$JOOP_MODEL" ]; then
