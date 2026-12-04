@@ -7,7 +7,8 @@ Convention used across the project:
 
 from __future__ import annotations
 
-from datetime import datetime, time, timezone
+import re
+from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 DEFAULT_TZ = "Asia/Bishkek"
@@ -69,9 +70,81 @@ def parse_days_off(value: str | None) -> set[int]:
     return days
 
 
-def is_off_hours(local_dt: datetime, work_start: str, work_end: str, days_off: str) -> bool:
-    """True when the business is closed at this local time (day off or outside working hours)."""
+CLOSED_DAYS_MAX = 60  # dates a business may close in one setting: holidays, a vacation, not a second schedule
+
+
+def parse_closed_dates(value: str | None) -> set[date]:
+    """Business.closed_dates: ISO dates, comma separated ('2026-12-31,2027-01-01'); anything else is skipped."""
+    out: set[date] = set()
+    for part in (value or "").split(","):
+        try:
+            out.add(date.fromisoformat(part.strip()))
+        except ValueError:
+            continue
+    return out
+
+
+def read_closed_dates(text: str, today: date) -> tuple[list[date], str]:
+    """What an owner types, «31.12–02.01, 08.03» or «31.12.2026-02.01.2027»: the dates and an error ('' when fine).
+    A day and month without a year is the next one not in the past; a range may cross the new year."""
+    days: set[date] = set()
+    for part in re.split(r"[,;\n]+", text or ""):
+        part = part.strip()
+        if not part:
+            continue
+        ends = [e.strip() for e in re.split(r"\s*[–—-]\s*(?=\d)", part)]
+        if len(ends) > 2:
+            return [], f"Не понял «{part}»: пишите дату (31.12) или промежуток (31.12–02.01)."
+        parsed = [_day_month(e, today) for e in ends]
+        if None in parsed:
+            return [], f"Не понял «{part}»: пишите дату (31.12) или промежуток (31.12–02.01)."
+        first, last = parsed[0], parsed[-1]
+        if last < first:
+            last = last.replace(year=last.year + 1) if len(ends[-1].split(".")) == 2 else last
+        if last < first:
+            return [], f"В «{part}» конец раньше начала."
+        if (last - first).days >= CLOSED_DAYS_MAX:
+            return [], f"Не больше {CLOSED_DAYS_MAX} дней подряд."
+        day = first
+        while day <= last:
+            days.add(day)
+            day += timedelta(days=1)
+    if len(days) > CLOSED_DAYS_MAX:
+        return [], f"Не больше {CLOSED_DAYS_MAX} нерабочих дней."
+    return sorted(days), ""
+
+
+def _day_month(text: str, today: date) -> date | None:
+    m = re.fullmatch(r"(\d{1,2})\.(\d{1,2})(?:\.(\d{4}))?", text)
+    if not m:
+        return None
+    day, month, year = int(m.group(1)), int(m.group(2)), m.group(3)
+    try:
+        if year:
+            return date(int(year), month, day)
+        found = date(today.year, month, day)
+        return found if found >= today else date(today.year + 1, month, day)
+    except ValueError:
+        return None
+
+
+def show_closed_dates(value: str | None, today: date) -> str:
+    """The stored dates for the form, ranges joined: «31.12.2026–02.01.2027, 08.03.2027». Past dates are left out."""
+    days = sorted(d for d in parse_closed_dates(value) if d >= today)
+    runs: list[tuple[date, date]] = []
+    for d in days:
+        if runs and (d - runs[-1][1]).days == 1:
+            runs[-1] = (runs[-1][0], d)
+        else:
+            runs.append((d, d))
+    return ", ".join(f"{a:%d.%m.%Y}" if a == b else f"{a:%d.%m.%Y}–{b:%d.%m.%Y}" for a, b in runs)
+
+
+def is_off_hours(local_dt: datetime, work_start: str, work_end: str, days_off: str, closed_dates: str = "") -> bool:
+    """True when the business is closed at this local time (day off, a closed date, or outside working hours)."""
     if local_dt.isoweekday() in parse_days_off(days_off):
+        return True
+    if closed_dates and local_dt.date() in parse_closed_dates(closed_dates):
         return True
     start = parse_hhmm(work_start, time(9, 0))
     end = parse_hhmm(work_end, time(19, 0))

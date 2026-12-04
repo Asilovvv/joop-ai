@@ -67,7 +67,7 @@ def due(session: Session, business: Business, now_utc: datetime) -> list[Convers
     if not business.nudge_unfinished:
         return []
     now_local = utc_to_local(now_utc, business.timezone)
-    if is_off_hours(now_local, business.work_start, business.work_end, business.days_off):
+    if is_off_hours(now_local, business.work_start, business.work_end, business.days_off, business.closed_dates):
         return []
     rows = session.exec(select(Conversation).where(
         Conversation.business_id == business.id, Conversation.channel.in_(CHANNELS), Conversation.followup_at == None,  # noqa: E711

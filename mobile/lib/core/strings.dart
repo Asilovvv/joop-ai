@@ -32,6 +32,9 @@ class S {
     required this.workStart,
     required this.workEnd,
     required this.daysOffLabel,
+    required this.closedDatesLabel,
+    required this.closedDatesHint,
+    required this.closedDatesBooked,
     required this.fromExample,
     required this.orderTerms,
     required this.orderTermsHint,
@@ -409,6 +412,11 @@ class S {
   final String workStart;
   final String workEnd;
   final String daysOffLabel;
+  final String closedDatesLabel;
+  final String closedDatesHint;
+
+  /// After saving: bookings already on the closed dates (the server keeps them; the owner moves them).
+  final String Function(int n) closedDatesBooked;
   final String fromExample;
 
   // the «Заказы» card of «Контакты и часы»: the order terms of a business that takes orders
@@ -830,6 +838,9 @@ class S {
     workStart: 'Начало записи',
     workEnd: 'Конец',
     daysOffLabel: 'Выходные дни',
+    closedDatesLabel: 'Нерабочие дни: праздники, отпуск',
+    closedDatesHint: '31.12–02.01, 08.03',
+    closedDatesBooked: _ruClosedBooked,
     fromExample: 'из примера — клиентам не говорится, впишите своё',
     orderTerms: 'Заказы',
     orderTermsHint: 'Система проверяет минимальную сумму и добавляет доставку к сумме заказа. 0 — не применять.',
@@ -1218,6 +1229,9 @@ class S {
     workStart: 'Жазылуунун башталышы', // check with a native speaker
     workEnd: 'Аягы', // check with a native speaker
     daysOffLabel: 'Дем алыш күндөр', // check with a native speaker
+    closedDatesLabel: 'Иштебеген күндөр: майрамдар, өргүү', // check with a native speaker
+    closedDatesHint: '31.12–02.01, 08.03',
+    closedDatesBooked: _kyClosedBooked,
     fromExample: 'мисалдан — кардарларга айтылбайт, өзүңүздүкүн жазыңыз', // check with a native speaker
     orderTerms: 'Буйрутмалар', // check with a native speaker
     orderTermsHint: 'Система минималдуу сумманы текшерип, жеткирүүнү буйрутманын суммасына кошот. 0 — колдонулбайт.', // check with a native speaker
@@ -1584,6 +1598,11 @@ String _ruBookings(int n) {
 }
 
 String _kyBookings(int n) => '$n жазылуу'; // Kyrgyz nouns do not change after a number
+
+String _ruClosedBooked(int n) =>
+    'На нерабочие дни уже есть ${_ruBookings(n)} — перенесите или отмените их и предупредите клиентов.';
+String _kyClosedBooked(int n) =>
+    'Иштебеген күндөргө ${_kyBookings(n)} бар — аларды жылдырыңыз же жокко чыгарыңыз жана кардарларга эскертиңиз.'; // check with a native speaker
 
 String _ruNoConnection(String server) => 'Нет связи с сервером ($server)';
 String _kyNoConnection(String server) => 'Сервер менен байланыш жок ($server)';

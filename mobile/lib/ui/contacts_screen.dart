@@ -26,6 +26,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
   final _minOrder = TextEditingController();
   final _deliveryFee = TextEditingController();
   final _freeFrom = TextEditingController();
+  final _closed = TextEditingController();
   ContactsInfo? _info;
   Set<int> _daysOff = {};
   String? _error;
@@ -41,7 +42,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
 
   @override
   void dispose() {
-    for (final c in [_address, _phone, _hours, _start, _end, _minOrder, _deliveryFee, _freeFrom]) {
+    for (final c in [_address, _phone, _hours, _start, _end, _minOrder, _deliveryFee, _freeFrom, _closed]) {
       c.dispose();
     }
     super.dispose();
@@ -63,6 +64,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
         _start.text = info.workStart;
         _end.text = info.workEnd;
         _daysOff = {...info.daysOff};
+        _closed.text = info.closedDates;
         final terms = info.orders;
         if (terms != null) {
           _minOrder.text = '${terms.minOrder}';
@@ -70,7 +72,10 @@ class _ContactsScreenState extends State<ContactsScreen> {
           _freeFrom.text = '${terms.freeDeliveryFrom}';
         }
       });
-      if (saved) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(S.current.saved)));
+      if (saved) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(info.bookedOnClosed > 0 ? S.current.closedDatesBooked(info.bookedOnClosed) : S.current.saved)));
+      }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
@@ -91,6 +96,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
       workStart: _start.text.trim(),
       workEnd: _end.text.trim(),
       daysOff: _daysOff,
+      closedDates: _closed.text.trim(),
       orders: _info?.orders == null
           ? null
           : OrderTerms(
@@ -168,6 +174,13 @@ class _ContactsScreenState extends State<ContactsScreen> {
                       onSelected: (on) => setState(() => on ? _daysOff.add(d) : _daysOff.remove(d)),
                     ),
                 ]),
+                const SizedBox(height: 16),
+                TextField(
+                  key: const Key('closed-dates'),
+                  controller: _closed,
+                  decoration: InputDecoration(
+                      labelText: s.closedDatesLabel, hintText: s.closedDatesHint, border: const OutlineInputBorder()),
+                ),
                 if (info.orders != null) ...[
                   const SizedBox(height: 24),
                   Text(s.orderTerms, style: Theme.of(context).textTheme.titleSmall),

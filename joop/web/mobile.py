@@ -38,10 +38,10 @@ from ..security import hash_password, verify_password
 from ..signup import Refused, register
 from ..catalog import parse_price
 from .. import billing, free_plan, page_booking, period_end, telegram_setup, try_chat
-from ..slots import (CLOSED, MAX_GENERATE_DAYS, claim_slot, free_on_day, generate_slots, release_slot, resize_group,
+from ..slots import (CLOSED, MAX_GENERATE_DAYS, claim_slot, close_dates, free_on_day, generate_slots, release_slot, resize_group,
                      seats_left, seats_needed)
 from ..stats import TEST_CHANNEL, activity, not_test, real_conversation, test_conversations
-from ..timeutil import local_now, parse_days_off, parse_hhmm, utc_to_local, utcnow
+from ..timeutil import local_now, parse_days_off, parse_hhmm, read_closed_dates, show_closed_dates, utc_to_local, utcnow
 from .app import (_base_url, _by_phone, _delete_service, _login_fails, _retire_staff, _rt, _settings, ai_state, cancel_booking, client_ip,
                   known_entry, known_keys, known_token, login_key, move_order, record_failure, throttled)
 from .saas import checklist, unique_slug
@@ -373,6 +373,7 @@ class ContactsIn(BaseModel):
     work_start: str = "09:00"
     work_end: str = "18:00"
     days_off: list[int] = []
+    closed_dates: str = ""  # as typed: «31.12–02.01, 08.03» (timeutil.read_closed_dates)
     # the panel's «Заказы» card, for niches that take orders: som, 0 = not applied
     min_order: int = 0
     delivery_fee: int = 0
@@ -394,7 +395,8 @@ def _contacts(b: Business) -> dict:
     orders = {"min_order": b.min_order, "delivery_fee": b.delivery_fee, "free_delivery_from": b.free_delivery_from,
               "example": "order" in samples.example_terms(b)} if get_pack(b.niche).has("order") else None
     return {"address": b.address, "phone": b.phone, "hours_text": b.hours_text, "work_start": b.work_start,
-            "work_end": b.work_end, "days_off": sorted(parse_days_off(b.days_off)), "example": example, "orders": orders}
+            "work_end": b.work_end, "days_off": sorted(parse_days_off(b.days_off)),
+            "closed_dates": show_closed_dates(b.closed_dates, local_now(b.timezone).date()), "example": example, "orders": orders}
 
 
 @router.get("/api/mobile/contacts")
@@ -427,6 +429,14 @@ def mobile_contacts_save(request: Request, body: ContactsIn):
         b.work_start, b.work_end = f"{start:%H:%M}", f"{end:%H:%M}"
         if "days_off" in sent:
             b.days_off = ",".join(str(d) for d in range(1, 8) if d in body.days_off)
+        booked = 0
+        if "closed_dates" in sent:
+            today = local_now(b.timezone).date()
+            days, problem = read_closed_dates(body.closed_dates[:500], today)
+            if problem:
+                return _fail(422, problem)
+            b.closed_dates = ",".join(d.isoformat() for d in days)
+            booked = close_dates(s, b, {d for d in days if d >= today})
         terms = [key for key in ("min_order", "delivery_fee", "free_delivery_from") if key in sent]
         if terms and get_pack(b.niche).has("order"):  # as the panel: below zero is 0, «не применять»
             if any(getattr(body, key) > TERMS_MAX for key in terms):
@@ -436,7 +446,10 @@ def mobile_contacts_save(request: Request, body: ContactsIn):
         s.add(b)
         s.commit()
         s.refresh(b)
-        return _contacts(b)
+        out = _contacts(b)
+        if "closed_dates" in sent:
+            out["booked_on_closed"] = booked  # bookings already on the closed dates: the owner moves them
+        return out
 
 
 # --- the test chat (the panel's «Тестовый чат», joop/try_chat.py): the owner writes as a customer, nothing counted ---

@@ -9,7 +9,7 @@ from sqlalchemy import case, update
 from sqlmodel import Session, select
 
 from .models import Booking, Business, Slot, Staff
-from .timeutil import parse_days_off, parse_hhmm
+from .timeutil import parse_closed_dates, parse_days_off, parse_hhmm
 
 MAX_GENERATE_DAYS = 62
 LEAD_MINUTES = 60  # do not offer slots that start within the next hour
@@ -79,12 +79,13 @@ def generate_slots(
         return 0
     date_to = min(date_to, date_from + timedelta(days=MAX_GENERATE_DAYS))
     days_off = parse_days_off(business.days_off) if skip_days_off else set()
+    closed = parse_closed_dates(business.closed_dates)  # a holiday is closed even when the owner opens a whole range
     existing = _existing(session, business.id, staff_id, date_from, date_to)
     seats = seats_for(session, staff_id)
     created = 0
     day = date_from
     while day <= date_to:
-        if day.isoweekday() not in days_off:
+        if day.isoweekday() not in days_off and day not in closed:
             current = datetime.combine(day, start)
             day_end = datetime.combine(day, end)
             while current + timedelta(minutes=step_min) <= day_end:
@@ -241,3 +242,19 @@ def requested_time(text: str, today: date) -> datetime | None:
             if 7 <= hour <= 23:
                 return datetime.combine(day, time(hour, minute))
     return None
+
+
+def close_dates(session: Session, business: Business, days: set[date]) -> int:
+    """Remove the free times on closed dates; returns how many bookings already fall on them (they stay: the owner
+    moves or cancels them, the customer must hear it from a person). Altegio's schedule lives in Altegio."""
+    if not days:
+        return 0
+    lo, hi = datetime.combine(min(days), time.min), datetime.combine(max(days) + timedelta(days=1), time.min)
+    if not business.altegio_location_id:
+        free = [slot for slot in session.exec(select(Slot).where(
+            Slot.business_id == business.id, Slot.status == "free", Slot.taken == 0, Slot.start >= lo, Slot.start < hi)).all()
+            if slot.start.date() in days]
+        drop_slots(session, free)
+    booked = session.exec(select(Booking).where(Booking.business_id == business.id, Booking.status == "booked",
+                                                Booking.start >= lo, Booking.start < hi)).all()
+    return sum(1 for b in booked if b.start.date() in days and b.channel != "console")

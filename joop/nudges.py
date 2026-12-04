@@ -43,7 +43,7 @@ def overdue(session: Session, business: Business, now_utc: datetime) -> list[Lea
     if business.lead_nudge_minutes <= 0:
         return []
     now_local = utc_to_local(now_utc, business.timezone)
-    if is_off_hours(now_local, business.work_start, business.work_end, business.days_off):
+    if is_off_hours(now_local, business.work_start, business.work_end, business.days_off, business.closed_dates):
         return []
     start = parse_hhmm(business.work_start) or time(9, 0)
     opened = local_to_utc(datetime.combine(now_local.date(), start), business.timezone)
