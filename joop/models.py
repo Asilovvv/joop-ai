@@ -31,6 +31,7 @@ class Business(SQLModel, table=True):
     work_start: str = "09:00"
     work_end: str = "19:00"
     days_off: str = "7"  # ISO weekdays, comma separated: 1 = Monday ... 7 = Sunday
+    closed_dates: str = ""  # whole days closed besides days_off (holidays, a vacation): ISO dates, comma separated
     timezone: str = "Asia/Bishkek"
     extra_rules: str = ""
     greeting: str = ""

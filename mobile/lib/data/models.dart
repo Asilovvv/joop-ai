@@ -1185,6 +1185,8 @@ class ContactsInfo extends Equatable {
     this.workStart = '09:00',
     this.workEnd = '18:00',
     this.daysOff = const {},
+    this.closedDates = '',
+    this.bookedOnClosed = 0,
     this.example = const {},
     this.orders,
   });
@@ -1196,6 +1198,8 @@ class ContactsInfo extends Equatable {
         workStart: (json['work_start'] as String?) ?? '09:00',
         workEnd: (json['work_end'] as String?) ?? '18:00',
         daysOff: {for (final d in (json['days_off'] as List? ?? const [])) d as int},
+        closedDates: (json['closed_dates'] as String?) ?? '',
+        bookedOnClosed: (json['booked_on_closed'] as int?) ?? 0,
         example: {for (final f in (json['example'] as List? ?? const [])) f as String},
         orders: json['orders'] == null ? null : OrderTerms.fromJson(json['orders'] as Map<String, dynamic>),
       );
@@ -1210,6 +1214,12 @@ class ContactsInfo extends Equatable {
 
   /// ISO weekdays: 1 = Monday ... 7 = Sunday.
   final Set<int> daysOff;
+
+  /// Holidays and a vacation as the server shows them: «31.12.2026–02.01.2027, 08.03.2027».
+  final String closedDates;
+
+  /// After a save: bookings already on the closed dates.
+  final int bookedOnClosed;
   final Set<String> example;
 
   /// The panel's «Заказы» card for a business that takes orders; null for others.
@@ -1222,6 +1232,7 @@ class ContactsInfo extends Equatable {
         'work_start': workStart,
         'work_end': workEnd,
         'days_off': (daysOff.toList()..sort()),
+        'closed_dates': closedDates,
         if (orders != null) ...{
           'min_order': orders!.minOrder,
           'delivery_fee': orders!.deliveryFee,
@@ -1230,7 +1241,8 @@ class ContactsInfo extends Equatable {
       };
 
   @override
-  List<Object?> get props => [address, phone, hoursText, workStart, workEnd, daysOff, example, orders];
+  List<Object?> get props =>
+      [address, phone, hoursText, workStart, workEnd, daysOff, closedDates, bookedOnClosed, example, orders];
 }
 
 /// What the system holds every order to, in som; 0 = not applied.

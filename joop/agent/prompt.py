@@ -65,7 +65,7 @@ def build_system_prompt(
     own_bookings: Sequence[Booking] = (),  # this chat's upcoming bookings the AI may cancel or move (joop/selfservice.py)
 ) -> str:
     pack = get_pack(business.niche)
-    off = is_off_hours(now_local, business.work_start, business.work_end, business.days_off)
+    off = is_off_hours(now_local, business.work_start, business.work_end, business.days_off, business.closed_dates)
     status = "Сейчас нерабочее время, живого администратора нет на месте." if off else "Сейчас рабочее время."
     takes_bookings = pack.has("booking") or pack.has("request")
 

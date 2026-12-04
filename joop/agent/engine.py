@@ -184,7 +184,7 @@ def _handle_incoming(
 ) -> Outcome:
     now = now_utc or utcnow()
     now_local = utc_to_local(now, business.timezone)
-    off = is_off_hours(now_local, business.work_start, business.work_end, business.days_off)
+    off = is_off_hours(now_local, business.work_start, business.work_end, business.days_off, business.closed_dates)
 
     if incoming.external_id and _already_seen(session, business.id, incoming.external_id):
         return Outcome(skipped="duplicate")
@@ -318,7 +318,7 @@ def _model_reply(
     ``late``: an answer after an outage (joop/recovery.py). A failed model call then raises instead of
     storing the fallback reply and another request, and the stored reply starts with an apology."""
     now_local = utc_to_local(now, business.timezone)
-    off = is_off_hours(now_local, business.work_start, business.work_end, business.days_off)
+    off = is_off_hours(now_local, business.work_start, business.work_end, business.days_off, business.closed_dates)
     hidden = samples.hidden_from_customers(session, business, channel)  # the sign-up example is not for customers
     services = [r for r in session.exec(select(Service).where(Service.business_id == business.id).order_by(Service.sort, Service.id)).all()
                 if r.id not in hidden.services]

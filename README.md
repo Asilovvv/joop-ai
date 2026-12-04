@@ -12,7 +12,7 @@ requests and CI runs document its progress.
 | --- | --- |
 | Stack | Python 3.11/3.12, FastAPI, Jinja2, SQLModel + Alembic, SQLite or PostgreSQL, Claude API (`claude-haiku-5-5`) or any OpenAI-compatible model API, Docker + Caddy; the owner's app in Flutter (`mobile/`) |
 | Channels | Telegram (a bot, or the owner's personal account through Telegram Business), WhatsApp Cloud API, Instagram Direct, web chat, a booking page with a QR sign; Altegio for salons that book there; amoCRM / Kommo for deals. All are built and tested against fake APIs; none has served a real customer yet, and [docs/channels.md](docs/channels.md) says what each needs before it can (Instagram: Meta's App Review, 2–5 weeks) |
-| Size | about 26,000 lines of Python in `joop/` (without migrations), 75 templates, 71 database migrations, 35 niche packs and a generic one; about 11,200 lines of Dart in the app |
+| Size | about 26,000 lines of Python in `joop/` (without migrations), 75 templates, 72 database migrations, 35 niche packs and a generic one; about 11,200 lines of Dart in the app |
 | Tests | more than 1,300 automated server tests (about 26,000 lines) and more than 90 tests of the app, run by GitHub Actions ([tests.yml](.github/workflows/tests.yml), [mobile.yml](.github/workflows/mobile.yml)) for every pull request |
 | Evaluation | 565 scripted dialogues, 196 of them in Kyrgyz, for the real model ([eval.yml](.github/workflows/eval.yml)). The last full run, 31 October 2026 on `claude-haiku-5-5` (run 33: 19 niche packs and the base set): 276 of 277 passed; over the six runs of that day Kyrgyz dialogues passed 97.8% (681 of 696) and the others 99.8% (1,221 of 1,224). The model balance has been empty since: the code has changed, and 255 of today's 565 dialogues, every dialogue of the 16 packs added later among them, have never run on the real model (`python -m eval.coverage`, counted against the result files in the `eval-results` branch) |
 | History | more than 300 merged pull requests since 29 October 2026 (Bishkek time); every change goes through a pull request, CI has run the tests on each one from the fifth on, and a separate AI agent reviews every five |
@@ -524,7 +524,7 @@ All settings are environment variables; see [.env.example](.env.example).
 ## Development
 
 ```bash
-python -m pytest          # 1409 tests: engine, niches, orders, migrations, channels, panel, webhooks, evaluation
+python -m pytest          # 1415 tests: engine, niches, orders, migrations, channels, panel, webhooks, evaluation
 ```
 
 The tests use a fake model and fake channels, so they need no keys or network.

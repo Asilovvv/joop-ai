@@ -42,9 +42,10 @@ from ..reschedule import blocked as move_blocked, cancel as cancel_core, resched
 from ..runtime import Runtime
 from ..scheduler import Scheduler
 from ..security import hash_password, new_link_code, new_secret, new_test_code, same_secret, verify_password
-from ..slots import CLOSED, add_slots, drop_slots, free_on_day, generate_slots, parse_times, release_slot, resize_group, seats_left, seats_needed
+from ..slots import CLOSED, add_slots, close_dates, drop_slots, free_on_day, generate_slots, parse_times, release_slot, resize_group, seats_left, seats_needed
 from ..stats import TEST_CHANNEL, activity, by_hour, hour_bars
-from ..timeutil import WEEKDAYS_SHORT, fmt_date_long, fmt_dt, fmt_slot, local_now, parse_days_off, parse_hhmm, utc_to_local, utcnow
+from ..timeutil import (WEEKDAYS_SHORT, fmt_date_long, fmt_dt, fmt_slot, local_now, parse_days_off, parse_hhmm, read_closed_dates,
+                        show_closed_dates, utc_to_local, utcnow)
 
 log = logging.getLogger(__name__)
 
@@ -1891,6 +1892,7 @@ def settings_page(request: Request):
             b,
             weekdays=list(enumerate(WEEKDAYS_SHORT, start=1)),
             days_off=parse_days_off(b.days_off),
+            closed_dates=show_closed_dates(b.closed_dates, local_now(b.timezone).date()),
             timezones=TIMEZONES,
             packs=picker_packs(),
             admins=admin_chat_ids(b),
@@ -1901,6 +1903,20 @@ def settings_page(request: Request):
             example_contacts=samples.example_contact_words(b),
             example_terms=samples.example_terms(b),
         )
+
+
+def _save_closed_dates(s: Session, request: Request, b: Business, typed: str) -> None:
+    """Holidays and a vacation: no times offered on them, and the owner hears about bookings already there."""
+    today = local_now(b.timezone).date()
+    days, problem = read_closed_dates(typed, today)
+    if problem:
+        _flash(request, f"Нерабочие дни не сохранены. {problem}", "error")
+        return
+    b.closed_dates = ",".join(d.isoformat() for d in days)
+    booked = close_dates(s, b, {d for d in days if d >= today})
+    if booked:
+        _flash(request, f"На нерабочие дни уже есть {booked} {plural(booked, 'запись', 'записи', 'записей')} — перенесите или "
+                        "отмените их в «Записях» и предупредите клиентов.", "error")
 
 
 @router.post("/panel/settings")
@@ -1934,6 +1950,8 @@ def _settings_save(request: Request, form):
         else:
             _flash(request, "Часы работы не сохранены: конец должен быть позже начала.", "error")
         b.days_off = ",".join(str(d) for d in range(1, 8) if form.get(f"off{d}"))
+        if "closed_dates" in form:
+            _save_closed_dates(s, request, b, text("closed_dates", 500))
         if text("timezone") in TIMEZONES:
             b.timezone = text("timezone")
         if text("niche") in all_packs():

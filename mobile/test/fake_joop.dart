@@ -113,6 +113,9 @@ class FakeJoop {
   bool onlineOn = false;
   final setupCalls = <Map>[];
 
+  /// Bookings the server says already fall on the closed dates a save sends.
+  int closedBooked = 0;
+
   /// Contacts and opening hours (/api/mobile/contacts): the hours are still the example's.
   Map<String, dynamic> contacts = {'address': '', 'phone': '+996 555 000 001', 'hours_text': 'Пн–Пт 9:00–18:00',
     'work_start': '09:00', 'work_end': '18:00', 'days_off': [6, 7], 'example': ['hours_text']};
@@ -463,7 +466,7 @@ class FakeJoop {
         'example': body['hours_text'] == 'Пн–Пт 9:00–18:00' ? ['hours_text'] : [],
         'orders': contacts['orders'] == null ? null : {for (final t in terms) t: body[t], 'example': false},
       };
-      return json(contacts);
+      return json({...contacts, 'booked_on_closed': (body['closed_dates'] as String? ?? '').isEmpty ? 0 : closedBooked});
     }
     if (path == '/api/mobile/try' && request.method == 'GET') return json({'messages': tryChat});
     if (path == '/api/mobile/try') {

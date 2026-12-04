@@ -30,7 +30,7 @@ def test_a_new_business_writes_its_own_contacts_and_hours_from_the_phone(engine,
         assert r.status_code == 200, r.text
         assert r.json() == {"address": "Бишкек, ул. Токтогула 100", "phone": "+996 555 123 456",
                             "hours_text": "Пн–Сб 10:00–20:00", "work_start": "10:00", "work_end": "20:00",
-                            "days_off": [7], "example": [], "orders": None}  # a salon takes no orders
+                            "days_off": [7], "closed_dates": "", "example": [], "orders": None}  # a salon takes no orders
         assert _step(c, h)["done"] is True
     with db.new_session() as s:
         b = s.exec(select(Business).where(Business.slug == "salon-aygerim")).one()
