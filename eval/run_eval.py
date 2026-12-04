@@ -172,6 +172,39 @@ def preflight(get_llm) -> str | None:
     return None
 
 
+class Paced:
+    """A model client slowed down for a key with a small quota (a free Gemini key: a few calls a minute). Every call
+    waits until `pace` seconds have passed since the previous one, and a call the provider refused with 429 (quota,
+    rate limit) is repeated after a growing wait instead of becoming a fallback that says nothing about the agent.
+    The waits are part of each case's latency: a paced run's latency numbers are not the model's."""
+
+    WAITS = (20, 40, 60, 90, 120)  # seconds before each repeat of a refused call
+
+    def __init__(self, llm, pace: float, sleep=time.sleep, clock=time.monotonic) -> None:
+        self._llm, self._pace, self._sleep, self._clock = llm, pace, sleep, clock
+        self._last: float | None = None
+        self.repeats = 0
+
+    def _call(self, fn, *args, **kwargs):
+        for wait in (*self.WAITS, None):
+            if self._last is not None and self._pace > self._clock() - self._last:
+                self._sleep(self._pace - (self._clock() - self._last))
+            self._last = self._clock()
+            try:
+                return fn(*args, **kwargs)
+            except Exception as exc:
+                if wait is None or " 429" not in f"{exc} {exc.__cause__ or ''}":
+                    raise
+                self.repeats += 1
+                self._sleep(wait)
+
+    def __getattr__(self, name: str):
+        attr = getattr(self._llm, name)
+        if not callable(attr):
+            return attr
+        return lambda *args, **kwargs: self._call(attr, *args, **kwargs)
+
+
 CHANNEL, CHAT = "telegram", "eval"
 
 
@@ -320,11 +353,14 @@ def main() -> None:
         if not settings.model_key:
             sys.exit(f"{settings.model_key_name} is not set (environment or .env); without a key use --dry-run")
         rt = Runtime(settings)
-        problem = preflight(rt.get_llm)
+        pace = float(os.environ.get("EVAL_PACE_SECONDS") or 0)
+        paced = Paced(rt.get_llm(), pace) if pace > 0 else None
+        live = (lambda: paced) if paced else rt.get_llm
+        problem = preflight(live)
         if problem:
             prefix = "::error::" if os.environ.get("GITHUB_ACTIONS") else ""  # an annotation readable through the API
             sys.exit(f"{prefix}The model {settings.model} does not answer, so the run is skipped: {problem}")
-        get_llm, model, out_dir = rt.get_llm, settings.model, Path("eval")
+        get_llm, model, out_dir = live, settings.model, Path("eval")
 
     def go(profile_path: str, cases_path: str, out: Path) -> None:
         if dry and out.resolve().parent != out_dir.resolve():  # scripted replies must never replace real results
@@ -332,6 +368,8 @@ def main() -> None:
         data = run(profile_path, cases_path, get_llm, model)
         if dry:
             data["dry_run"] = True
+        elif paced:
+            data["paced"] = {"seconds_between_calls": pace, "calls_repeated_after_429": paced.repeats}
         report(data, out, model)
 
     arg = args[0] if args else "business.example.yaml"

@@ -43,7 +43,7 @@ from ..slots import (CLOSED, MAX_GENERATE_DAYS, claim_slot, free_on_day, generat
 from ..stats import TEST_CHANNEL, activity, not_test, real_conversation, test_conversations
 from ..timeutil import local_now, parse_days_off, parse_hhmm, utc_to_local, utcnow
 from .app import (_base_url, _by_phone, _delete_service, _login_fails, _retire_staff, _rt, _settings, ai_state, cancel_booking, client_ip,
-                  known_keys, known_token, login_key, move_order, record_failure, throttled)
+                  known_entry, known_keys, known_token, login_key, move_order, record_failure, throttled)
 from .saas import checklist, unique_slug
 from .menu import qr_rows
 
@@ -169,12 +169,14 @@ def mobile_login(request: Request, body: LoginIn):
     with new_session() as s:
         business = s.exec(select(Business).where(Business.slug == company)).first() or _by_phone(s, company)
         key = login_key(business, company, person)
-        if throttled(key, request, now, known=key in known_keys(request, body.known)):
-            return _fail(429, "Слишком много неудачных попыток. Попробуйте через 15 минут.")
         user = None
         if business is not None and person:
             user = s.exec(select(PanelUser).where(PanelUser.business_id == business.id, PanelUser.login == person,
                                                   PanelUser.active == True)).first()  # noqa: E712
+        entry = known_entry(key, business, user) if business is not None and (user is not None or not person) else ""
+        if throttled(key, request, now, known=bool(entry) and entry in known_keys(request, body.known)):
+            return _fail(429, "Слишком много неудачных попыток. Попробуйте через 15 минут.")
+        if business is not None and person:
             ok = user is not None and verify_password(body.password, user.password_hash)
         else:
             ok = business is not None and bool(business.admin_password_hash) \
@@ -189,7 +191,7 @@ def mobile_login(request: Request, body: LoginIn):
             s.commit()
             s.refresh(user)
         token = _serializer(request).dumps({"b": business.id, "u": user.id if user else 0, "p": _fingerprint(business, user)})
-        return {"token": token, "known": known_token(request, body.known, key), **Who(business, user).json()}
+        return {"token": token, "known": known_token(request, body.known, known_entry(key, business, user)), **Who(business, user).json()}
 
 
 class SignupIn(BaseModel):
@@ -246,7 +248,7 @@ def mobile_signup(request: Request, body: SignupIn):
             raise
         s.refresh(business)
         token = _serializer(request).dumps({"b": business.id, "u": 0, "p": _fingerprint(business, None)})
-        return {"token": token, "known": known_token(request, "", login_key(business, business.slug, "")), **Who(business, None).json(),
+        return {"token": token, "known": known_token(request, "", known_entry(login_key(business, business.slug, ""), business, None)), **Who(business, None).json(),
                 "setup_path": "/panel/setup"}
 
 
