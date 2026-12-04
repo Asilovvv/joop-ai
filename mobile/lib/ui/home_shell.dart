@@ -297,12 +297,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               },
             ),
             // The same place says when customers are not answered for another reason: the owner's switch, or a
-            // model failing for everyone (then their messages come as leads, and people answer them).
+            // model failing for everyone, or a server without its model key (then their messages come as leads).
             BlocBuilder<SummaryCubit, SummaryState>(
               buildWhen: (a, b) => a.summary?.ai != b.summary?.ai,
               builder: (context, state) {
                 final ai = state.summary?.ai;
-                return ai == 'off' || ai == 'down'
+                return ai == 'off' || ai == 'down' || ai == 'nokey'
                     ? Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 0), child: AiBanner(state: ai!))
                     : const SizedBox.shrink();
               },

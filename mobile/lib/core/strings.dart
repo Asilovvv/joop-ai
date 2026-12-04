@@ -105,6 +105,7 @@ class S {
     required this.payLinkCopied,
     required this.aiOffLine,
     required this.aiDownLine,
+    required this.aiNoKeyLine,
     required this.bookYourself,
     required this.linkCopied,
     required this.openPublicPage,
@@ -486,6 +487,7 @@ class S {
   /// Above every tab while customers do not get the AI's answers: the owner's switch is off, or the model fails.
   final String aiOffLine;
   final String aiDownLine;
+  final String aiNoKeyLine;
 
   // the customer's card of a business: its booking page and public page
   final String bookYourself;
@@ -901,6 +903,8 @@ class S {
     aiOffLine: 'ИИ выключен в настройках: клиентам сейчас отвечаете вы.',
     aiDownLine: 'ИИ сейчас не отвечает: сбой на стороне сервиса. Клиенты получают ответ «Извините, сейчас не получается '
         'ответить», а их сообщения приходят вам как заявки. Ответьте на них сами, пока ИИ не вернётся.',
+    aiNoKeyLine: 'ИИ не отвечает: у этого сервера нет ключа модели ИИ. Всё остальное работает, а сообщения клиентов '
+        'приходят вам как заявки. Ключ задаёт тот, кто запускает сервер.',
     bookYourself: 'Записаться самому — 24/7',
     linkCopied: 'Ссылка скопирована — откройте её в браузере.',
     openPublicPage: _ruOpenPublicPage,
@@ -1287,6 +1291,8 @@ class S {
     aiOffLine: 'ИИ жөндөөлөрдө өчүрүлгөн: кардарларга азыр сиз жооп бересиз.', // check with a native speaker
     aiDownLine: 'ИИ азыр жооп бербей жатат: кызматта ката чыкты. Кардарлар «Кечиресиз, азыр жооп бере албай жатабыз» '
         'деген жооп алышат, ал эми алардын билдирүүлөрү сизге өтүнмө болуп келет. ИИ кайтканча өзүңүз жооп бериңиз.', // check with a native speaker
+    aiNoKeyLine: 'ИИ жооп бербейт: бул серверде ИИ моделинин ачкычы жок. Калганынын баары иштейт, ал эми кардарлардын '
+        'билдирүүлөрү сизге өтүнмө болуп келет. Ачкычты серверди иштеткен адам коёт.', // check with a native speaker
     bookYourself: 'Өзүңүз жазылыңыз — 24/7', // check with a native speaker
     linkCopied: 'Шилтеме көчүрүлдү — аны браузерде ачыңыз.', // check with a native speaker
     openPublicPage: _kyOpenPublicPage,

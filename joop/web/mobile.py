@@ -551,7 +551,8 @@ def mobile_summary(request: Request):
     """Counts for the app's home screen: active bookings today, tomorrow and in the next 7 days, and the next visit;
     and `period`: the panel's line while the AI is about to stop or has stopped for payment (joop/period_end.py), with
     `pay_url` for the owner to pay in the browser, None otherwise; and `ai`: whether customers get the AI's answers
-    right now, as the panel's first chip says it (app.ai_state: ok, off, stopped, down) — the app writes the words."""
+    right now, as the panel's first chip says it (app.ai_state: ok, off, stopped, down; and nokey — this server has no
+    model key, not a failure, as the chip says since #347) — the app writes the words."""
     with new_session() as s:
         who = _signed_in(s, request)
         if who is None:
@@ -571,7 +572,13 @@ def mobile_summary(request: Request):
                 "next": _booking(s, upcoming[0]) if upcoming else None,
                 "deposits": [_booking(s, b) for b in to_check],
                 "period": _period_line(s, request, who),
-                "ai": ai_state(s, who.business, utcnow(), _rt(request).can_answer)}
+                "ai": _ai_word(ai_state(s, who.business, utcnow(), _rt(request).can_answer), _rt(request).can_answer)}
+
+
+def _ai_word(state: str, can_answer: bool) -> str:
+    """"down" because the server has no model key is not a failure: the app says so in its own words. An app built
+    before «nokey» shows no line for it rather than a wrong one."""
+    return "nokey" if state == "down" and not can_answer else state
 
 
 def _period_line(s: Session, request: Request, who: Who) -> dict | None:

@@ -44,7 +44,8 @@ def test_the_subscription(client, business, at):  # noqa: F811
 def test_a_server_without_its_model_key(client, business, rt):
     rt._llm = None  # a real server has only the model its key opens, and this one has none
     assert rt.settings.model_key == ""
-    assert _ai(client, sign_in(client).json()["token"]) == "down"
+    # not «down»: the app said «сбой на стороне сервиса» while the panel said «нет ключа» (independent review, 4 Dec)
+    assert _ai(client, sign_in(client).json()["token"]) == "nokey"
 
 
 def test_a_model_failing_for_everyone_and_back(client, business):
@@ -67,7 +68,7 @@ def test_staff_see_it_too(client, business, rt):
                         staff_id=staff.id))
         s.commit()
     rt._llm = None
-    assert _ai(client, sign_in(client, user="aigerim", password="staff-pass-1").json()["token"]) == "down"
+    assert _ai(client, sign_in(client, user="aigerim", password="staff-pass-1").json()["token"]) == "nokey"
 
 
 def test_the_old_lines_stay(client, business):
