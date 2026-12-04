@@ -575,6 +575,14 @@ def known_token(request: Request, signed: str, key: str) -> str:
     return _known_serializer(request).dumps(keys[:KNOWN_KEPT])
 
 
+def known_entry(key: str, business: Business | None, account: PanelUser | None) -> str:
+    """One account in a known note, tied to its current password: a new password ends the note's effect, as it ends
+    sessions and app tokens."""
+    if business is None:
+        return ""
+    return f"{key}#{(account.password_hash if account is not None else business.admin_password_hash)[-16:]}"
+
+
 def known_logins(request: Request) -> list[str]:
     return known_keys(request, request.cookies.get(KNOWN_COOKIE, ""))
 
@@ -606,13 +614,15 @@ def login(request: Request, slug: str = Form(""), password: str = Form(""), user
     with new_session() as s:
         business = s.exec(select(Business).where(Business.slug == company)).first() or _by_phone(s, company)
         key = login_key(business, company, person)
-        if throttled(key, request, now, known=key in known_logins(request)):
-            _flash(request, "Слишком много неудачных попыток. Попробуйте через 15 минут.", "error")
-            return _back("/login")
         account = None
         if business is not None and person:
             account = s.exec(select(PanelUser).where(PanelUser.business_id == business.id, PanelUser.login == person,
                                                      PanelUser.active == True)).first()  # noqa: E712
+        entry = known_entry(key, business, account) if business is not None and (account is not None or not person) else ""
+        if throttled(key, request, now, known=bool(entry) and entry in known_logins(request)):
+            _flash(request, "Слишком много неудачных попыток. Попробуйте через 15 минут.", "error")
+            return _back("/login")
+        if business is not None and person:
             ok = account is not None and verify_password(password, account.password_hash)
         else:
             ok = business is not None and verify_password(password, business.admin_password_hash)
@@ -632,7 +642,7 @@ def login(request: Request, slug: str = Form(""), password: str = Form(""), user
             s.add(account)
             s.commit()
     response = _back("/panel")
-    remember_login(request, response, key)
+    remember_login(request, response, entry)
     return response
 
 

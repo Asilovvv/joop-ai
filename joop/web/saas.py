@@ -37,7 +37,7 @@ from .. import page_booking, telegram_setup, try_chat
 from ..pricing import empty_usage
 from ..stats import not_test, real_conversation, test_conversations
 from ..timeutil import utc_to_local, utcnow
-from .app import _back, _base_url, _business, _check_csrf, _csrf, _flash, _render, _rt, _settings, owner_mark, templates
+from .app import _back, _base_url, _business, _check_csrf, _csrf, _flash, _render, _rt, _settings, known_entry, login_key, owner_mark, remember_login, templates
 
 log = logging.getLogger(__name__)
 router = APIRouter()
@@ -131,12 +131,15 @@ def signup(
             return _back("/signup")
         s.commit()
         bid, slug, mark = business.id, business.slug, owner_mark(business)
+        entry = known_entry(login_key(business, slug, ""), business, None)
     request.session.clear()
     request.session["bid"] = bid
     request.session["opw"] = mark
     request.session["signup_at"] = time.time()
     _flash(request, f"Готово! Ваш логин: {slug} — или телефон {phone}. Мы заполнили пример прайса — замените его своими данными.")
-    return _back("/panel/setup")
+    response = _back("/panel/setup")
+    remember_login(request, response, entry)  # this browser is the owner's: guessing elsewhere cannot lock it out
+    return response
 
 
 # --- launch checklist -------------------------------------------------------------------------------
