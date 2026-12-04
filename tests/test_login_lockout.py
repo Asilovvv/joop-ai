@@ -66,3 +66,38 @@ def test_a_known_browser_is_still_capped_from_its_own_address(app):
         for _ in range(web_app.LOGIN_MAX_FAILS):
             c.post("/login", data={"slug": "aktish", "password": "wrong", "csrf": token}, follow_redirects=False)
         assert _owner_login(c, token).headers["location"] == "/login"
+
+
+def _guess_in_the_app(c, monkeypatch, times):
+    for i in range(times):
+        monkeypatch.setattr(web_app, "client_ip", lambda request, i=i: f"203.0.113.{i}")
+        c.post("/api/mobile/login", json={"company": "aktish", "password": "wrong"})
+    monkeypatch.setattr(web_app, "client_ip", lambda request: "198.51.100.7")
+
+
+def test_the_app_with_its_known_note_still_logs_in_after_guessing_elsewhere(app, monkeypatch):
+    import joop.web.mobile as mobile
+    monkeypatch.setattr(mobile, "client_ip", lambda request: web_app.client_ip(request))
+    with TestClient(app) as c:
+        first = c.post("/api/mobile/login", json={"company": "aktish", "password": "secret-pass"}).json()
+        assert first["known"]
+        _guess_in_the_app(c, monkeypatch, web_app.LOGIN_MAX_FAILS_PER_NAME + 5)
+        assert c.post("/api/mobile/login", json={"company": "aktish", "password": "secret-pass"}).status_code == 429
+        r = c.post("/api/mobile/login", json={"company": "aktish", "password": "secret-pass", "known": first["known"]})
+        assert r.status_code == 200
+        assert r.json()["known"]
+
+
+def test_a_signup_in_the_app_makes_the_device_known(app, monkeypatch):
+    with TestClient(app) as c:
+        r = c.post("/api/mobile/signup", json={"name": "Новая клиника", "niche": "dental", "phone": "+996700112233",
+                                              "password": "long-enough-pass"})
+        assert r.status_code == 200, r.text
+        slug, known = r.json()["business"]["slug"], r.json()["known"]
+        for i in range(web_app.LOGIN_MAX_FAILS_PER_NAME):
+            monkeypatch.setattr(web_app, "client_ip", lambda request, i=i: f"203.0.113.{i}")
+            c.post("/api/mobile/login", json={"company": slug, "password": "wrong"})
+        monkeypatch.setattr(web_app, "client_ip", lambda request: "198.51.100.7")
+        login = {"company": slug, "password": "long-enough-pass"}
+        assert c.post("/api/mobile/login", json=login).status_code == 429
+        assert c.post("/api/mobile/login", json={**login, "known": known}).status_code == 200

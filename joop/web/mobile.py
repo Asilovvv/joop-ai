@@ -42,7 +42,8 @@ from ..slots import (CLOSED, MAX_GENERATE_DAYS, claim_slot, free_on_day, generat
                      seats_left, seats_needed)
 from ..stats import TEST_CHANNEL, activity, not_test, real_conversation, test_conversations
 from ..timeutil import local_now, parse_days_off, parse_hhmm, utc_to_local, utcnow
-from .app import _base_url, _by_phone, _delete_service, _login_fails, _retire_staff, _rt, _settings, ai_state, cancel_booking, client_ip, login_key, move_order, record_failure, throttled
+from .app import (_base_url, _by_phone, _delete_service, _login_fails, _retire_staff, _rt, _settings, ai_state, cancel_booking, client_ip,
+                  known_keys, known_token, login_key, move_order, record_failure, throttled)
 from .saas import checklist, unique_slug
 from .menu import qr_rows
 
@@ -77,6 +78,7 @@ class LoginIn(BaseModel):
     company: str
     password: str
     user: str = ""
+    known: str = ""  # what an earlier login or sign-up on this device returned as «known»
 
 
 class Who:
@@ -167,7 +169,7 @@ def mobile_login(request: Request, body: LoginIn):
     with new_session() as s:
         business = s.exec(select(Business).where(Business.slug == company)).first() or _by_phone(s, company)
         key = login_key(business, company, person)
-        if throttled(key, request, now):
+        if throttled(key, request, now, known=key in known_keys(request, body.known)):
             return _fail(429, "Слишком много неудачных попыток. Попробуйте через 15 минут.")
         user = None
         if business is not None and person:
@@ -187,7 +189,7 @@ def mobile_login(request: Request, body: LoginIn):
             s.commit()
             s.refresh(user)
         token = _serializer(request).dumps({"b": business.id, "u": user.id if user else 0, "p": _fingerprint(business, user)})
-        return {"token": token, **Who(business, user).json()}
+        return {"token": token, "known": known_token(request, body.known, key), **Who(business, user).json()}
 
 
 class SignupIn(BaseModel):
@@ -244,7 +246,8 @@ def mobile_signup(request: Request, body: SignupIn):
             raise
         s.refresh(business)
         token = _serializer(request).dumps({"b": business.id, "u": 0, "p": _fingerprint(business, None)})
-        return {"token": token, **Who(business, None).json(), "setup_path": "/panel/setup"}
+        return {"token": token, "known": known_token(request, "", login_key(business, business.slug, "")), **Who(business, None).json(),
+                "setup_path": "/panel/setup"}
 
 
 # --- the launch checklist, from the phone (the owner only) ------------------------------------------------------

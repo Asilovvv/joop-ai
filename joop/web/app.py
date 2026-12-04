@@ -558,22 +558,30 @@ def _known_serializer(request: Request) -> URLSafeTimedSerializer:
     return URLSafeTimedSerializer(_settings(request).session_secret, salt="known-login")
 
 
-def known_logins(request: Request) -> list[str]:
-    """Accounts (login_key) this browser has logged in to: signed, so a guesser cannot write one himself."""
-    raw = request.cookies.get(KNOWN_COOKIE, "")
-    if not raw:
+def known_keys(request: Request, signed: str) -> list[str]:
+    """Accounts (login_key) a browser or an app has logged in to: signed, so a guesser cannot write one himself."""
+    if not signed:
         return []
     try:
-        keys = _known_serializer(request).loads(raw, max_age=KNOWN_DAYS * 24 * 3600)
+        keys = _known_serializer(request).loads(signed, max_age=KNOWN_DAYS * 24 * 3600)
     except BadSignature:
         return []
     return [k for k in keys if isinstance(k, str)] if isinstance(keys, list) else []
 
 
+def known_token(request: Request, signed: str, key: str) -> str:
+    """The signed list with `key` first, the newest KNOWN_KEPT kept: for the cookie and for the app."""
+    keys = [key] + [k for k in known_keys(request, signed) if k != key]
+    return _known_serializer(request).dumps(keys[:KNOWN_KEPT])
+
+
+def known_logins(request: Request) -> list[str]:
+    return known_keys(request, request.cookies.get(KNOWN_COOKIE, ""))
+
+
 def remember_login(request: Request, response: RedirectResponse, key: str) -> None:
-    keys = [key] + [k for k in known_logins(request) if k != key]
-    response.set_cookie(KNOWN_COOKIE, _known_serializer(request).dumps(keys[:KNOWN_KEPT]), max_age=KNOWN_DAYS * 24 * 3600,
-                        httponly=True, samesite="lax", secure=_settings(request).secure_cookies)
+    response.set_cookie(KNOWN_COOKIE, known_token(request, request.cookies.get(KNOWN_COOKIE, ""), key),
+                        max_age=KNOWN_DAYS * 24 * 3600, httponly=True, samesite="lax", secure=_settings(request).secure_cookies)
 
 
 def owner_mark(business: Business) -> str:

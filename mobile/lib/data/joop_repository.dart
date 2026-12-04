@@ -12,6 +12,10 @@ class JoopRepository {
   static const _tokenKey = 'joop_token';
   static const _serverKey = 'joop_server';
 
+  /// The server's signed note that this device has signed in to these accounts before. Kept after logout: with it,
+  /// wrong passwords typed elsewhere cannot lock the owner out of the app.
+  static const _knownKey = 'joop_known';
+
   String get server => _api.baseUrl;
 
   /// Restores the saved server address and token; null when there is no valid sign-in.
@@ -39,11 +43,18 @@ class JoopRepository {
       _api.baseUrl = server;
       await prefs.setString(_serverKey, _api.baseUrl);
     }
-    final data = await _api.post('/api/mobile/login', {'company': company, 'password': password, 'user': user})
+    final data = await _api.post('/api/mobile/login',
+        {'company': company, 'password': password, 'user': user, 'known': prefs.getString(_knownKey) ?? ''})
         as Map<String, dynamic>;
     _api.token = data['token'] as String;
     await prefs.setString(_tokenKey, _api.token!);
+    await _keepKnown(prefs, data);
     return Account.fromJson(data);
+  }
+
+  Future<void> _keepKnown(SharedPreferences prefs, Map<String, dynamic> data) async {
+    final known = data['known'];
+    if (known is String && known.isNotEmpty) await prefs.setString(_knownKey, known);
   }
 
   /// What a business can be, for the sign-up form: (key, name) pairs and the trial's length in days.
@@ -68,6 +79,7 @@ class JoopRepository {
         as Map<String, dynamic>;
     _api.token = data['token'] as String;
     await prefs.setString(_tokenKey, _api.token!);
+    await _keepKnown(prefs, data);
     return (Account.fromJson(data), '${_api.baseUrl}${data['setup_path'] ?? '/panel/setup'}');
   }
 
