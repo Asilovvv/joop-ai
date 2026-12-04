@@ -276,3 +276,41 @@ def test_expect_change_is_checked_like_the_other_actions():
     assert check_case({"expect_change": False}, "Готово", False, False, changed=True) == ["expect_change=False got True"]
     assert case_metrics({"expect_change": True, "expect_lead": False}, "Готово", False, False, changed=True) == {"action": True}
     assert case_metrics({"expect_change": True}, "Готово", True, False) == {"action": False}
+
+
+def test_a_paced_run_waits_between_calls_and_repeats_a_call_the_quota_refused():
+    """A free Gemini key allows a few calls a minute: run 61 (4 Dec 2026) got 429 «You exceeded your current quota»
+    after its first dialogues and filled the rest with fallbacks."""
+    from eval.run_eval import Paced
+    from joop.agent.llm import LLMError
+
+    now, slept, calls = [100.0], [], []
+
+    def sleep(seconds):
+        slept.append(round(seconds, 1))
+        now[0] += seconds
+
+    class Limited:
+        model = "small-quota"
+
+        def respond(self, system, messages, schema=None):
+            calls.append(now[0])
+            if len(calls) == 2:
+                raise LLMError("model API returned 429: quota")
+            if len(calls) == 4:
+                raise LLMError("model API returned 401: bad key")
+            return "ok"
+
+    llm = Paced(Limited(), 6, sleep=sleep, clock=lambda: now[0])
+    assert llm.model == "small-quota"
+    assert llm.respond("s", []) == "ok" and slept == []  # the first call does not wait
+    now[0] += 2
+    assert llm.respond("s", []) == "ok"  # refused once, repeated after the wait
+    assert slept == [4.0, 20] and llm.repeats == 1
+    try:
+        llm.respond("s", [])
+    except LLMError as exc:
+        assert "401" in str(exc)  # any other failure is the run's finding, not something to wait out
+    else:
+        raise AssertionError("a wrong key must not be retried")
+    assert llm.repeats == 1
