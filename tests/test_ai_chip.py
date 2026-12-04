@@ -80,6 +80,7 @@ def test_a_model_that_keeps_failing_is_not_called_answering(app_client, llm, mon
     assert chip(app_client) == ("warn", "ИИ сейчас не отвечает")
     page = app_client.get("/panel").text
     assert 'id="ai-down"' in page and "приходят вам как заявки" in page
+    assert "Сбой на стороне сервиса" in page and "нет ключа модели" not in page  # a failure, with the key in place
     assert "credit balance" not in page  # the provider's words are the founder's, not a business's
 
     monkeypatch.setattr(timeutil, "clock", lambda: NOW_UTC + timedelta(minutes=5))
@@ -108,7 +109,10 @@ def test_a_server_without_its_model_key_is_not_called_answering(app_client, rt):
     rt._llm = None  # a real server has only the model its key opens, and this one has no key
     assert rt.settings.model_key == ""
     assert chip(app_client) == ("warn", "ИИ сейчас не отвечает")
-    assert 'id="ai-down"' in app_client.get("/panel").text
+    page = app_client.get("/panel").text
+    assert 'id="ai-down"' in page
+    # the line says what it is: no key, not a failure (the owner at a demo on a laptop read «сбой на стороне сервиса»)
+    assert "нет ключа модели" in page and "Сбой на стороне сервиса" not in page
     ask(app_client)  # and the line under the chips is true of it: the customer gets the polite reply
     assert "Извините, сейчас не получается ответить" in app_client.get("/panel/try").text
 
