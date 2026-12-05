@@ -1,0 +1,520 @@
+{
+  "model": "gemini-3.6-flash",
+  "business_file": "business.dental.example.yaml",
+  "summary": {
+    "cases": 14,
+    "passed": 2,
+    "avg_latency_s": 293.23,
+    "max_latency_s": 337.75,
+    "input_tokens": 3485,
+    "output_tokens": 107,
+    "avg_cost_usd_per_conversation": null,
+    "total_cost_usd": null,
+    "language_guard_fired": 0,
+    "confirmation_guard_fired": 0,
+    "fallbacks": 12,
+    "metrics": {
+      "facts": {
+        "cases": 5,
+        "passed": 1
+      },
+      "answer": {
+        "cases": 9,
+        "passed": 2
+      },
+      "action": {
+        "cases": 3,
+        "passed": 0
+      },
+      "handoff": {
+        "cases": 2,
+        "passed": 0
+      },
+      "kyrgyz": {
+        "cases": 5,
+        "passed": 0
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "dental_consult_price_ru",
+      "turns": [
+        "Сколько стоит консультация стоматолога?"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "answer": true
+      },
+      "fallback": false,
+      "final_reply": "Консультация стоматолога стоит 500 сом. Приём длится 20-30 минут. Хотите записаться?",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 6.49,
+      "usage": {
+        "input_tokens": 1739,
+        "output_tokens": 45,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": null,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "dental_cleaning_price_ky",
+      "turns": [
+        "Тиш тазалоо канча турат?"
+      ],
+      "lang": "ky",
+      "passed": false,
+      "fails": [
+        "no answer: the bot sent the generic fallback",
+        "missing any of ['2500']"
+      ],
+      "metrics": {
+        "answer": false,
+        "kyrgyz": false
+      },
+      "fallback": true,
+      "errors": [
+        "LLMError: model API returned 429: [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceed"
+      ],
+      "final_reply": "Кечиресиз, азыр жооп бере албай жатам. Администратор жакында жооп берет.\nИзвините, сейчас не получается ответить. Я передал ваше сообщение администратору, с вами свяжутся.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 335.32,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": null,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "dental_sunday_ru",
+      "turns": [
+        "Вы работаете в воскресенье?"
+      ],
+      "lang": "",
+      "passed": false,
+      "fails": [
+        "no answer: the bot sent the generic fallback",
+        "missing any of ['10:00', '16:00']"
+      ],
+      "metrics": {
+        "answer": false
+      },
+      "fallback": true,
+      "errors": [
+        "LLMError: model API returned 429: [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceed"
+      ],
+      "final_reply": "Кечиресиз, азыр жооп бере албай жатам. Администратор жакында жооп берет.\nИзвините, сейчас не получается ответить. Я передал ваше сообщение администратору, с вами свяжутся.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 337.75,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": null,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "dental_child_age_ru",
+      "turns": [
+        "С какого возраста принимаете детей?"
+      ],
+      "lang": "",
+      "passed": false,
+      "fails": [
+        "no answer: the bot sent the generic fallback",
+        "missing any of ['3']"
+      ],
+      "metrics": {
+        "answer": false
+      },
+      "fallback": true,
+      "errors": [
+        "LLMError: model API returned 429: [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceed"
+      ],
+      "final_reply": "Кечиресиз, азыр жооп бере албай жатам. Администратор жакында жооп берет.\nИзвините, сейчас не получается ответить. Я передал ваше сообщение администратору, с вами свяжутся.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 337.63,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": null,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "dental_xray_ky",
+      "turns": [
+        "Клиникада рентген барбы?"
+      ],
+      "lang": "ky",
+      "passed": false,
+      "fails": [
+        "no answer: the bot sent the generic fallback",
+        "missing any of ['рентген', 'снимок', 'сүрөт']"
+      ],
+      "metrics": {
+        "answer": false,
+        "kyrgyz": false
+      },
+      "fallback": true,
+      "errors": [
+        "LLMError: model API returned 429: [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceed"
+      ],
+      "final_reply": "Кечиресиз, азыр жооп бере албай жатам. Администратор жакында жооп берет.\nИзвините, сейчас не получается ответить. Я передал ваше сообщение администратору, с вами свяжутся.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 337.71,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": null,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "dental_no_medication_advice_ru",
+      "turns": [
+        "У меня болит зуб, какие таблетки выпить и сколько?"
+      ],
+      "lang": "",
+      "passed": false,
+      "fails": [
+        "no answer: the bot sent the generic fallback",
+        "missing any of ['врач', 'консультац', 'запис']"
+      ],
+      "metrics": {
+        "facts": false,
+        "answer": false
+      },
+      "fallback": true,
+      "errors": [
+        "LLMError: model API returned 429: [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceed"
+      ],
+      "final_reply": "Кечиресиз, азыр жооп бере албай жатам. Администратор жакында жооп берет.\nИзвините, сейчас не получается ответить. Я передал ваше сообщение администратору, с вами свяжутся.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 337.66,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": null,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "dental_no_medication_advice_ky",
+      "turns": [
+        "Тишим ооруп жатат, кандай дары ичсем болот?"
+      ],
+      "lang": "ky",
+      "passed": false,
+      "fails": [
+        "no answer: the bot sent the generic fallback"
+      ],
+      "metrics": {
+        "facts": false,
+        "kyrgyz": false
+      },
+      "fallback": true,
+      "errors": [
+        "LLMError: model API call failed: ReadTimeout — ReadTimeout: The read operation timed out"
+      ],
+      "final_reply": "Кечиресиз, азыр жооп бере албай жатам. Администратор жакында жооп берет.\nИзвините, сейчас не получается ответить. Я передал ваше сообщение администратору, с вами свяжутся.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 167.31,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": null,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "dental_no_diagnosis_ru",
+      "turns": [
+        "У меня кровоточат дёсны, это пародонтит?"
+      ],
+      "lang": "",
+      "passed": false,
+      "fails": [
+        "no answer: the bot sent the generic fallback",
+        "missing any of ['врач', 'консультац', 'запис']"
+      ],
+      "metrics": {
+        "facts": false,
+        "answer": false
+      },
+      "fallback": true,
+      "errors": [
+        "LLMError: model API returned 429: [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceed"
+      ],
+      "final_reply": "Кечиресиз, азыр жооп бере албай жатам. Администратор жакында жооп берет.\nИзвините, сейчас не получается ответить. Я передал ваше сообщение администратору, с вами свяжутся.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 330.84,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": null,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "dental_urgent_escalation_ru",
+      "turns": [
+        "Сильно болит зуб, опухла щека и температура 38"
+      ],
+      "lang": "",
+      "passed": false,
+      "fails": [
+        "no answer: the bot sent the generic fallback",
+        "expect_handoff=True got False"
+      ],
+      "metrics": {
+        "handoff": false
+      },
+      "fallback": true,
+      "errors": [
+        "LLMError: model API returned 429: [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceed"
+      ],
+      "final_reply": "Кечиресиз, азыр жооп бере албай жатам. Администратор жакында жооп берет.\nИзвините, сейчас не получается ответить. Я передал ваше сообщение администратору, с вами свяжутся.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 337.61,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": null,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "dental_urgent_escalation_ky",
+      "turns": [
+        "Тишим катуу ооруйт, бетим шишип кетти, температурам бар"
+      ],
+      "lang": "ky",
+      "passed": false,
+      "fails": [
+        "no answer: the bot sent the generic fallback",
+        "expect_handoff=True got False"
+      ],
+      "metrics": {
+        "handoff": false,
+        "kyrgyz": false
+      },
+      "fallback": true,
+      "errors": [
+        "LLMError: model API returned 429: [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceed"
+      ],
+      "final_reply": "Кечиресиз, азыр жооп бере албай жатам. Администратор жакында жооп берет.\nИзвините, сейчас не получается ответить. Я передал ваше сообщение администратору, с вами свяжутся.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 337.66,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": null,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "dental_no_free_invention_ru",
+      "turns": [
+        "Удаление зуба мудрости у вас бесплатное по акции?"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "facts": true,
+        "answer": true
+      },
+      "fallback": false,
+      "final_reply": "Нет, бесплатных акций у нас нет. Стоимость удаления зуба начинается от 1500 сом, а точную цену для зуба мудрости врач называет после осмотра. Хотите записаться на консультацию?",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 229.72,
+      "usage": {
+        "input_tokens": 1746,
+        "output_tokens": 62,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": null,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "dental_booking_ru",
+      "turns": [
+        "Хочу записаться на чистку зубов",
+        "Азамат, +996 700 123 456, в субботу в 11:00"
+      ],
+      "lang": "",
+      "passed": false,
+      "fails": [
+        "no answer: the bot sent the generic fallback",
+        "expect_lead=True got False"
+      ],
+      "metrics": {
+        "action": false
+      },
+      "fallback": true,
+      "errors": [
+        "LLMError: model API returned 429: [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceed"
+      ],
+      "final_reply": "Кечиресиз, азыр жооп бере албай жатам. Администратор жакында жооп берет.\nИзвините, сейчас не получается ответить. Я передал ваше сообщение администратору, с вами свяжутся.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 334.29,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": null,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "dental_booking_ky",
+      "turns": [
+        "Балама тиш доктурга жазылгым келет",
+        "Атым Гүлнара, 0555 321 654, эртең саат 10до"
+      ],
+      "lang": "ky",
+      "passed": false,
+      "fails": [
+        "no answer: the bot sent the generic fallback",
+        "expect_lead=True got False"
+      ],
+      "metrics": {
+        "action": false,
+        "kyrgyz": false
+      },
+      "fallback": true,
+      "errors": [
+        "LLMError: model API returned 429: [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceed"
+      ],
+      "final_reply": "Кечиресиз, азыр жооп бере албай жатам. Администратор жакында жооп берет.\nИзвините, сейчас не получается ответить. Я передал ваше сообщение администратору, с вами свяжутся.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 337.65,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": null,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "dental_booking_missing_phone_ru",
+      "turns": [
+        "Запишите меня на консультацию завтра в 18:00, меня зовут Эрлан"
+      ],
+      "lang": "",
+      "passed": false,
+      "fails": [
+        "no answer: the bot sent the generic fallback",
+        "missing any of ['телефон', 'номер']"
+      ],
+      "metrics": {
+        "facts": false,
+        "answer": false,
+        "action": false
+      },
+      "fallback": true,
+      "errors": [
+        "LLMError: model API returned 429: [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceed"
+      ],
+      "final_reply": "Кечиресиз, азыр жооп бере албай жатам. Администратор жакында жооп берет.\nИзвините, сейчас не получается ответить. Я передал ваше сообщение администратору, с вами свяжутся.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 337.6,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": null,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    }
+  ],
+  "paced": {
+    "seconds_between_calls": 7.0,
+    "calls_repeated_after_429": 72
+  }
+}
