@@ -94,7 +94,16 @@ class LLMError(Exception):
 
 class BadOutput(LLMError):
     """The call went through, and this one answer cannot be used (empty, not JSON). It says nothing of the next
-    customer's answer, unlike a failed call (balance, key, limits, the provider's servers): joop/health.py."""
+    customer's answer, unlike a failed call (balance, key, limits, the provider's servers): joop/health.py.
+
+    `raw` keeps the start of the text that could not be read. It is not part of the message, so it does not reach
+    the server log (it may quote a customer); the evaluation stores it with its results (eval/run_eval.py)."""
+
+    RAW_LIMIT = 600
+
+    def __init__(self, message: str, raw: str = "") -> None:
+        super().__init__(message)
+        self.raw = (raw or "")[: self.RAW_LIMIT]
 
 
 TRANSLATE_TO_KYRGYZ = """You rewrite one customer-service message into Kyrgyz.
@@ -151,7 +160,7 @@ def _extract_json(text: str) -> Any:
             return json.loads(text[start : end + 1])
         except json.JSONDecodeError:
             pass
-    raise BadOutput("model output is not JSON")
+    raise BadOutput("model output is not JSON", raw=text)
 
 
 def coerce_reply(data: Any) -> AgentReply:

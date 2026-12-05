@@ -146,6 +146,9 @@ def api_error(record: logging.LogRecord) -> str:
     cause = getattr(exc, "__cause__", None)
     if cause is not None:
         text += f" — {type(cause).__name__}: {str(cause)[:300]}"
+    raw = getattr(exc, "raw", "") or getattr(cause, "raw", "")
+    if raw:  # an answer that could not be read: what the model wrote, to tell its slip from a fault in our parsing
+        text += f" — the model wrote: {raw}"
     return text
 
 

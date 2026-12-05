@@ -314,3 +314,21 @@ def test_a_paced_run_waits_between_calls_and_repeats_a_call_the_quota_refused():
     else:
         raise AssertionError("a wrong key must not be retried")
     assert llm.repeats == 1
+
+
+def test_an_unreadable_answer_is_stored_with_what_the_model_wrote():
+    """Run 63: three dialogues failed with «model output is not JSON» and nothing showed what the model had
+    written, so its slip could not be told from a fault in our parsing."""
+    import logging
+
+    from eval.run_eval import api_error
+    from joop.agent.llm import BadOutput, _extract_json
+
+    try:
+        _extract_json("Конечно! Запишу вас на завтра." + "я" * 2000)
+    except BadOutput as exc:
+        assert "Запишу" not in str(exc)  # the message goes to the server log: no customer text in it
+        record = logging.LogRecord("joop", logging.WARNING, __file__, 1, "model call failed", None, (BadOutput, exc, None))
+    text = api_error(record)
+    assert "BadOutput: model output is not JSON — the model wrote: Конечно! Запишу вас на завтра." in text
+    assert len(text) < 800
