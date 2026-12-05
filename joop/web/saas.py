@@ -23,7 +23,7 @@ from starlette.concurrency import run_in_threadpool
 from sqlalchemy import func
 from sqlmodel import Session, select
 
-from .. import annual, billing, founder_calls, free_plan, health, partners, period_end, pitch, samples, stories
+from .. import annual, billing, conflicts, founder_calls, free_plan, health, partners, period_end, pitch, samples, stories
 from ..dispatch import admin_link, alert_chats
 from ..db import new_session
 from ..models import (
@@ -260,8 +260,10 @@ def setup_page(request: Request):
         items = checklist(s, b, now)
         sub = billing.get_subscription(s, b.id)
         st = billing.state(sub, now) if sub else None
+        clashes = conflicts.find(s, b)
     done = sum(1 for i in items if i["done"])
-    return _render(request, "setup.html", "setup", b, items=items, done=done, total=len(items), sub_state=st, next=next_step(items))
+    return _render(request, "setup.html", "setup", b, items=items, done=done, total=len(items), sub_state=st, next=next_step(items),
+                   conflicts=clashes)
 
 
 NEXT_ACTION = {"contacts": "Заполнить контакты", "prices": "Заменить пример на свои цены", "staff": "Вписать своих людей", "rooms": "Заменить пример своим",

@@ -16,6 +16,15 @@
 {% else %}
 <section class="card"><p><b>Всё готово.</b> ИИ отвечает клиентам; итоги — в «Сводке» и в утреннем сообщении в Telegram.</p></section>
 {% endif %}
+{% if conflicts %}
+<section class="card stack conflicts" id="conflicts">
+  <h2>ИИ получает противоречивые сведения: {{ conflicts | length }}</h2>
+  <p class="muted small">Одно и то же записано по-разному — один клиент услышит одно, другой другое. Исправьте, где удобнее.</p>
+  <ul>
+    {% for c in conflicts %}<li>{{ c.text }} <a href="{{ c.href }}">Исправить</a></li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
 <section class="card">
   <ol class="checklist">
     {% for i in items %}
@@ -46,5 +55,7 @@
 .next-step h2 { margin: 0; }
 .checklist li.current .tick { background: var(--accent); color: #fff; border-color: var(--accent); }
 .steps code { white-space: nowrap; }
+.conflicts { border: 1px solid var(--warn, #d97706); }
+.conflicts h2 { margin: 0; }
 </style>
 {% endblock %}
