@@ -145,6 +145,9 @@ class FakeJoop {
   /// The owner's test chat (/api/mobile/try).
   final tryChat = <Map<String, dynamic>>[];
 
+  /// Contradictions the server found in the owner's settings (joop/conflicts.py).
+  List<Map<String, dynamic>> conflicts = [];
+
   Map<String, dynamic> setupJson([List<Map> notes = const []]) => {
         'steps': [
           {'key': 'prices', 'done': false, 'title': 'Прайс: 3, из них пример: 1', 'hint': 'Услуги и цены.', 'panel': 'https://joop.test/panel/services'},
@@ -158,6 +161,7 @@ class FakeJoop {
         'page_booking': {'available': true, 'on': pageOn, 'works': pageOn, 'why': pageOn ? '' : 'off',
             'url': 'https://joop.test/m/aktish/book', 'qr': ['1110111', '1000001', '1011101']},
         if (notes.isNotEmpty) 'notes': notes,
+        'conflicts': conflicts,
         'online': {'label': 'Прайс онлайн', 'on': onlineOn, 'tables': false, 'url': 'https://joop.test/m/aktish',
           'qr': ['1110111', '1000001', '1011101']},
       };

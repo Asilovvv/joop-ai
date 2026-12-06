@@ -101,11 +101,40 @@ class _SetupScreenState extends State<SetupScreen> {
                     child: Text(text, style: TextStyle(color: ok ? null : Theme.of(context).colorScheme.error)),
                   ),
                 const SizedBox(height: 8),
+                if (info.conflicts.isNotEmpty) _conflicts(context, info),
                 for (final step in info.steps) _step(context, info, step),
                 if (info.onlineLabel.isNotEmpty) _online(context, info),
                 if (info.pageAvailable) _pageBooking(context, info),
               ],
             ),
+    );
+  }
+
+  /// Two settings tell the AI different things: one customer hears one, the next another. Fixed in the panel.
+  Widget _conflicts(BuildContext context, SetupInfo info) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      key: const Key('setup-conflicts'),
+      margin: const EdgeInsets.only(top: 8),
+      color: scheme.errorContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(S.current.conflictsTitle(info.conflicts.length),
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+            const SizedBox(height: 4),
+            Text(S.current.conflictsLine, style: Theme.of(context).textTheme.bodySmall),
+            for (final c in info.conflicts) ...[
+              const SizedBox(height: 8),
+              Text(c.text),
+              if (c.panel.isNotEmpty)
+                SelectableText('${S.current.inPanel} ${c.panel}', style: Theme.of(context).textTheme.bodySmall),
+            ],
+          ],
+        ),
+      ),
     );
   }
 

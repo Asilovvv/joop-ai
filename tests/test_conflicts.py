@@ -84,3 +84,19 @@ def test_example_rows_are_not_checked(engine):
         s.add(b)
         s.commit()
         assert find(s, b) == []
+
+
+def test_the_app_gets_them_in_its_language(settings, rt, business):
+    from fastapi.testclient import TestClient
+
+    from joop.web.app import create_app
+
+    from .test_mobile import auth, sign_in
+    _set(business.id, hours_text="Ежедневно 10:00–20:00")
+    with TestClient(create_app(settings, rt, init=False)) as c:
+        headers = auth(sign_in(c).json()["token"])
+        found = c.get("/api/mobile/setup", headers=headers).json()["conflicts"]
+        assert len(found) == 2 and found[0]["panel"].endswith("/panel/settings")
+        assert found[1]["text"].startswith("В тексте часов «Ежедневно 10:00–20:00» — без выходных")
+        ky = c.get("/api/mobile/setup", headers={**headers, "Accept-Language": "ky"}).json()["conflicts"]
+        assert ky[1]["text"].startswith("Саат текстинде «Ежедневно 10:00–20:00» — дем алышсыз")
