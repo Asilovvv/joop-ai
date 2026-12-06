@@ -1,8 +1,8 @@
 """Passes and packages of visits: staff record them, the AI answers "сколько у меня осталось?".
 
 A chat is matched to a pass only on a phone the business can trust: the WhatsApp number the customer
-writes from, or a phone typed in Telegram/Instagram by someone who has already been to a visit booked
-from that chat. A phone typed by a stranger reveals nothing.
+writes from, the number shared with Telegram's «share my contact» button (Conversation.verified_phone), or a
+phone typed in Telegram/Instagram by someone who has already been to a visit booked from that chat. A phone typed by a stranger reveals nothing.
 """
 
 from __future__ import annotations
@@ -34,6 +34,8 @@ def usable(m: Membership, today: date) -> bool:
 def trusted_phone(session: Session, conv: Conversation, now_local: datetime) -> str:
     if conv.channel == "whatsapp":
         return phone_key(conv.chat_id)
+    if phone_key(conv.verified_phone):  # shared through Telegram's own button: the number of this account
+        return phone_key(conv.verified_phone)
     key = phone_key(conv.customer_phone)
     if not key:
         return ""

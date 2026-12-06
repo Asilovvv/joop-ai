@@ -103,6 +103,7 @@ class Outcome:
     confirmation_fixed: bool = False  # the reply claimed a booking that was not made and was rewritten
     usage: dict = field(default_factory=empty_usage)
     cost_usd: float | None = None
+    ask_contact: bool = False  # Telegram: put «Отправить мой номер» under the reply (_offer_contact)
 
 
 def blocked(session: Session, business_id: int, channel: str, chat_id: str) -> bool:
@@ -165,12 +166,29 @@ def handle_incoming(
     """One incoming message: what to answer and whom to tell. The chat's messages take turns (chat_turn), and the
     outcome is committed before the turn passes on, so the next message reads this one's reply."""
     if session.info.get("atomic"):  # one unit that its caller rolls back whole (joop/pitch.py): no turns, no commits
-        return _handle_incoming(session, business, incoming, get_llm, now_utc, base_url, get_altegio)
+        return _offer_contact(session, business, incoming,
+                              _handle_incoming(session, business, incoming, get_llm, now_utc, base_url, get_altegio))
     free(session)  # never wait for a chat's turn while holding the database
     with chat_turn(business.id, incoming.channel, incoming.chat_id):
         outcome = _handle_incoming(session, business, incoming, get_llm, now_utc, base_url, get_altegio)
+        _offer_contact(session, business, incoming, outcome)
         session.commit()
         return outcome
+
+
+def _offer_contact(session: Session, business: Business, incoming: IncomingMessage, outcome: Outcome) -> Outcome:
+    """A reply in the bot's Telegram chat that asks for a phone gets the button «Отправить мой номер»: one tap
+    instead of typing, and the number is the account's own, so a returning customer is recognised in a new chat
+    (memberships.trusted_phone). Not once the chat's number is known that way, and not in the owner's personal
+    account, where a bot cannot show buttons."""
+    if (incoming.channel != "telegram" or is_personal(incoming.chat_id) or not outcome.reply
+            or "телефон" not in outcome.reply.casefold()):
+        return outcome
+    known = session.exec(select(Conversation.verified_phone).where(
+        Conversation.business_id == business.id, Conversation.channel == "telegram",
+        Conversation.chat_id == incoming.chat_id)).first()
+    outcome.ask_contact = known == ""  # None: no such chat (the owner's commands), nothing to offer
+    return outcome
 
 
 def _handle_incoming(
@@ -229,6 +247,8 @@ def _handle_incoming(
     conv.last_customer_at = now
     if incoming.user_name and not conv.display_name:
         conv.display_name = incoming.user_name[:120]
+    if incoming.verified_phone and normalize_phone(incoming.verified_phone):
+        conv.verified_phone = normalize_phone(incoming.verified_phone) or ""  # the channel vouches for it
 
     if incoming.kind == "command":
         handled = _handle_command(session, business, conv, incoming, text, now, off, base_url)

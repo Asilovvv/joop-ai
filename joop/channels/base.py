@@ -17,6 +17,8 @@ class IncomingMessage:
     media_ref: str = ""  # where to download a voice message: Telegram file_id, WhatsApp media id, Instagram URL
     transcribed: bool = False  # the text was recognised from a voice message (joop/voice.py)
     reply_to: str = ""  # an Instagram comment id: the reply opens Direct through the comment (joop/ig_comments.py)
+    # a phone the channel itself vouches for: Telegram's «share my contact», when the contact is the sender's own
+    verified_phone: str = ""
     staff_test: bool = False  # the owner or staff writing as a customer, e.g. the web chat opened while logged in to the panel
 
 

@@ -176,6 +176,9 @@ class Conversation(SQLModel, table=True):
     display_name: str = ""
     customer_name: str = ""
     customer_phone: str = ""
+    # the chat's own number, vouched for by the channel (Telegram's «share my contact»): what the customer types into
+    # customer_phone can be anybody's, this cannot (memberships.trusted_phone)
+    verified_phone: str = ""
     ai_paused_until: Optional[NaiveDatetime] = None
     last_customer_at: Optional[NaiveDatetime] = None
     last_message_at: NaiveDatetime = Field(default_factory=utcnow)

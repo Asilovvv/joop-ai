@@ -228,7 +228,8 @@ def send_reply(rt: Runtime, business: Business, channel: str, chat_id: str, outc
             log.warning("Instagram comment reply for %s was not delivered", business.slug)
             outcome.admin_notes.append(f"Не удалось ответить в Директ на комментарий в Instagram от {who or chat_id}: "
                                        f"«{outcome.reply[:120]}» — ответьте под ним сами.")
-    elif not client.send_text(chat_id, outcome.reply):
+    elif not (client.send_text(chat_id, outcome.reply, ask_contact=True) if outcome.ask_contact and channel == "telegram"
+              else client.send_text(chat_id, outcome.reply)):
         log.warning("Reply to %s via %s was not delivered", business.slug, channel)
 
 

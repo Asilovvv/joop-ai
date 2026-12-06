@@ -65,6 +65,9 @@ def _sender_name(sender: dict[str, Any]) -> str:
     return " ".join(x for x in (sender.get("first_name"), sender.get("last_name")) if x).strip()
 
 
+SHARE_CONTACT = "Отправить мой номер"  # the button under a reply that asks for a phone (send_text: ask_contact)
+
+
 def _body(msg: dict[str, Any], chat_id: str, name: str, external_id: str) -> IncomingMessage | None:
     """Text, a shared phone number or media of a private message."""
     text = (msg.get("text") or "").strip()
@@ -72,7 +75,12 @@ def _body(msg: dict[str, Any], chat_id: str, name: str, external_id: str) -> Inc
         return IncomingMessage("telegram", chat_id, "text", text, name, external_id)
     contact = msg.get("contact")
     if isinstance(contact, dict) and contact.get("phone_number"):
-        return IncomingMessage("telegram", chat_id, "text", f"Мой телефон: {contact['phone_number']}", name, external_id)
+        # Telegram fills user_id with the account the number belongs to: the sender's own number is theirs for sure,
+        # a forwarded card of somebody else is only a number someone typed (memberships.trusted_phone).
+        sender = str((msg.get("from") or {}).get("id") or "")
+        own = bool(sender) and str(contact.get("user_id") or "") == sender
+        return IncomingMessage("telegram", chat_id, "text", f"Мой телефон: {contact['phone_number']}", name, external_id,
+                               verified_phone=str(contact["phone_number"]) if own else "")
     for key, label in MEDIA_LABELS.items():
         if key in msg:
             caption = (msg.get("caption") or "").strip()
@@ -146,11 +154,16 @@ class TelegramClient:
             return None
         return data.get("result")
 
-    def send_text(self, chat_id: str, text: str) -> bool:
+    def send_text(self, chat_id: str, text: str, ask_contact: bool = False) -> bool:
+        """`ask_contact` puts one button under the message: a tap sends the customer's own number, which Telegram
+        vouches for. Typing the number still works. Not in the owner's personal account: no keyboards there."""
         connection, chat = split_chat_id(chat_id)
         payload: dict[str, Any] = {"chat_id": chat, "text": clip(text, TELEGRAM_MAX)}
         if connection:  # sent as the owner, from their personal account
             payload["business_connection_id"] = connection
+        elif ask_contact:
+            payload["reply_markup"] = {"keyboard": [[{"text": SHARE_CONTACT, "request_contact": True}]],
+                                       "resize_keyboard": True, "one_time_keyboard": True}
         return self._call("sendMessage", payload) is not None
 
     def download(self, file_id: str) -> bytes | None:
