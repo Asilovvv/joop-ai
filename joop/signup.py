@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
 from datetime import datetime
 
 from sqlmodel import Session
@@ -23,6 +24,31 @@ log = logging.getLogger(__name__)
 
 class Refused(Exception):
     """The sign-up cannot be made; the message is for the person signing up."""
+
+
+SIGNUPS_PER_HOUR = 3  # from one address: a real owner signs up once; a script is stopped here
+TOO_MANY = "С этого адреса уже зарегистрировали несколько компаний. Попробуйте через час."
+_signups: dict[str, list[float]] = {}  # address -> times of sign-ups this hour; reset with the process
+_signups_lock = threading.Lock()  # requests run on a thread pool: the check and the reservation are one step
+
+
+def reserve(address: str, now: float) -> bool:
+    """Take one of the address's sign-ups for this hour, on the site and in the app together; False when none is
+    left. Kept on the server: a limit kept in the visitor's cookie is gone with the cookie (security review F5).
+    Reserved before the slow part, so parallel requests cannot all pass the check."""
+    with _signups_lock:
+        recent = [t for t in _signups.get(address, []) if now - t < 3600]
+        if len(recent) >= SIGNUPS_PER_HOUR:
+            return False
+        _signups[address] = recent + [now]
+        return True
+
+
+def give_back(address: str, now: float) -> None:
+    """A refused form is not a sign-up: return the place `reserve` took."""
+    with _signups_lock:
+        if now in _signups.get(address, []):
+            _signups[address].remove(now)
 
 
 def register(session: Session, *, slug: str, name: str, niche: str, phone: str, password: str, trial_days: int,

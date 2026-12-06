@@ -504,3 +504,29 @@ def test_owner_memo_is_printable_filled_and_founder_only(app_client):  # noqa: F
     assert "/admin" not in page and "admin_" not in page  # the alerts code is not printed on paper
     assert f"/owner/business/{bid}/memo" in app_client.get("/owner").text
     assert app_client.get("/owner/business/999999/memo").status_code == 404
+
+
+def test_signup_limit_by_address_survives_a_cleared_cookie(saas_settings, rt, engine):
+    """Security review F5: the only limit on /signup was half a minute kept in the visitor's cookie, so a script
+    that dropped the cookie could make companies without end. The app's limit by address now covers the site too."""
+    rt.settings = saas_settings
+    made = []
+    for n in range(5):  # a new client each time: no cookie is carried over
+        with TestClient(create_app(saas_settings, rt, init=False)) as c:
+            made.append(signup(c, name=f"Компания {n}", phone=f"0555 100 20{n}").headers["location"])
+            told = c.get("/signup").text
+    assert made == ["/panel/setup"] * 3 + ["/signup"] * 2
+    with db.new_session() as s:
+        assert len(s.exec(select(Business)).all()) == 3
+    with TestClient(create_app(saas_settings, rt, init=False)) as c:
+        r = c.post("/api/mobile/signup", json={"name": "Из приложения", "niche": "dental", "phone": "0555 100 209",
+                                               "password": "long-password"})
+        assert r.status_code == 429  # one count for the site and the app
+    assert "несколько компаний" in told  # the person is told why
+
+
+def test_a_refused_signup_form_does_not_use_up_the_address(app_client):
+    for _ in range(4):
+        assert signup(app_client, password="short").headers["location"] == "/signup"
+    app_client.cookies.clear()
+    assert signup(app_client).headers["location"] == "/panel/setup"
