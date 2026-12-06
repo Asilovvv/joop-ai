@@ -113,6 +113,9 @@ class FakeJoop {
   bool onlineOn = false;
   final setupCalls = <Map>[];
 
+  /// The summary's hint about public holidays still open for booking ({'name', 'dates'}), null when none.
+  Map<String, String>? holiday;
+
   /// Bookings the server says already fall on the closed dates a save sends.
   int closedBooked = 0;
 
@@ -513,7 +516,7 @@ class FakeJoop {
       return json({'today': on('2026-11-13'), 'tomorrow': on('2026-11-14'), 'week': active.length,
           'next': active.isEmpty ? null : active.first,
           'deposits': active.where((b) => (b['deposit'] as Map?)?['status'] == 'check').toList(),
-          'period': period, 'ai': aiState});
+          'period': period, 'ai': aiState, 'holiday': holiday});
     }
     final deposit = RegExp(r'^/api/mobile/bookings/(\d+)/deposit$').firstMatch(path);
     if (deposit != null) {

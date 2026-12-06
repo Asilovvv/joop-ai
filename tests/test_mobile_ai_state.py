@@ -74,4 +74,4 @@ def test_staff_see_it_too(client, business, rt):
 def test_the_old_lines_stay(client, business):
     token = sign_in(client).json()["token"]
     summary = client.get("/api/mobile/summary", headers=auth(token)).json()
-    assert set(summary) == {"today", "tomorrow", "week", "next", "deposits", "period", "ai"}
+    assert set(summary) == {"today", "tomorrow", "week", "next", "deposits", "period", "holiday", "ai"}

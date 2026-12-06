@@ -36,7 +36,7 @@ from ..niches import all_packs, get_pack, picker_packs
 from ..lang import plural
 from ..phone import display_phone, normalize_phone
 from .. import health as model_health  # `health` here is the /health route
-from .. import billing, cash, confirm, customers, deposits, free_plan, funnel, gaps, ig_comments, ig_login, order_status, period_end, quick_replies, samples, schedule, staff_reply, stock, waitlist
+from .. import billing, cash, confirm, customers, deposits, free_plan, funnel, gaps, holidays, ig_comments, ig_login, order_status, period_end, quick_replies, samples, schedule, staff_reply, stock, waitlist
 from ..faq_gaps import open_gaps
 from ..reschedule import blocked as move_blocked, cancel as cancel_core, reschedule
 from ..runtime import Runtime
@@ -771,6 +771,7 @@ def dashboard(request: Request):
             example=example,
             ai=ai_chip(s, b, now, _rt(request).can_answer),
             admins=len(alert_chats(b)),
+            holiday=holidays.upcoming(now_local.date(), b.closed_dates, b.days_off) if b.closed_dates or not samples.hours_are_example(b) else None,
             channels=[
                 ("Telegram", bool(b.telegram_bot_token)),
                 ("WhatsApp", bool(b.wa_phone_number_id and b.wa_access_token)),
@@ -1917,6 +1918,30 @@ def _save_closed_dates(s: Session, request: Request, b: Business, typed: str) ->
     if booked:
         _flash(request, f"На нерабочие дни уже есть {booked} {plural(booked, 'запись', 'записи', 'записей')} — перенесите или "
                         "отмените их в «Записях» и предупредите клиентов.", "error")
+
+
+@router.post("/panel/settings/close-holiday")
+async def close_holiday(request: Request):
+    form = await request.form()
+    return await run_in_threadpool(_close_holiday, request, form)
+
+
+def _close_holiday(request: Request, form):
+    """The dashboard's one click: close the coming public holidays (joop/holidays.py) as «Нерабочие дни»."""
+    _check_csrf(request, str(form.get("csrf", "")))
+    with new_session() as s:
+        b = _business(s, request)
+        today = local_now(b.timezone).date()
+        found = holidays.upcoming(today, b.closed_dates, b.days_off)
+        if found is None or form.get("first") != found.first.isoformat():
+            _flash(request, "Этих праздников уже нет в подсказке.", "error")
+            return _back("/panel")
+        kept = show_closed_dates(b.closed_dates, today)
+        _save_closed_dates(s, request, b, f"{kept}, {found.typed}" if kept else found.typed)
+        s.add(b)
+        s.commit()
+        _flash(request, f"Закрыто: {found.name}, {found.typed}. Изменить можно в настройках.")
+    return _back("/panel")
 
 
 @router.post("/panel/settings")

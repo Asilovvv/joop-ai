@@ -11,7 +11,10 @@ import '../data/models.dart';
 /// list's «Контакты и часы работы» step on the phone. Fields still the sign-up example's are marked. A business that
 /// takes orders also sets the panel's «Заказы» card here: minimum order, delivery fee, free delivery from.
 class ContactsScreen extends StatefulWidget {
-  const ContactsScreen({super.key});
+  const ContactsScreen({super.key, this.closeDates = ''});
+
+  /// Dates to add to «Нерабочие дни» on opening («31.12–07.01»): the Today screen's holiday hint.
+  final String closeDates;
 
   @override
   State<ContactsScreen> createState() => _ContactsScreenState();
@@ -64,7 +67,9 @@ class _ContactsScreenState extends State<ContactsScreen> {
         _start.text = info.workStart;
         _end.text = info.workEnd;
         _daysOff = {...info.daysOff};
-        _closed.text = info.closedDates;
+        _closed.text = widget.closeDates.isEmpty
+            ? info.closedDates
+            : [if (info.closedDates.isNotEmpty) info.closedDates, widget.closeDates].join(', ');
         final terms = info.orders;
         if (terms != null) {
           _minOrder.text = '${terms.minOrder}';
