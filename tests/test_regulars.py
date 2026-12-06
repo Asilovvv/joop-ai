@@ -29,23 +29,60 @@ def _past(business_id, phone, days_ago, service, staff, chat_conv_id=None):
         s.commit()
 
 
-def test_prompt_names_the_last_visits_of_a_known_phone(business, rt):
-    _past(business.id, "+996555123456", 40, "Маникюр", "Айгерим Садыкова")
-    _past(business.id, "+996555123456", 20, "Маникюр", "Айгерим Садыкова")
-    _past(business.id, "+996555123456", 5, "Педикюр", "Элина Ким")
-    _past(business.id, "+996555000999", 3, "Стрижка", "Нурлан")  # somebody else
+HISTORY = ("Постоянный клиент: 3 визита, последний — Педикюр у Элина Ким 30.10, до этого Маникюр у Айгерим Садыкова (2 раза). "
+           "Если не называет услугу или мастера, можно предложить как в прошлый раз, не настаивая.")
+
+
+def _three_visits(business_id):
+    _past(business_id, "+996555123456", 40, "Маникюр", "Айгерим Садыкова")
+    _past(business_id, "+996555123456", 20, "Маникюр", "Айгерим Садыкова")
+    _past(business_id, "+996555123456", 5, "Педикюр", "Элина Ким")
+    _past(business_id, "+996555000999", 3, "Стрижка", "Нурлан")  # somebody else
+
+
+def test_a_typed_phone_and_name_do_not_open_another_chats_visits(business, rt):
+    """Security review F6: whoever knew a customer's name and phone typed them into a new chat, and the model was
+    told that person's visits (service, specialist, date, the upcoming booking) and could say them."""
+    _three_visits(business.id)
+    with db.new_session() as s:
+        s.add(Booking(business_id=business.id, customer_name="Айбек", customer_phone="+996555123456", service="Чистка",
+                      staff_name="Айгерим Садыкова", start=datetime(2026, 11, 6, 15, 0), channel="telegram", source="ai"))
+        s.commit()
+    llm = FakeLLM([AgentReply("Чем помочь?"), AgentReply("На какое время?")])
+    _say(business.id, rt, "Привет", llm=llm)
+    with db.new_session() as s:
+        conv = s.exec(select(Conversation)).one()
+        conv.customer_phone = "0555 123 456"  # typed; the chat's name is Айбек, as in those bookings
+        s.add(conv)
+        s.commit()
+    _say(business.id, rt, "Когда я записан?", llm=llm)
+    system = llm.calls[1]["system"]
+    assert "Постоянный клиент" not in system and "Уже записан" not in system and "Педикюр у Элина Ким" not in system
+
+
+def test_prompt_names_the_last_visits_when_the_customer_writes_from_that_number_in_whatsapp(business, rt):
+    _three_visits(business.id)
+    with db.new_session() as s:
+        conv = Conversation(business_id=business.id, channel="whatsapp", chat_id="996555123456", customer_name="Айбек")
+        s.add(conv)
+        s.commit()
+        assert regulars.prompt_hint(s, s.get(Business, business.id), conv, datetime(2026, 11, 4, 12, 0)) == "\n" + HISTORY
+
+
+def test_prompt_names_other_chats_visits_after_a_visit_booked_from_this_chat(business, rt):
+    _three_visits(business.id)
     llm = FakeLLM([AgentReply("Чем помочь?"), AgentReply("Записать как в прошлый раз?")])
     _say(business.id, rt, "Привет", llm=llm)
-    assert "Постоянный клиент" not in llm.calls[0]["system"]  # the phone is not known yet in this chat
     with db.new_session() as s:
         conv = s.exec(select(Conversation)).one()
         conv.customer_phone = "0555 123 456"
         s.add(conv)
         s.commit()
+        cid = conv.id
+    _past(business.id, "+996555123456", 1, "Маникюр", "Айгерим Садыкова", chat_conv_id=cid)  # came by a booking from this chat
     _say(business.id, rt, "Хочу записаться", llm=llm)
     system = llm.calls[1]["system"]
-    assert ("Постоянный клиент: 3 визита, последний — Педикюр у Элина Ким 30.10, до этого Маникюр у Айгерим Садыкова (2 раза). "
-            "Если не называет услугу или мастера, можно предложить как в прошлый раз, не настаивая.") in system
+    assert "Постоянный клиент: 4 визита, последний — Маникюр у Айгерим Садыкова 03.11" in system
 
 
 def test_prompt_mentions_the_upcoming_booking_so_it_is_not_doubled(business, rt):
