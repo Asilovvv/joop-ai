@@ -12,6 +12,7 @@ import '../core/format.dart';
 import '../core/strings.dart';
 import '../data/models.dart';
 import 'booking_tile.dart';
+import 'contacts_screen.dart';
 import 'customer_screen.dart';
 import 'deposit.dart';
 import 'theme.dart';
@@ -69,6 +70,7 @@ class TodayScreen extends StatelessWidget {
                 ],
               ),
               if (account != null && account.cash) _CashCard(onOpen: () => onOpenBookings(0)),
+              if (summary?.holiday != null) _HolidayCard(hint: summary!.holiday!),
               if (summary != null && summary.deposits.isNotEmpty) ...[
                 const SizedBox(height: 20),
                 Text(S.current.depositsToCheck,
@@ -259,6 +261,43 @@ class _Message extends StatelessWidget {
 }
 
 /// The panel's line about the end of the trial or paid month: yellow while the AI is about to stop, red once it has.
+/// Public holidays in two weeks that are still open for booking: one tap opens «Контакты и часы» with the dates
+/// ready to paste.
+class _HolidayCard extends StatelessWidget {
+  const _HolidayCard({required this.hint});
+
+  final HolidayHint hint;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.current;
+    return Card(
+      key: const Key('holiday-hint'),
+      margin: const EdgeInsets.only(top: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(s.holidaySoon(hint.name, hint.dates), style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text(s.holidayLine, style: Theme.of(context).textTheme.bodySmall),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                key: const Key('holiday-close'),
+                onPressed: () => Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => ContactsScreen(closeDates: hint.dates))),
+                child: Text(s.holidayClose),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// The owner gets the way to pay (the billing page in the browser); staff are asked to tell the owner.
 class PeriodBanner extends StatelessWidget {
   const PeriodBanner({super.key, required this.line, this.browser = const Browser()});

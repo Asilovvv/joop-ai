@@ -37,7 +37,7 @@ from ..security import hash_password, verify_password
 from .. import signup as signup_limit
 from ..signup import Refused, register
 from ..catalog import parse_price
-from .. import billing, conflicts, free_plan, page_booking, period_end, telegram_setup, try_chat
+from .. import billing, conflicts, free_plan, holidays, samples, page_booking, period_end, telegram_setup, try_chat
 from ..slots import (CLOSED, MAX_GENERATE_DAYS, claim_slot, close_dates, free_on_day, generate_slots, release_slot, resize_group,
                      seats_left, seats_needed)
 from ..stats import TEST_CHANNEL, activity, not_test, real_conversation, test_conversations
@@ -581,7 +581,20 @@ def mobile_summary(request: Request):
                 "next": _booking(s, upcoming[0]) if upcoming else None,
                 "deposits": [_booking(s, b) for b in to_check],
                 "period": _period_line(s, request, who),
+                "holiday": _holiday_line(s, request, who, today),
                 "ai": _ai_word(ai_state(s, who.business, utcnow(), _rt(request).can_answer), _rt(request).can_answer)}
+
+
+def _holiday_line(s: Session, request: Request, who: Who, today) -> dict | None:
+    """Public holidays within two weeks the owner has not closed (joop/holidays.py): the app offers to close them in
+    «Контакты и часы». Staff do not set the hours; a business whose hours are still the example's is not asked."""
+    b = who.business
+    if who.user is not None or (not b.closed_dates and samples.hours_are_example(b)):
+        return None
+    found = holidays.upcoming(today, b.closed_dates, b.days_off)
+    if found is None:
+        return None
+    return {"name": found.name_ky if _lang(request) == "ky" else found.name, "dates": found.typed}
 
 
 def _ai_word(state: str, can_answer: bool) -> str:

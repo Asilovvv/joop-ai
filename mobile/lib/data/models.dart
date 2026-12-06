@@ -201,7 +201,14 @@ class Booking extends Equatable {
 
 class Summary extends Equatable {
   const Summary(
-      {required this.today, required this.tomorrow, required this.week, this.next, this.deposits = const [], this.period, this.ai = 'ok'});
+      {required this.today,
+      required this.tomorrow,
+      required this.week,
+      this.next,
+      this.deposits = const [],
+      this.period,
+      this.ai = 'ok',
+      this.holiday});
 
   factory Summary.fromJson(Map<String, dynamic> json) => Summary(
         today: json['today'] as int,
@@ -213,6 +220,7 @@ class Summary extends Equatable {
         ],
         period: json['period'] == null ? null : PeriodLine.fromJson(json['period'] as Map<String, dynamic>),
         ai: (json['ai'] as String?) ?? 'ok',
+        holiday: json['holiday'] == null ? null : HolidayHint.fromJson(json['holiday'] as Map<String, dynamic>),
       );
 
   final int today;
@@ -230,8 +238,26 @@ class Summary extends Equatable {
   /// stopped (payment: [period] says it); down (the model fails for everyone). An older server sends nothing: ok.
   final String ai;
 
+  /// Public holidays within two weeks the owner has not closed yet; null when there are none or they are closed.
+  final HolidayHint? holiday;
+
   @override
-  List<Object?> get props => [today, tomorrow, week, next, deposits, period, ai];
+  List<Object?> get props => [today, tomorrow, week, next, deposits, period, ai, holiday];
+}
+
+class HolidayHint extends Equatable {
+  const HolidayHint({required this.name, required this.dates});
+
+  factory HolidayHint.fromJson(Map<String, dynamic> json) =>
+      HolidayHint(name: json['name'] as String, dates: json['dates'] as String);
+
+  final String name;
+
+  /// As «Нерабочие дни» takes them: «31.12–07.01».
+  final String dates;
+
+  @override
+  List<Object?> get props => [name, dates];
 }
 
 /// The end of the trial or the paid month (joop/period_end.py), as the panel shows it on every page.

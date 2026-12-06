@@ -33,6 +33,9 @@ class S {
     required this.workEnd,
     required this.daysOffLabel,
     required this.closedDatesLabel,
+    required this.holidaySoon,
+    required this.holidayLine,
+    required this.holidayClose,
     required this.closedDatesHint,
     required this.closedDatesBooked,
     required this.fromExample,
@@ -415,6 +418,11 @@ class S {
   final String workEnd;
   final String daysOffLabel;
   final String closedDatesLabel;
+
+  /// The Today screen's hint about public holidays still open for booking.
+  final String Function(String name, String dates) holidaySoon;
+  final String holidayLine;
+  final String holidayClose;
   final String closedDatesHint;
 
   /// After saving: bookings already on the closed dates (the server keeps them; the owner moves them).
@@ -845,6 +853,9 @@ class S {
     workEnd: 'Конец',
     daysOffLabel: 'Выходные дни',
     closedDatesLabel: 'Нерабочие дни: праздники, отпуск',
+    holidaySoon: _ruHolidaySoon,
+    holidayLine: 'Если вы не работаете в эти дни, закройте их: ИИ не предложит запись и скажет клиентам, что вы не работаете.',
+    holidayClose: 'Закрыть эти дни',
     closedDatesHint: '31.12–02.01, 08.03',
     closedDatesBooked: _ruClosedBooked,
     fromExample: 'из примера — клиентам не говорится, впишите своё',
@@ -1238,6 +1249,9 @@ class S {
     workEnd: 'Аягы', // check with a native speaker
     daysOffLabel: 'Дем алыш күндөр', // check with a native speaker
     closedDatesLabel: 'Иштебеген күндөр: майрамдар, өргүү', // check with a native speaker
+    holidaySoon: _kyHolidaySoon,
+    holidayLine: 'Бул күндөрү иштебесеңиз, аларды жабыңыз: ИИ жазууну сунуштабайт жана кардарларга иштебей турганыңызды айтат.', // check with a native speaker
+    holidayClose: 'Бул күндөрдү жабуу', // check with a native speaker
     closedDatesHint: '31.12–02.01, 08.03',
     closedDatesBooked: _kyClosedBooked,
     fromExample: 'мисалдан — кардарларга айтылбайт, өзүңүздүкүн жазыңыз', // check with a native speaker
@@ -1608,6 +1622,9 @@ String _ruBookings(int n) {
 }
 
 String _kyBookings(int n) => '$n жазылуу'; // Kyrgyz nouns do not change after a number
+
+String _ruHolidaySoon(String name, String dates) => 'Скоро $name: $dates';
+String _kyHolidaySoon(String name, String dates) => 'Жакында $name: $dates'; // check with a native speaker
 
 String _ruConflicts(int n) => 'ИИ получает противоречивые сведения: $n';
 String _kyConflicts(int n) => 'ИИ карама-каршы маалымат алууда: $n'; // check with a native speaker
