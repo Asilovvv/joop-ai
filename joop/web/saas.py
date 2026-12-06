@@ -32,12 +32,13 @@ from ..models import (
 )
 from ..niches import all_packs, get_pack, picker_packs
 from ..presets import create_business
+from .. import signup as signup_limit
 from ..signup import Refused, register
 from .. import page_booking, telegram_setup, try_chat
 from ..pricing import empty_usage
 from ..stats import not_test, real_conversation, test_conversations
 from ..timeutil import utc_to_local, utcnow
-from .app import _back, _base_url, _business, _check_csrf, _csrf, _flash, _render, _rt, _settings, known_entry, login_key, owner_mark, remember_login, templates
+from .app import _back, _base_url, _business, _check_csrf, _csrf, _flash, _render, _rt, _settings, client_ip, known_entry, login_key, owner_mark, remember_login, templates
 
 log = logging.getLogger(__name__)
 router = APIRouter()
@@ -117,6 +118,10 @@ def signup(
     if time.time() - float(last or 0) < 30:
         _flash(request, "Подождите полминуты перед повторной регистрацией.", "error")
         return _back("/signup")
+    address, taken_at = client_ip(request), time.time()
+    if not signup_limit.reserve(address, taken_at):  # the half-minute above lives in a cookie; this one does not
+        _flash(request, signup_limit.TOO_MANY, "error")
+        return _back("/signup")
     name, phone = name.strip()[:120], phone.strip()[:40]
     now = utcnow()
     source = ("signup-ai" if request.session.get("from_ai")  # came through a free business's AI signature
@@ -127,8 +132,12 @@ def signup(
                                 trial_days=settings.trial_days, now=now, contact_name=contact_name, source=source,
                                 ref=request.session.get("ref", ""))
         except Refused as refused:
+            signup_limit.give_back(address, taken_at)  # a refused form is not a sign-up
             _flash(request, str(refused), "error")
             return _back("/signup")
+        except Exception:
+            signup_limit.give_back(address, taken_at)
+            raise
         s.commit()
         bid, slug, mark = business.id, business.slug, owner_mark(business)
         entry = known_entry(login_key(business, slug, ""), business, None)

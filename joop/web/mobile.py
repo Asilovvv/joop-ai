@@ -13,7 +13,6 @@ the owner and ordinary staff see the whole business. Settings, channels and paym
 
 from __future__ import annotations
 
-import threading
 import time as time_module
 from contextvars import ContextVar
 from datetime import date, datetime, time, timedelta
@@ -35,6 +34,7 @@ from ..niches import get_pack, picker_packs
 from ..phone import normalize_phone
 from ..samples import example_staff_ids
 from ..security import hash_password, verify_password
+from .. import signup as signup_limit
 from ..signup import Refused, register
 from ..catalog import parse_price
 from .. import billing, free_plan, page_booking, period_end, telegram_setup, try_chat
@@ -202,9 +202,8 @@ class SignupIn(BaseModel):
     contact_name: str = ""
 
 
-SIGNUPS_PER_HOUR = 3  # from one address: a real owner signs up once; a script is stopped here
-_signups: dict[str, list[float]] = {}  # address -> times of sign-ups this hour; reset with the process
-_signups_lock = threading.Lock()  # requests run on a thread pool: the check and the reservation are one step
+SIGNUPS_PER_HOUR = signup_limit.SIGNUPS_PER_HOUR  # from one address, the site and the app together (joop/signup.py)
+_signups = signup_limit._signups  # address -> times of sign-ups this hour; reset with the process
 
 
 @router.get("/api/mobile/niches")
@@ -223,16 +222,11 @@ def mobile_signup(request: Request, body: SignupIn):
     if not settings.signup_enabled:
         return _fail(404, "Регистрация закрыта.")
     address = client_ip(request)
-    with _signups_lock:  # reserve the place before the slow part, so parallel requests cannot all pass the check
-        recent = [t for t in _signups.get(address, []) if now - t < 3600]
-        if len(recent) >= SIGNUPS_PER_HOUR:
-            return _fail(429, "С этого адреса уже зарегистрировали несколько компаний. Попробуйте через час.")
-        _signups[address] = recent + [now]
+    if not signup_limit.reserve(address, now):
+        return _fail(429, signup_limit.TOO_MANY)
 
     def give_back() -> None:
-        with _signups_lock:
-            if now in _signups.get(address, []):
-                _signups[address].remove(now)
+        signup_limit.give_back(address, now)
 
     with new_session() as s:
         try:
