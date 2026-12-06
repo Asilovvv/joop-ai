@@ -1,7 +1,7 @@
 """A returning customer: the AI knows the last visits and the upcoming one.
 
-When the chat's phone is known, code finds this customer's earlier bookings at the business (by the last nine
-digits of the phone, as loyalty does) and tells the model in one line: how many visits, the last service and
+When the chat's phone can be trusted (memberships.trusted_phone), code finds this customer's earlier bookings at
+the business (by the last nine digits of the phone, as loyalty does) and tells the model in one line: how many visits, the last service and
 specialist, what they usually take. The model may then offer "как в прошлый раз" instead of asking everything
 again. An upcoming booking is named too, so the AI does not book the same person twice. Facts only, from the
 database; the prompt's rules are unchanged. Booking platforms sell this as "recognises the returning client"
@@ -10,31 +10,27 @@ database; the prompt's rules are unchanged. Booking platforms sell this as "reco
 
 from __future__ import annotations
 
-import re
 from collections import Counter
 from datetime import datetime, timedelta
 
 import sqlalchemy as sa
 from sqlmodel import Session, select
 
+from .memberships import trusted_phone
 from .models import Booking, Business, Conversation
 from .stats import not_test
 from .timeutil import fmt_slot
 
-_DIGITS = re.compile(r"\D")
 LAST = 10  # bookings looked at
 KEEP_UPCOMING = timedelta(days=60)
 
 
-def _key(phone: str) -> str:
-    digits = _DIGITS.sub("", phone or "")[-9:]
-    return digits if len(digits) == 9 else ""
-
-
-def _bookings(session: Session, business: Business, conv: Conversation) -> list[Booking]:
-    """This chat's own bookings, plus bookings from other chats with the same phone AND the same name: a friend's
-    number typed into a chat must not open the friend's history to the model."""
-    key = _key(conv.customer_phone)
+def _bookings(session: Session, business: Business, conv: Conversation, now_local: datetime) -> list[Booking]:
+    """This chat's own bookings, plus bookings from other chats with the same phone AND the same name, when the
+    phone is one the business can trust (memberships.trusted_phone): the WhatsApp number the customer writes from,
+    or the phone of a visit that already took place, booked from this chat. A phone and a name typed into a chat
+    open nothing: whoever knows them would otherwise learn of that person's visits (security review F6)."""
+    key = trusted_phone(session, conv, now_local)
     own = Booking.conversation_id == conv.id if conv.id else sa.false()
     match = sa.or_(own, Booking.customer_phone.like(f"%{key}")) if key else own  # phones are stored normalised, +E.164
     rows = session.exec(select(Booking).where(
@@ -49,7 +45,7 @@ def _what(b: Booking) -> str:
 
 
 def prompt_hint(session: Session, business: Business, conv: Conversation, now_local: datetime) -> str:
-    rows = _bookings(session, business, conv)
+    rows = _bookings(session, business, conv, now_local)
     if not rows:
         return ""
     lines = []
