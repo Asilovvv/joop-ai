@@ -101,6 +101,8 @@ class S {
     required this.pageBookingHint,
     required this.pageBookingUnpaid,
     required this.inPanel,
+    required this.conflictsTitle,
+    required this.conflictsLine,
     required this.copy,
     required this.qrHint,
     required this.goToPay,
@@ -486,6 +488,10 @@ class S {
   final String pageBookingHint;
   final String pageBookingUnpaid;
   final String inPanel;
+
+  /// The setup screen's card of contradictions in what the AI is told.
+  final String Function(int n) conflictsTitle;
+  final String conflictsLine;
   final String copy;
   final String qrHint;
   final String goToPay;
@@ -906,6 +912,8 @@ class S {
     pageBookingHint: 'Клиент выбирает время на странице, без переписки. Ссылку поставьте в шапку Instagram и в 2ГИС:',
     pageBookingUnpaid: 'Сейчас не принимает записи: нужна подписка или пробный период.',
     inPanel: 'В панели:',
+    conflictsTitle: _ruConflicts,
+    conflictsLine: 'Одно и то же записано по-разному — один клиент услышит одно, другой другое. Исправьте в панели.',
     copy: 'Копировать',
     qrHint: 'QR-код этой страницы: покажите клиенту с экрана (нажмите, чтобы увеличить) или распечатайте на стойку.',
     goToPay: 'Перейти к оплате',
@@ -1297,6 +1305,8 @@ class S {
     pageBookingHint: "Кардар убакытты баракта тандайт, жазышпай эле. Шилтемени Instagram'дын башына жана 2ГИСке коюңуз:", // check with a native speaker
     pageBookingUnpaid: 'Азыр жазылуу кабыл алынбайт: жазылуу же сыноо мөөнөтү керек.', // check with a native speaker
     inPanel: 'Панелде:', // check with a native speaker
+    conflictsTitle: _kyConflicts,
+    conflictsLine: 'Бир эле нерсе ар башка жазылган — бир кардар бирин угат, башкасы башкасын. Панелде оңдоңуз.', // check with a native speaker
     copy: 'Көчүрүү', // check with a native speaker
     qrHint: 'Бул барактын QR-коду: кардарга экрандан көрсөтүңүз (чоңойтуу үчүн басыңыз) же басып чыгарып, стойкага коюңуз.', // check with a native speaker
     goToPay: 'Төлөмгө өтүү', // check with a native speaker
@@ -1598,6 +1608,9 @@ String _ruBookings(int n) {
 }
 
 String _kyBookings(int n) => '$n жазылуу'; // Kyrgyz nouns do not change after a number
+
+String _ruConflicts(int n) => 'ИИ получает противоречивые сведения: $n';
+String _kyConflicts(int n) => 'ИИ карама-каршы маалымат алууда: $n'; // check with a native speaker
 
 String _ruClosedBooked(int n) =>
     'На нерабочие дни уже есть ${_ruBookings(n)} — перенесите или отмените их и предупредите клиентов.';

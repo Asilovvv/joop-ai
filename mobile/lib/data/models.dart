@@ -1098,6 +1098,20 @@ class SetupStep extends Equatable {
   List<Object?> get props => [key, done, title, hint, panel];
 }
 
+/// Two of the owner's settings say different things to the AI (the server's joop/conflicts.py); fixed in the panel.
+class SetupConflict extends Equatable {
+  const SetupConflict({required this.text, this.panel = ''});
+
+  factory SetupConflict.fromJson(Map<String, dynamic> json) =>
+      SetupConflict(text: json['text'] as String, panel: (json['panel'] as String?) ?? '');
+
+  final String text;
+  final String panel;
+
+  @override
+  List<Object?> get props => [text, panel];
+}
+
 /// The owner's launch checklist, with the two steps the app takes: the Telegram bot and booking by link.
 class SetupInfo extends Equatable {
   const SetupInfo({
@@ -1116,6 +1130,7 @@ class SetupInfo extends Equatable {
     this.onlineTables = false,
     this.onlineUrl = '',
     this.onlineQr = const [],
+    this.conflicts = const [],
   });
 
   factory SetupInfo.fromJson(Map<String, dynamic> json) {
@@ -1138,10 +1153,14 @@ class SetupInfo extends Equatable {
       onlineTables: (online['tables'] as bool?) ?? false,
       onlineUrl: (online['url'] as String?) ?? '',
       onlineQr: [for (final r in (online['qr'] as List? ?? const [])) r as String],
+      conflicts: [
+        for (final c in (json['conflicts'] as List? ?? const [])) SetupConflict.fromJson(c as Map<String, dynamic>)
+      ],
     );
   }
 
   final List<SetupStep> steps;
+  final List<SetupConflict> conflicts;
   final bool botConnected;
   final String botUsername;
   final bool pageAvailable;
@@ -1171,7 +1190,7 @@ class SetupInfo extends Equatable {
   int get done => steps.where((s) => s.done).length;
 
   @override
-  List<Object?> get props => [steps, botConnected, botUsername, pageAvailable, pageOn, pageWorks, pageWhy, pageUrl, pageQr, notes, onlineLabel, onlineOn, onlineTables, onlineUrl, onlineQr];
+  List<Object?> get props => [steps, botConnected, botUsername, pageAvailable, pageOn, pageWorks, pageWhy, pageUrl, pageQr, notes, onlineLabel, onlineOn, onlineTables, onlineUrl, onlineQr, conflicts];
 }
 
 

@@ -36,6 +36,7 @@ _SOM = re.compile(r"(\d[\d\s]*\d|\d)\s*(?:сом|с\b|KGS)", re.I)
 class Conflict:
     text: str  # one sentence for the owner, both versions quoted
     href: str  # where to fix it
+    text_ky: str = ""  # the same in Kyrgyz, for the owner's app (check with a native speaker)
 
 
 def _hhmm(h: str, m: str) -> str:
@@ -48,11 +49,14 @@ def _hours(b: Business) -> list[Conflict]:
     times = sorted({_hhmm(h, m) for h, m in _TIME.findall(text)})
     if len(times) >= 2 and (times[0] != b.work_start or times[-1] != b.work_end):
         found.append(Conflict(f"В тексте часов «{text}» — с {times[0]} до {times[-1]}, а рабочее время в настройках — "
-                              f"с {b.work_start} до {b.work_end}. ИИ может назвать одно время, а записать на другое.", "/panel/settings"))
+                              f"с {b.work_start} до {b.work_end}. ИИ может назвать одно время, а записать на другое.", "/panel/settings",
+                              f"Саат текстинде «{text}» — {times[0]}–{times[-1]}, ал эми жөндөөлөрдөгү иш убактысы — "
+                              f"{b.work_start}–{b.work_end}. ИИ бир убакытты айтып, башкасына жазышы мүмкүн."))
     off = parse_days_off(b.days_off)
     if _EVERY_DAY.search(text) and off:
         days = ", ".join(WEEKDAYS_SHORT[d - 1] for d in sorted(off))
-        found.append(Conflict(f"В тексте часов «{text}» — без выходных, а выходные отмечены: {days}.", "/panel/settings"))
+        found.append(Conflict(f"В тексте часов «{text}» — без выходных, а выходные отмечены: {days}.", "/panel/settings",
+                              f"Саат текстинде «{text}» — дем алышсыз, ал эми дем алыш күндөр белгиленген: {days}."))
     named = set()
     for part in re.split(r"[,;\n]", text.lower()):
         if "выходн" not in part:
@@ -62,7 +66,8 @@ def _hours(b: Business) -> list[Conflict]:
     open_named = sorted(named - off)
     if open_named:
         days = ", ".join(WEEKDAYS_SHORT[d - 1] for d in open_named)
-        found.append(Conflict(f"В тексте часов «{text}» {days} — выходной, а в настройках этот день рабочий.", "/panel/settings"))
+        found.append(Conflict(f"В тексте часов «{text}» {days} — выходной, а в настройках этот день рабочий.", "/panel/settings",
+                              f"Саат текстинде «{text}» {days} — дем алыш, ал эми жөндөөлөрдө бул күн жумуш күнү."))
     return found
 
 
@@ -80,7 +85,9 @@ def _prices(services: list[Service], faq: list[Faq]) -> list[Conflict]:
             if sums and service.price_value not in sums:
                 said = ", ".join(f"{n:,}".replace(",", " ") for n in sorted(sums))
                 found.append(Conflict(f"В ответе на «{entry.question}» {service.name} — {said} сом, а в прайсе — "
-                                      f"{service.price}.", "/panel/faq"))
+                                      f"{service.price}.", "/panel/faq",
+                                      f"«{entry.question}» деген суроого жоопто {service.name} — {said} сом, ал эми "
+                                      f"прайста — {service.price}."))
     return found
 
 
@@ -95,7 +102,8 @@ def _twice(faq: list[Faq]) -> list[Conflict]:
         key = _norm(entry.question)
         first = seen.setdefault(key, entry)
         if first is not entry and _norm(first.answer) != _norm(entry.answer):
-            found.append(Conflict(f"На вопрос «{entry.question}» записаны два разных ответа. Оставьте один.", "/panel/faq"))
+            found.append(Conflict(f"На вопрос «{entry.question}» записаны два разных ответа. Оставьте один.", "/panel/faq",
+                                  f"«{entry.question}» деген суроого эки башка жооп жазылган. Бирөөнү калтырыңыз."))
     return found
 
 

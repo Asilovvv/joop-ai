@@ -37,7 +37,7 @@ from ..samples import example_staff_ids
 from ..security import hash_password, verify_password
 from ..signup import Refused, register
 from ..catalog import parse_price
-from .. import billing, free_plan, page_booking, period_end, telegram_setup, try_chat
+from .. import billing, conflicts, free_plan, page_booking, period_end, telegram_setup, try_chat
 from ..slots import (CLOSED, MAX_GENERATE_DAYS, claim_slot, close_dates, free_on_day, generate_slots, release_slot, resize_group,
                      seats_left, seats_needed)
 from ..stats import TEST_CHANNEL, activity, not_test, real_conversation, test_conversations
@@ -300,6 +300,8 @@ def _setup(s: Session, request: Request, b: Business) -> dict:
                          "qr": qr_rows(f"{base}/m/{b.slug}/book")},
         # the public page (the panel's «Прайс онлайн» / «Каталог онлайн» / «QR-меню»): prices, contacts and the buttons
         # into the chats; a cafe's guests order from it by table
+        # contradictions in what the AI is told (joop/conflicts.py): the owner fixes them in the panel
+        "conflicts": [{"text": c.text_ky if ky and c.text_ky else c.text, "panel": f"{base}{c.href}"} for c in conflicts.find(s, b)],
         "online": {"label": checklist_ky.online_label(pack) if ky else pack.online_label, "on": b.menu_enabled,
                    "tables": pack.serves_tables,
                    "url": f"{base}/m/{b.slug}", "qr": qr_rows(f"{base}/m/{b.slug}")},
