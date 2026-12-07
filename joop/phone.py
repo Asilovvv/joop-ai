@@ -33,8 +33,8 @@ def normalize_phone(raw: str | None) -> str | None:
         return "+996" + digits[1:]
     if len(digits) == 9 and not has_plus:
         return "+996" + digits
-    if len(digits) == 11 and digits[0] in "78":
-        return "+7" + digits[1:]
+    if len(digits) == 11 and digits[0] in "78" and not (has_plus and digits[0] == "8" and digits[1] != "7"):
+        return "+7" + digits[1:]  # 8 701… is a local way to write +7 701…; +84… is Vietnam, not Russia
     if has_plus and 10 <= len(digits) <= 15:
         return "+" + digits
     return None

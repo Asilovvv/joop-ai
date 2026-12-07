@@ -105,11 +105,13 @@ class FakeSender:
         self.public: list[tuple[str, str]] = []
         self.asked_contact: list[str] = []  # Telegram chats whose reply carried «Отправить мой номер»
 
-    def send_text(self, chat_id, text, ask_contact=False):
+    def send_text(self, chat_id, text, ask_contact=False, drop_contact=False):
         _sending()
         self.sent.append((str(chat_id), text))
         if ask_contact:
             self.asked_contact.append(str(chat_id))
+        if drop_contact:
+            self.dropped_contact = getattr(self, "dropped_contact", []) + [str(chat_id)]
         return self.ok
 
     def send_template(self, to, name, lang, params):
