@@ -1906,18 +1906,20 @@ def settings_page(request: Request):
         )
 
 
-def _save_closed_dates(s: Session, request: Request, b: Business, typed: str) -> None:
-    """Holidays and a vacation: no times offered on them, and the owner hears about bookings already there."""
+def _save_closed_dates(s: Session, request: Request, b: Business, typed: str) -> bool:
+    """Holidays and a vacation: no times offered on them, and the owner hears about bookings already there.
+    False when what was typed could not be read (flashed) and nothing changed."""
     today = local_now(b.timezone).date()
     days, problem = read_closed_dates(typed, today)
     if problem:
         _flash(request, f"Нерабочие дни не сохранены. {problem}", "error")
-        return
+        return False
     b.closed_dates = ",".join(d.isoformat() for d in days)
     booked = close_dates(s, b, {d for d in days if d >= today})
     if booked:
         _flash(request, f"На нерабочие дни уже есть {booked} {plural(booked, 'запись', 'записи', 'записей')} — перенесите или "
                         "отмените их в «Записях» и предупредите клиентов.", "error")
+    return True
 
 
 @router.post("/panel/settings/close-holiday")
@@ -1937,7 +1939,8 @@ def _close_holiday(request: Request, form):
             _flash(request, "Этих праздников уже нет в подсказке.", "error")
             return _back("/panel")
         kept = show_closed_dates(b.closed_dates, today)
-        _save_closed_dates(s, request, b, f"{kept}, {found.typed}" if kept else found.typed)
+        if not _save_closed_dates(s, request, b, f"{kept}, {found.typed}" if kept else found.typed):
+            return _back("/panel")
         s.add(b)
         s.commit()
         _flash(request, f"Закрыто: {found.name}, {found.typed}. Изменить можно в настройках.")

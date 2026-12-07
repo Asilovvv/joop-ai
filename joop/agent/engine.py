@@ -32,7 +32,7 @@ from ..pricing import cost_usd, empty_usage
 from ..slots import claim_slot, free_slots, lead_for, release_slot, requested_time, seats_left, seats_needed
 from ..security import new_link_code
 from ..stats import is_test
-from ..timeutil import fmt_slot, is_off_hours, utc_to_local, utcnow
+from ..timeutil import fmt_slot, is_off_hours, parse_closed_dates, utc_to_local, utcnow
 from .llm import AgentReply, LLMClient, response_schema
 from .. import placement
 from ..followups import capture_rating
@@ -367,7 +367,7 @@ def _model_reply(
         extra_facts=(intake.ANSWERED_HINT if answered else "")
         + ("\n".join(stays.prompt_lines(session, business, now_local.date(), hidden.staff) + [stays.rule(business)])
            if pack_has(business, "stay") else "")
-        + _requested_slot_hint(session, conv, slots, now_local, now)
+        + _requested_slot_hint(session, conv, slots, now_local, now, business)
         + placement.prompt_hint(session, business, conv, base_url)
         + regulars.prompt_hint(session, business, conv, now_local)
         + (memberships.prompt_hint(session, business, conv, now_local) if pack_offers(business, "memberships") else "")
@@ -903,7 +903,8 @@ def _stay_note(stay: Stay, off: bool, day: bool = False, words: stays.Words = st
 
 
 def _requested_slot_hint(
-    session: Session, conv: Conversation, slots: list[tuple[Slot, Staff]], now_local: datetime, now: datetime
+    session: Session, conv: Conversation, slots: list[tuple[Slot, Staff]], now_local: datetime, now: datetime,
+    business: Business | None = None,
 ) -> str:
     """Point the model at the slot the customer already named ("завтра в 18:00"), so it books it instead of
     asking "подтверждаете?" again or offering other times."""
@@ -918,6 +919,9 @@ def _requested_slot_hint(
     wanted = next((t for t in (requested_time(x, now_local.date()) for x in texts) if t), None)
     if wanted is None:
         return ""
+    if business is not None and wanted.date() in parse_closed_dates(business.closed_dates):
+        return (f"\nКлиент назвал время {fmt_slot(wanted)}, но это нерабочий день компании: не записывай и не принимай "
+                "заявку, скажи, что компания в этот день не работает, и предложи ближайший рабочий день.")
     matches = [(slot, m) for slot, m in slots if slot.start == wanted]
     if not matches:
         return (f"\nКлиент назвал время {fmt_slot(wanted)}, но такого свободного окна нет: предложи ближайшие окна из "
