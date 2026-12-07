@@ -247,7 +247,9 @@ ul.plain { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; ma
 ul.plain li { padding-left: 18px; position: relative; }
 ul.plain li::before { content: ""; position: absolute; left: 0; top: .7em; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .5; }
 /* phone width: nothing wider than the screen */
-h1, h2 { overflow-wrap: break-word; hyphens: auto; }
+h1, h2 { overflow-wrap: break-word; }
+h1 { hyphens: manual; text-wrap: balance; }  /* a headline is not split mid-word: «по-лучайте» read as a typo */
+h2 { hyphens: auto; }
 .contact { grid-template-columns: minmax(0, 1fr); }
 .contact > *, .studio-form label { min-width: 0; }
 .studio-form input, .studio-form select, .studio-form textarea { min-width: 0; max-width: 100%; }
