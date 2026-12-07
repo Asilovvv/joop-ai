@@ -23,7 +23,10 @@ from . import samples
 from .models import Business, Faq, Service
 from .timeutil import WEEKDAYS_SHORT, parse_days_off
 
-_TIME = re.compile(r"(?<![\d.])([01]?\d|2[0-3])[:.]([0-5]\d)(?!\d)")
+_TIME = re.compile(r"(?<![\d.])([01]?\d|2[0-3])[:.]([0-5]\d)(?![\d.])")
+# «1.01–7.01» or «31.12.2026–7.01.2027» are dates, not times; «9.00-18.00» (minutes 00/15/30/45) are times
+_DATES = re.compile(r"\b\d{1,2}\.(?!(?:00|15|30|45)\b)\d{1,2}(?:\.\d{4})?\s*[–—-]\s*\d{1,2}\.\d{1,2}(?:\.\d{4})?\b|"
+                    r"\b\d{1,2}\.\d{1,2}\.\d{4}\b")
 _EVERY_DAY = re.compile(r"без выходных|ежедневно|каждый день|круглосуточно|7 дней в неделю", re.I)
 _DAY_NAMES = {  # how owners write weekdays: short and full, Russian
     1: ("пн", "понедельник"), 2: ("вт", "вторник"), 3: ("ср", "среда", "среду"), 4: ("чт", "четверг"),
@@ -46,14 +49,14 @@ def _hhmm(h: str, m: str) -> str:
 def _hours(b: Business) -> list[Conflict]:
     text = b.hours_text or ""
     found: list[Conflict] = []
-    times = sorted({_hhmm(h, m) for h, m in _TIME.findall(text)})
+    times = sorted({_hhmm(h, m) for h, m in _TIME.findall(_DATES.sub(" ", text))})
     if len(times) >= 2 and (times[0] != b.work_start or times[-1] != b.work_end):
         found.append(Conflict(f"В тексте часов «{text}» — с {times[0]} до {times[-1]}, а рабочее время в настройках — "
                               f"с {b.work_start} до {b.work_end}. ИИ может назвать одно время, а записать на другое.", "/panel/settings",
                               f"Саат текстинде «{text}» — {times[0]}–{times[-1]}, ал эми жөндөөлөрдөгү иш убактысы — "
                               f"{b.work_start}–{b.work_end}. ИИ бир убакытты айтып, башкасына жазышы мүмкүн."))
     off = parse_days_off(b.days_off)
-    if _EVERY_DAY.search(text) and off:
+    if _EVERY_DAY.search(text) and off and not re.search(r"\bкроме\b", text, re.I):  # «ежедневно, кроме вс» names the day
         days = ", ".join(WEEKDAYS_SHORT[d - 1] for d in sorted(off))
         found.append(Conflict(f"В тексте часов «{text}» — без выходных, а выходные отмечены: {days}.", "/panel/settings",
                               f"Саат текстинде «{text}» — дем алышсыз, ал эми дем алыш күндөр белгиленген: {days}."))

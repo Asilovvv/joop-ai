@@ -75,7 +75,7 @@ def test_the_morning_digest_says_it_once_per_break(business, rt):
     assert "«Закрыть эти дни»" in text
     sent = len(rt.tg.sent)
     with db.new_session() as s:
-        assert s.get(Business, business.id).holiday_hinted == "2026-12-31"
+        assert s.get(Business, business.id).holiday_hinted == "2027-01-07"
         s.get(Business, business.id).last_digest_date = ""
         s.commit()
     assert "holiday" not in _run(business, rt, morning + timedelta(days=1))  # the next morning: not again
