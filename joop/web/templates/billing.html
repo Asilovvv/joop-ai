@@ -10,7 +10,7 @@
   <p>Ваш аккаунт подключён вручную, оплата идёт по договору.</p>
   {% else %}
   <div class="stats">
-    <div class="stat"><b>{{ price if price else '—' }}</b><span>сом в месяц</span></div>
+    {% if price %}<div class="stat"><b>{{ price }}</b><span>сом в месяц</span></div>{% endif %}
     <div class="stat"><b>{{ sub.trial_ends_at.strftime('%d.%m') if sub.trial_ends_at and not free else '—' }}</b><span>конец пробного периода</span></div>
     <div class="stat"><b>{{ sub.paid_until.strftime('%d.%m.%Y') if sub.paid_until else '—' }}</b><span>оплачено до</span></div>
   </div>

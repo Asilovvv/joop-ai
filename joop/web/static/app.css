@@ -113,6 +113,7 @@ code { font-family: var(--mono); font-size: 13px; background: var(--bg); border:
 .stack { display: flex; flex-direction: column; gap: 12px; }
 
 .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+@media (max-width: 520px) { .card .stats { grid-template-columns: 1fr 1fr; } }  /* in a card a phone had room for one column: five tiles took two screens */
 .stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); position: relative; overflow: hidden; }
 .stat::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--accent); opacity: .7; }
 .stat b { display: block; font-family: var(--display); font-weight: 500; font-size: 28px; line-height: 1.2; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
