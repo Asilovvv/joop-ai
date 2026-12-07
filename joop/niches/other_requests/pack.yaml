@@ -1,0 +1,13 @@
+# «Другой бизнес» as the three sign-up questions describe it (joop/signup.py: other_kind). Not shown in the list of niches.
+label: Другой бизнес
+who: компании
+hidden: true
+catalog_label: Прайс
+catalog_item: услуга
+resource_label: Менеджеры
+resource_item: менеджер
+outcomes: [request, lead, handoff]
+lead_fields: [что нужно, когда, как с вами связаться]
+lead_label: Заявка на услугу
+rules:
+  - "Цену и сроки называй только из прайса и данных компании; если их там нет, запиши заявку: менеджер уточнит и ответит."

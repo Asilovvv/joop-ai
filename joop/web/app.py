@@ -1916,7 +1916,7 @@ def settings_page(request: Request):
             days_off=parse_days_off(b.days_off),
             closed_dates=show_closed_dates(b.closed_dates, local_now(b.timezone).date()),
             timezones=TIMEZONES,
-            packs=picker_packs(),
+            packs=picker_packs(keep=b.niche),
             admins=admin_chat_ids(b),
             alerts_off=bool(admin_chat_ids(b)) and not b.telegram_bot_token,
             alerts_other_bot=alerts_other_bot(b),
