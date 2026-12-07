@@ -173,7 +173,8 @@ def test_niche_lists_go_by_russian_name_with_other_business_last():
     from joop.niches import all_packs, picker_packs
 
     labels = [p.label for p in picker_packs().values()]
-    assert set(picker_packs()) == set(all_packs()) and labels[-1] == "Другой бизнес"
+    listed = {k for k, p in all_packs().items() if not p.hidden}  # the variants of «Другой бизнес» are not listed
+    assert set(picker_packs()) == listed and labels[-1] == "Другой бизнес"
     assert labels[:-1] == sorted(labels[:-1], key=str.casefold)
 
 

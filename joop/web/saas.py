@@ -30,7 +30,7 @@ from ..models import (
     Booking, Business, Conversation, Lead, Message, Order, Partner, PartnerPayout, Payment, Prospect, Service, Slot, Staff,
     Subscription,
 )
-from ..niches import all_packs, get_pack, picker_packs
+from ..niches import all_packs, get_pack, other_kind, picker_packs
 from ..presets import create_business
 from .. import signup as signup_limit
 from ..signup import Refused, register
@@ -102,6 +102,10 @@ def signup(
     request: Request,
     name: str = Form(""),
     niche: str = Form("other"),
+    other_asked: str = Form(""),  # the form showed the three questions: an unticked box is an answer «нет»
+    other_time: str = Form(""),
+    other_goods: str = Form(""),
+    other_delivery: str = Form(""),
     contact_name: str = Form(""),
     phone: str = Form(""),
     password: str = Form(""),
@@ -122,6 +126,8 @@ def signup(
     if not signup_limit.reserve(address, taken_at):  # the half-minute above lives in a cookie; this one does not
         _flash(request, signup_limit.TOO_MANY, "error")
         return _back("/signup")
+    if niche == "other" and other_asked:  # no niche of their own: three answers say what the panel and the AI are for
+        niche = other_kind(bool(other_time), bool(other_goods), bool(other_delivery))
     name, phone = name.strip()[:120], phone.strip()[:40]
     now = utcnow()
     source = ("signup-ai" if request.session.get("from_ai")  # came through a free business's AI signature

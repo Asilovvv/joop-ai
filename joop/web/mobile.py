@@ -30,7 +30,7 @@ from ..api import _iso, booking_json, customer_json, lead_json, order_json
 from ..db import free, new_session
 from ..memberships import phone_key
 from ..models import Booking, Business, Conversation, Job, Lead, Message, Order, PanelUser, Service, Slot, Staff, Stay
-from ..niches import get_pack, picker_packs
+from ..niches import get_pack, other_kind, picker_packs
 from ..phone import normalize_phone
 from ..samples import example_staff_ids
 from ..security import hash_password, verify_password
@@ -200,6 +200,10 @@ class SignupIn(BaseModel):
     phone: str
     password: str
     contact_name: str = ""
+    # «Другой бизнес» only, as on the site: books for a time, sells goods, delivers. Left out: books for a time.
+    other_time: bool | None = None
+    other_goods: bool = False
+    other_delivery: bool = False
 
 
 SIGNUPS_PER_HOUR = signup_limit.SIGNUPS_PER_HOUR  # from one address, the site and the app together (joop/signup.py)
@@ -230,7 +234,10 @@ def mobile_signup(request: Request, body: SignupIn):
 
     with new_session() as s:
         try:
-            business = register(s, slug=unique_slug(s, body.name), name=body.name, niche=body.niche, phone=body.phone,
+            niche = body.niche
+            if niche == "other" and body.other_time is not None:
+                niche = other_kind(body.other_time, body.other_goods, body.other_delivery)
+            business = register(s, slug=unique_slug(s, body.name), name=body.name, niche=niche, phone=body.phone,
                                 password=body.password, trial_days=settings.trial_days, now=utcnow(),
                                 contact_name=body.contact_name, source="signup-app")
             s.commit()

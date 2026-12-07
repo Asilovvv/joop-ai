@@ -43,6 +43,7 @@ class Pack:
     stay_by: str = "night"
     jobs_delivered: bool = False  # jobs are made to order and delivered (furniture), not picked up (repair)
     lead_minutes: int = 60  # free times offered no sooner than this; a car wash takes «можно сейчас?» in 15 minutes
+    hidden: bool = False  # a variant of «Другой бизнес» chosen by the sign-up questions, not from the list of niches
     comes_to_client: bool = False  # the work happens at the customer's place (cleaning, water, cargo): no counter for a QR sign
     hold_days: int = 0  # pickup orders not collected by the end of «placed + hold_days» are released (joop/holds.py)
     job_overrides: tuple[tuple[str, str], ...] = ()  # pack.yaml «job_words»: the «Заказы в работе» page's own words
@@ -152,6 +153,7 @@ def _load(name: str) -> Pack:
         jobs_delivered=bool(data.get("jobs_delivered", False)),
         lead_minutes=max(0, int(data.get("lead_minutes", 60))),
         hold_days=max(0, int(data.get("hold_days", 0))),
+        hidden=bool(data.get("hidden", False)),
         comes_to_client=bool(data.get("comes_to_client", False)),
         job_overrides=_job_words(name, data.get("job_words") or {}),
     )
@@ -183,10 +185,20 @@ def all_packs() -> dict[str, Pack]:
     return {n: _load(n) for n in names}
 
 
-def picker_packs() -> dict[str, Pack]:
-    """The packs as people choose them: by Russian name, «Другой бизнес» last (all_packs() is by English key)."""
-    packs = all_packs()
-    return dict(sorted(packs.items(), key=lambda kv: (kv[0] == "other", kv[1].label.casefold())))
+def picker_packs(keep: str = "") -> dict[str, Pack]:
+    """The packs as people choose them: by Russian name, «Другой бизнес» last (all_packs() is by English key).
+    The variants of «Другой бизнес» are not listed; `keep` names one that is, for the business that has it."""
+    packs = {k: p for k, p in all_packs().items() if not p.hidden or k == keep}
+    return dict(sorted(packs.items(), key=lambda kv: (kv[1].label == packs["other"].label, kv[1].label.casefold())))
+
+
+def other_kind(by_time: bool, goods: bool, delivery: bool) -> str:
+    """«Другой бизнес» by three answers: do you book customers for a time, do you sell goods, do you deliver."""
+    if goods and by_time:
+        return "other_mixed_delivery" if delivery else "other_mixed"
+    if goods:
+        return "other_delivery" if delivery else "other_goods"
+    return "other" if by_time else "other_requests"
 
 
 def get_pack(name: str | None) -> Pack:
