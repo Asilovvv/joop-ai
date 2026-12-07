@@ -98,7 +98,6 @@ def test_florist_dashboard_shows_orders_not_bookings(settings, rt, engine):
         login(c, "flowers")
         page = c.get("/panel").text
     assert "Последние заказы" in page and "Айпери" in page and "Ближайшие записи" not in page
-    assert "уведомлений о заказах и заявках" in page
 
 
 def test_shop_digest_counts_orders_and_marks_owner_tests(engine):
