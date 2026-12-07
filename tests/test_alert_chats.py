@@ -48,7 +48,7 @@ def test_dashboard_and_settings_say_so_when_the_bot_is_off(business, settings, r
         _set(business.id, telegram_bot_token="")
         page = c.get("/panel").text
         assert _chip(page) == '<span class="chip warn">Уведомления: нет</span>'
-        assert re.search(r'<li class="">\s*<a href="/panel/settings">Привяжите Telegram', page)
+        assert "Запуск: " in page  # the «Запуск» card shows the next step, as /panel/setup (the admin step is undone again)
         settings_page = re.sub(r"\s+", " ", c.get("/panel/settings").text)
         assert "Привязано чатов: 1." in settings_page and "Бот отключён: уведомления не приходят" in settings_page
         assert "общий чат клиники" not in settings_page
