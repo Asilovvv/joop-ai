@@ -17,6 +17,14 @@
         {% for key, p in packs.items() %}<option value="{{ key }}" {{ 'selected' if key == chosen }}>{{ p.label }}</option>{% endfor %}
       </select>
     </label>
+    <fieldset id="other-kind" class="other-kind" hidden>
+      <legend>Как вы работаете?</legend>
+      <p class="muted small">По ответам панель покажет только нужные разделы.</p>
+      <input type="hidden" name="other_asked" value="1">
+      <label class="check"><input type="checkbox" name="other_time" value="1" checked> Записываем клиентов на время</label>
+      <label class="check"><input type="checkbox" name="other_goods" value="1"> Продаём товары</label>
+      <label class="check"><input type="checkbox" name="other_delivery" value="1"> Доставляем</label>
+    </fieldset>
     <label for="contact_name">Ваше имя
       <input id="contact_name" name="contact_name" maxlength="80" autocomplete="name">
     </label>
@@ -31,4 +39,16 @@
     <p class="muted small">Уже есть аккаунт? <a href="/login">Войти</a>. Регистрируясь, вы принимаете <a href="/privacy">политику конфиденциальности</a>.</p>
   </form>
 </section>
+<script>
+(function () {  /* the three questions show only for «Другой бизнес»; without scripts it signs up as before */
+  var niche = document.getElementById('niche'), kind = document.getElementById('other-kind');
+  if (!niche || !kind) return;
+  var goods = kind.querySelector('[name=other_goods]'), delivery = kind.querySelector('[name=other_delivery]');
+  function sync() {
+    kind.hidden = niche.value !== 'other';
+    delivery.disabled = !goods.checked; if (!goods.checked) delivery.checked = false;
+  }
+  niche.addEventListener('change', sync); goods.addEventListener('change', sync); sync();
+})();
+</script>
 {% endblock %}

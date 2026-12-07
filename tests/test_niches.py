@@ -42,7 +42,7 @@ def item(business, name):
 def test_every_pack_has_demo_and_cases(niche, engine):
     pack = get_pack(niche)
     assert pack.demo_file.exists() and load_profile(pack.demo_file)["niche"] == niche
-    if niche != "other":
+    if not niche.startswith("other"):  # «Другой бизнес» and its variants are not niches: no dialogues of their own
         assert pack.cases_file.exists(), niche
     b = make(niche)
     llm = FakeLLM([AgentReply("Здравствуйте!")])
@@ -149,7 +149,7 @@ def test_coerce_order_and_lead():
     assert "order" in response_schema({"order"})["properties"]
 
 
-@pytest.mark.parametrize("niche", [n for n in ALL if n != "other"])
+@pytest.mark.parametrize("niche", [n for n in ALL if not n.startswith("other")])
 def test_pack_cases_are_well_formed(niche):
     import yaml
 
