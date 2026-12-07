@@ -488,6 +488,8 @@ def run_due_jobs(session: Session, rt: Runtime, business: Business, now_utc: dat
                 texts.append(monthly)
                 report["monthly"] = True
         report["digest"] = bool(texts) and notify_admins(rt, business, texts, session=session) > 0
+        if holiday and report["digest"]:  # delivered: not again for this break. Nobody linked: next morning again
+            holidays.mark_hinted(business, now_local.date())
         return None
 
     def push_crm():
