@@ -66,3 +66,18 @@ def upcoming(today: date, closed_dates: str, days_off: str) -> Break | None:
             if any(d not in closed and d.isoweekday() not in off for d in b.days):
                 return b
     return None
+
+
+def digest_text(business, today: date, base_url: str) -> str | None:
+    """The morning digest's one line about the coming break, sent once per break: the first morning the hint shows.
+    Marks the business (holiday_hinted); the caller stores it."""
+    from . import samples
+
+    if not business.closed_dates and samples.hours_are_example(business):
+        return None
+    found = upcoming(today, business.closed_dates, business.days_off)
+    if found is None or business.holiday_hinted == found.first.isoformat():
+        return None
+    business.holiday_hinted = found.first.isoformat()
+    return (f"Скоро {found.name}: {found.typed}. Если вы не работаете в эти дни, закройте их, и ИИ не предложит на них "
+            f"запись: {base_url}/panel → «Закрыть эти дни», или в приложении на экране «Сегодня».")
