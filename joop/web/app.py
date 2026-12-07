@@ -754,11 +754,15 @@ def dashboard(request: Request):
             ).one(),
         }
         example = samples.left(s, b)
+        from .saas import checklist, next_step  # the same «Запуск» as /panel/setup: one truth about what is left
+
+        steps = checklist(s, b, now)
         return _render(
             request,
             "dashboard.html",
             "dashboard",
             b,
+            launch={"done": sum(1 for i in steps if i["done"]), "total": len(steps), "next": next_step(steps)},
             s14=activity(s, b.id, now - timedelta(days=14)),
             s1=activity(s, b.id, now - timedelta(hours=24)),
             hours=(hours := by_hour(s, b.id, now - timedelta(days=14), b.timezone)),

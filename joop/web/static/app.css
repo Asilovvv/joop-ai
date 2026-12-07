@@ -112,7 +112,8 @@ code { font-family: var(--mono); font-size: 13px; background: var(--bg); border:
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 .stack { display: flex; flex-direction: column; gap: 12px; }
 
-.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 12px; }
+@media (max-width: 600px) { .stats { grid-template-columns: 1fr 1fr; } .stats .stat:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 .stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); position: relative; overflow: hidden; }
 .stat::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--accent); opacity: .7; }
 .stat b { display: block; font-family: var(--display); font-weight: 500; font-size: 28px; line-height: 1.2; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
@@ -205,6 +206,12 @@ body.bare { min-height: 100dvh; background: radial-gradient(900px 520px at 85% -
 
 /* SaaS: sign-up, launch checklist, founder console */
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.try-examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.try-examples .chip { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font: inherit; color: var(--ink); cursor: pointer; text-align: left; }
+.try-examples .chip:hover { border-color: var(--accent); }
+.launch-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+.launch-head h2 { margin: 0; }
+.launch .progress { margin-bottom: 12px; }
 .progress { height: 8px; background: var(--line); border-radius: 999px; overflow: hidden; }
 .progress span { display: block; height: 100%; background: var(--accent); }
 .checklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }

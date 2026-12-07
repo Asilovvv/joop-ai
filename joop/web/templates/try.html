@@ -8,11 +8,12 @@
     <button class="btn ghost small" type="submit">Новый диалог</button>
   </form>
 </div>
-<p class="muted">Это тестовый чат: ИИ отвечает так же, как клиентам в мессенджерах, и по вашим данным. Записи и заявки из теста видны в панели, но не входят в цифры и отчёты, не попадают в Altegio и amoCRM и не дают напоминаний сотрудникам. «Новый диалог» отменяет тестовые записи.</p>
+<p class="muted">ИИ отвечает здесь так же, как клиентам в мессенджерах, по вашим данным. <span class="small">Записи и заявки из теста видны в панели, но не входят в цифры и отчёты, не попадают в Altegio и amoCRM и не дают напоминаний сотрудникам; «Новый диалог» их отменяет.</span></p>
 <section class="card stack">
   <div class="msgs">
     {% for m in messages %}<div class="msg {{ m.role }}">{{ m.text }}<span class="meta">{{ 'вы' if m.role == 'customer' else 'ИИ' if m.role == 'ai' else 'администратор' }}</span></div>
-    {% else %}{% set ex = pack.examples() %}<p class="muted">Напишите, например: «{{ ex[0] }}» или «{{ ex[1] }}»</p>{% endfor %}
+    {% else %}{% set ex = pack.examples() %}<p class="muted">Напишите как клиент или нажмите пример:</p>
+    <div class="chips try-examples">{% for e in ex %}<button type="submit" form="end" formnovalidate name="text" value="{{ e }}" class="chip">{{ e }}</button>{% endfor %}</div>{% endfor %}
   </div>
   <form method="post" action="/panel/try" class="row chat-input" id="end">
     <input type="hidden" name="csrf" value="{{ csrf }}">
