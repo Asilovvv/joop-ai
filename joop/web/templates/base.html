@@ -24,10 +24,20 @@
       <div class="side-body">
         <div class="biz" title="{{ business.name }}">{{ business.name }}</div>
         {% for title, items in nav_groups %}
+        {% if title == nav_more %}
+        {% set inside = items | selectattr(1, 'equalto', active) | list %}
+        <details class="group more"{% if inside %} open{% endif %}>
+          <summary class="group-title">{{ title }} · {{ items | length }}</summary>
+          <nav aria-label="{{ title }}">
+          {% for href, key, label in items %}<a href="{{ href }}" class="{{ 'on' if active == key else '' }}"{% if active == key %} aria-current="page"{% endif %}>{{ icon(key) }}<span>{{ label }}</span></a>{% endfor %}
+          </nav>
+        </details>
+        {% else %}
         <nav class="group" aria-label="{{ title }}">
           <div class="group-title">{{ title }}</div>
           {% for href, key, label in items %}<a href="{{ href }}" class="{{ 'on' if active == key else '' }}"{% if active == key %} aria-current="page"{% endif %}>{{ icon(key) }}<span>{{ label }}</span></a>{% endfor %}
         </nav>
+        {% endif %}
         {% endfor %}
         {% if support %}<div class="support"><b>Первый месяц — помогаем лично</b><span>Вопрос по настройке или ответам ИИ — пишите, отвечаем в течение часа в рабочее время.</span>
           {% if support.phone %}<a href="https://wa.me/{{ support.wa }}" target="_blank" rel="noopener">WhatsApp {{ support.phone }}</a>{% endif %}
@@ -54,6 +64,9 @@
   function sync() { if (mq.matches) d.setAttribute('open', ''); else d.removeAttribute('open'); }
   sync(); mq.addEventListener ? mq.addEventListener('change', sync) : mq.addListener(sync);
   d.querySelector('summary').addEventListener('click', function (e) { if (mq.matches) e.preventDefault(); });
+  var more = d.querySelector('details.more'); if (!more) return;  /* «Ещё» stays as the person left it */
+  try { if (localStorage.getItem('joop_more') === '1') more.setAttribute('open', ''); } catch (e) {}
+  more.addEventListener('toggle', function () { try { localStorage.setItem('joop_more', more.open ? '1' : '0'); } catch (e) {} });
 })();
 </script>
 {% if business %}<script>
