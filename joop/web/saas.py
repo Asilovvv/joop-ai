@@ -319,9 +319,13 @@ def try_page(request: Request):
 
 
 @router.post("/panel/try")
-def try_send(request: Request, text: str = Form(""), csrf: str = Form("")):
-    _check_csrf(request, csrf)
-    if not text.strip():
+async def try_send(request: Request):
+    form = await request.form()
+    _check_csrf(request, str(form.get("csrf", "")))
+    # the example chips submit with their own «text» beside the (empty) box, and the browser puts the pressed
+    # button's value first: take whichever is filled
+    text = next((str(v) for v in form.getlist("text") if str(v).strip()), "")
+    if not text:
         return _back("/panel/try")
     with new_session() as s:
         business_id = _business(s, request).id
