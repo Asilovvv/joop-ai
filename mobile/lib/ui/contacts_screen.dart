@@ -122,6 +122,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
           hintText: hint,
           helperText: info != null && info.example.contains(key) ? s.fromExample : null,
           helperStyle: TextStyle(color: Theme.of(context).colorScheme.error),
+          helperMaxLines: 3, // the whole instruction, not «впишит…»
           border: const OutlineInputBorder(),
         );
     return Scaffold(
@@ -184,7 +185,12 @@ class _ContactsScreenState extends State<ContactsScreen> {
                   key: const Key('closed-dates'),
                   controller: _closed,
                   decoration: InputDecoration(
-                      labelText: s.closedDatesLabel, hintText: s.closedDatesHint, border: const OutlineInputBorder()),
+                    labelText: s.closedDatesLabel,
+                    hintText: s.closedDatesHint,
+                    helperText: s.closedDatesHelp,
+                    helperMaxLines: 3,
+                    border: const OutlineInputBorder(),
+                  ),
                 ),
                 if (info.orders != null) ...[
                   const SizedBox(height: 24),
