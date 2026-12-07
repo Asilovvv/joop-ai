@@ -73,8 +73,9 @@
   };
   try { visitor = localStorage.getItem(key) || ''; lang = localStorage.getItem('joop-lang') || ''; } catch (e) {}
   if (!T[lang]) {
+    // many phones here run in English while their owners write Russian or Kyrgyz: English only by the button
     var nav = (navigator.language || 'ru').slice(0, 2).toLowerCase();
-    lang = T[nav] ? nav : 'ru';
+    lang = (nav === 'ky' || nav === 'zh') ? nav : 'ru';
   }
   var log = document.getElementById('log'), form = document.getElementById('form'),
       text = document.getElementById('text'), send = document.getElementById('send');
