@@ -104,13 +104,29 @@ NAV_GROUPS = (
 )
 
 
-def nav_groups(items: list[tuple[str, str, str]]) -> list[tuple[str, list[tuple[str, str, str]]]]:
-    """The same sections, grouped for the sidebar; order inside a group follows nav_for."""
-    groups = [(title, [i for i in items if i[1] in keys]) for title, keys in NAV_GROUPS]
+MORE = "Ещё"
+# Sections every business has but few open in the first weeks. They stay one tap away, folded under «Ещё», so a
+# new owner reads a menu of what the business does every day. Nothing is switched off: each opens by its link.
+NAV_MORE = {"funnel", "cash", "followups", "gaps", "replies", "card", "broadcasts", "accounts", "api"}
+
+
+def nav_more(business: Business | None) -> set[str]:
+    """What is folded under «Ещё» for this niche: the common extras, and the stock for a business that takes no
+    orders for goods (a salon counts no bottles; a shop does)."""
+    pack = get_pack(business.niche if business else None)
+    return NAV_MORE | (set() if pack.has("order") else {"stock"})
+
+
+def nav_groups(items: list[tuple[str, str, str]], more: set[str] = frozenset()) -> list[tuple[str, list[tuple[str, str, str]]]]:
+    """The same sections, grouped for the sidebar; order inside a group follows nav_for. Sections in `more` go to
+    the last group, «Ещё», which the page shows folded."""
+    main = [i for i in items if i[1] not in more]
+    groups = [(title, [i for i in main if i[1] in keys]) for title, keys in NAV_GROUPS]
     known = set().union(*(keys for _, keys in NAV_GROUPS))
-    rest = [i for i in items if i[1] not in known]
+    rest = [i for i in main if i[1] not in known]
     if rest:
         groups[-1][1].extend(rest)
+    groups.append((MORE, [i for i in items if i[1] in more]))
     return [(t, g) for t, g in groups if g]
 
 
@@ -296,7 +312,8 @@ def _render(request: Request, template: str, active: str, business: Business | N
         csrf=_csrf(request),
         flashes=request.session.pop("flash", []),
         nav=_nav(request, business),
-        nav_groups=nav_groups(_nav(request, business)),
+        nav_groups=nav_groups(_nav(request, business), nav_more(business)),
+        nav_more=MORE,
         who=_who(request) if request.session.get("bid") else "",
         owner=_is_owner(request),
         support=_support(request, business),
