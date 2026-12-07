@@ -133,6 +133,10 @@ class S {
     required this.signUpTitle,
     required this.businessName,
     required this.niche,
+    required this.otherHow,
+    required this.otherTime,
+    required this.otherGoods,
+    required this.otherDelivery,
     required this.yourName,
     required this.businessPhone,
     required this.newPassword,
@@ -530,6 +534,12 @@ class S {
   final String signUpTitle;
   final String businessName;
   final String niche;
+
+  /// «Другой бизнес» at sign-up: three answers, by which the server gives the panel and the tabs for this business.
+  final String otherHow;
+  final String otherTime;
+  final String otherGoods;
+  final String otherDelivery;
   final String yourName;
   final String businessPhone;
   final String newPassword;
@@ -954,6 +964,10 @@ class S {
     signUpTitle: 'Новая компания',
     businessName: 'Название компании',
     niche: 'Чем занимаетесь',
+    otherHow: 'Как вы работаете? Покажем только нужные разделы.',
+    otherTime: 'Записываем клиентов на время',
+    otherGoods: 'Продаём товары',
+    otherDelivery: 'Доставляем',
     yourName: 'Ваше имя',
     businessPhone: 'Телефон',
     newPassword: 'Пароль, от 8 символов',
@@ -1351,6 +1365,10 @@ class S {
     signUpTitle: 'Жаңы компания', // check with a native speaker
     businessName: 'Компаниянын аталышы', // check with a native speaker
     niche: 'Эмне менен алектенесиз', // check with a native speaker
+    otherHow: 'Кантип иштейсиз? Керектүү бөлүмдөрдү гана көрсөтөбүз.', // check with a native speaker
+    otherTime: 'Кардарларды убакытка жазабыз', // check with a native speaker
+    otherGoods: 'Товар сатабыз', // check with a native speaker
+    otherDelivery: 'Жеткирип беребиз', // check with a native speaker
     yourName: 'Атыңыз', // check with a native speaker
     businessPhone: 'Телефон', // check with a native speaker
     newPassword: 'Сырсөз, 8 белгиден кем эмес', // check with a native speaker

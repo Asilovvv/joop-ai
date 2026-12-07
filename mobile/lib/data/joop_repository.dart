@@ -66,17 +66,20 @@ class JoopRepository {
   }
 
   /// Signs a new business up, as the site's /signup does, and keeps the session like [login].
-  /// Returns the account and the panel's setup address on this server.
+  /// Returns the account and the panel's setup address on this server. [other] is for «Другой бизнес» only:
+  /// whether it books for a time, sells goods and delivers (the server picks the panel by these).
   Future<(Account, String)> signup({required String name, required String niche, required String phone,
-      required String password, String contactName = '', String? server}) async {
+      required String password, String contactName = '', String? server,
+      ({bool time, bool goods, bool delivery})? other}) async {
     final prefs = await SharedPreferences.getInstance();
     if (server != null) {
       _api.baseUrl = server;
       await prefs.setString(_serverKey, _api.baseUrl);
     }
-    final data = await _api.post('/api/mobile/signup',
-        {'name': name, 'niche': niche, 'phone': phone, 'password': password, 'contact_name': contactName})
-        as Map<String, dynamic>;
+    final data = await _api.post('/api/mobile/signup', {
+      'name': name, 'niche': niche, 'phone': phone, 'password': password, 'contact_name': contactName,
+      if (other != null) ...{'other_time': other.time, 'other_goods': other.goods, 'other_delivery': other.delivery},
+    }) as Map<String, dynamic>;
     _api.token = data['token'] as String;
     await prefs.setString(_tokenKey, _api.token!);
     await _keepKnown(prefs, data);
