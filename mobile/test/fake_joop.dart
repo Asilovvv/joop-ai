@@ -350,8 +350,8 @@ class FakeJoop {
       return json({'messages': staffReplies.where((m) => (m['id'] as int) > after).toList()});
     }
     if (path == '/api/mobile/niches') {
-      return json({'niches': [{'key': 'beauty', 'label': 'Салон красоты'}, {'key': 'dental', 'label': 'Стоматология'}],
-          'trial_days': 14});
+      return json({'niches': [{'key': 'beauty', 'label': 'Салон красоты'}, {'key': 'dental', 'label': 'Стоматология'},
+          {'key': 'other', 'label': 'Другой бизнес'}], 'trial_days': 14});
     }
     if (path == '/api/mobile/signup') {
       final body = jsonDecode(request.body) as Map;
