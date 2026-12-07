@@ -85,6 +85,13 @@ code { font-family: var(--mono); font-size: 13px; background: var(--bg); border:
 .biz { color: #fff; font-weight: 600; padding: 8px 10px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .group { display: flex; flex-direction: column; gap: 1px; margin-top: 14px; }
 .group-title { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--side-dim); padding: 0 10px 6px; }
+.group.more > nav { display: flex; flex-direction: column; gap: 1px; }
+.group.more > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 9px; }
+.group.more > summary::-webkit-details-marker { display: none; }
+.group.more > summary::after { content: "▾"; margin-left: auto; transition: transform .15s; }
+.group.more:not([open]) > summary::after { transform: rotate(-90deg); }
+.group.more > summary:hover { background: rgba(255,255,255,.05); color: #fff; }
+.group.more > summary:focus-visible { outline: 2px solid #3fc2a5; outline-offset: 1px; }
 .group a { display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 9px; color: var(--side-ink); text-decoration: none; font-size: 14px; }
 .group a:hover { background: rgba(255,255,255,.05); color: #fff; }
 .group a.on { background: var(--side-on); color: #fff; font-weight: 600; box-shadow: inset 3px 0 0 #3fc2a5; }
