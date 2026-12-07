@@ -28,6 +28,10 @@ class _SignupScreenState extends State<SignupScreen> {
   List<(String, String)> _niches = const [];
   int _trialDays = 0;
   String? _niche;
+  // «Другой бизнес»: what it does, in three answers (as on the site's /signup)
+  bool _otherTime = true;
+  bool _otherGoods = false;
+  bool _otherDelivery = false;
   String? _error;
   bool _busy = false;
 
@@ -68,7 +72,10 @@ class _SignupScreenState extends State<SignupScreen> {
     try {
       final (account, setup) = await context.read<JoopRepository>().signup(
           name: _name.text.trim(), niche: _niche!, phone: _phone.text.trim(), password: _password.text,
-          contactName: _person.text.trim(), server: widget.server);
+          contactName: _person.text.trim(), server: widget.server,
+          other: _niche == 'other'
+              ? (time: _otherTime, goods: _otherGoods, delivery: _otherGoods && _otherDelivery)
+              : null);
       if (!mounted) return;
       setState(() => _busy = false);
       await showDialog<void>(
@@ -130,6 +137,37 @@ class _SignupScreenState extends State<SignupScreen> {
                         items: [for (final (key, label) in _niches) DropdownMenuItem(value: key, child: Text(label))],
                         onChanged: (v) => setState(() => _niche = v),
                       ),
+                      if (_niche == 'other') ...[
+                        const SizedBox(height: 12),
+                        Text(S.current.otherHow, style: theme.textTheme.bodySmall),
+                        CheckboxListTile(
+                          key: const Key('signup-other-time'),
+                          value: _otherTime,
+                          onChanged: (v) => setState(() => _otherTime = v ?? false),
+                          title: Text(S.current.otherTime),
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          controlAffinity: ListTileControlAffinity.leading,
+                        ),
+                        CheckboxListTile(
+                          key: const Key('signup-other-goods'),
+                          value: _otherGoods,
+                          onChanged: (v) => setState(() => _otherGoods = v ?? false),
+                          title: Text(S.current.otherGoods),
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          controlAffinity: ListTileControlAffinity.leading,
+                        ),
+                        CheckboxListTile(
+                          key: const Key('signup-other-delivery'),
+                          value: _otherGoods && _otherDelivery,
+                          onChanged: _otherGoods ? (v) => setState(() => _otherDelivery = v ?? false) : null,
+                          title: Text(S.current.otherDelivery),
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          controlAffinity: ListTileControlAffinity.leading,
+                        ),
+                      ],
                       const SizedBox(height: 12),
                       TextField(
                         key: const Key('signup-person'),
