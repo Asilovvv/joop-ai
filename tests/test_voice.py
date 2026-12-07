@@ -98,8 +98,8 @@ class FakeTelegram:
     def __init__(self, rt_sender):
         self.sender = rt_sender
 
-    def send_text(self, chat_id, text, ask_contact=False):
-        return self.sender.send_text(chat_id, text, ask_contact=ask_contact)
+    def send_text(self, chat_id, text, ask_contact=False, drop_contact=False):
+        return self.sender.send_text(chat_id, text, ask_contact=ask_contact, drop_contact=drop_contact)
 
     def download(self, file_id):
         return AUDIO if file_id == "VOICE-1" else None
