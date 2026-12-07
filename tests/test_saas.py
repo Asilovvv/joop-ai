@@ -530,3 +530,41 @@ def test_a_refused_signup_form_does_not_use_up_the_address(app_client):
         assert signup(app_client, password="short").headers["location"] == "/signup"
     app_client.cookies.clear()
     assert signup(app_client).headers["location"] == "/panel/setup"
+
+
+def test_signup_limit_counts_an_ipv6_network_and_forgets_what_it_gave_back(monkeypatch):
+    """Independent review, 7 Dec: every address ever seen stayed in memory, even one whose form was refused, and
+    a script on IPv6 had a fresh address for each sign-up."""
+    from joop import signup as limit
+
+    limit._signups.clear()
+    for n in range(1000):  # refused forms from a thousand addresses
+        assert limit.reserve(f"10.0.{n // 250}.{n % 250}", 100.0 + n)
+        limit.give_back(f"10.0.{n // 250}.{n % 250}", 100.0 + n)
+    assert limit._signups == {}
+    took = [limit.reserve(f"2a03:2880:f10d:83::{n:x}", 500.0) for n in range(5)]  # one home network, five addresses
+    assert took == [True] * 3 + [False] * 2
+    assert limit.reserve("2a03:2880:f10d:84::1", 500.0)  # the neighbour's network is not counted with it
+
+    monkeypatch.setattr(limit, "SIGNUP_ADDRESSES", 4)
+    limit._signups.clear()
+    assert all(limit.reserve(f"10.1.0.{n}", 1000.0) for n in range(4))
+    assert not limit.reserve("10.1.0.9", 1500.0)  # the memory is full of this hour's sign-ups
+    assert limit.reserve("10.1.0.9", 1000.0 + 3601) and len(limit._signups) == 1  # an hour on, the old ones are forgotten
+
+
+def test_a_signup_that_could_not_be_saved_gives_its_place_back(app_client, monkeypatch):
+    from sqlmodel import Session
+
+    from joop import signup as limit
+
+    def fail(self):
+        raise RuntimeError("database is locked")
+
+    with monkeypatch.context() as m:
+        m.setattr(Session, "commit", fail)
+        try:
+            signup(app_client)
+        except RuntimeError:
+            pass
+    assert limit._signups == {}

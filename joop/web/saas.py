@@ -131,6 +131,7 @@ def signup(
             business = register(s, slug=unique_slug(s, name), name=name, niche=niche, phone=phone, password=password,
                                 trial_days=settings.trial_days, now=now, contact_name=contact_name, source=source,
                                 ref=request.session.get("ref", ""))
+            s.commit()  # inside: a failed save made no company either
         except Refused as refused:
             signup_limit.give_back(address, taken_at)  # a refused form is not a sign-up
             _flash(request, str(refused), "error")
@@ -138,7 +139,6 @@ def signup(
         except Exception:
             signup_limit.give_back(address, taken_at)
             raise
-        s.commit()
         bid, slug, mark = business.id, business.slug, owner_mark(business)
         entry = known_entry(login_key(business, slug, ""), business, None)
     request.session.clear()
