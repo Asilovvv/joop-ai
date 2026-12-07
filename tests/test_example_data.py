@@ -20,7 +20,7 @@ def test_example_is_flagged_until_the_owner_replaces_it(app_client):  # noqa: F8
         found = samples.left(s, business())
     assert (len(found.services), len(found.staff), len(found.faq)) == (9, 3, 3)
     page = app_client.get("/panel").text
-    assert "Часть данных — ещё пример" in page and "Замените пример" in page
+    assert "Часть данных — ещё пример" in page and "Запуск: " in page and "Проверьте ИИ в тестовом чате" in page
     assert "из них пример: 9" in app_client.get("/panel/setup").text
 
     with db.new_session() as s:  # a new price makes the row the clinic's own; deleting removes it

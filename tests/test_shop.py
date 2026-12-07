@@ -105,7 +105,8 @@ def test_test_chat_and_launch_hints_follow_the_niche(settings, rt, engine):
     with TestClient(create_app(settings, rt, init=False)) as c:
         token = csrf_of(c.get("/login").text)
         c.post("/login", data={"slug": "shop", "password": "shop-pass-123", "csrf": token})
-        assert "Напишите, например: «Сколько стоит бежевое платье миди?» или «Кара худи канча турат?»" in c.get("/panel/try").text
+        page = c.get("/panel/try").text
+        assert 'value="Сколько стоит бежевое платье миди?"' in page and 'value="Кара худи канча турат?"' in page  # the chips
 
 
 def test_example_warning_names_only_the_sections_that_hold_the_example(settings, rt, engine):
