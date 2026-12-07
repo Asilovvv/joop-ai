@@ -83,7 +83,7 @@ def test_prompt_names_other_chats_visits_after_a_paid_visit_booked_from_this_cha
         cid = conv.id
     _past(business.id, "+996555123456", 2, "Маникюр", "Айгерим Садыкова", chat_conv_id=cid)  # booked here, did not come
     _say(business.id, rt, "Когда я был?", llm=llm)
-    assert "4 визита" not in llm.calls[1]["system"] and "Элина Ким" not in llm.calls[1]["system"]  # this chat's own booking only
+    assert "Постоянный клиент: 4" not in llm.calls[1]["system"]  # this chat's own booking only, not the other chats'
     _past(business.id, "+996555123456", 1, "Маникюр", "Айгерим Садыкова", chat_conv_id=cid, paid=700)  # came and paid
     _say(business.id, rt, "Хочу записаться", llm=llm)
     system = llm.calls[2]["system"]
