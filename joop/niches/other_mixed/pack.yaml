@@ -1,0 +1,12 @@
+# «Другой бизнес» as the three sign-up questions describe it (joop/signup.py: other_kind). Not shown in the list of niches.
+label: Другой бизнес
+who: компании
+hidden: true
+catalog_label: Прайс
+catalog_item: позиция
+resource_label: Сотрудники
+resource_item: сотрудник
+outcomes: [booking, request, order, handoff]
+order_modes: [pickup]
+rules:
+  - "Цены и наличие называй только из каталога; если позиции нет в наличии, так и скажи и предложи похожую из каталога."

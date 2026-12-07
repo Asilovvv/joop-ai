@@ -1,0 +1,11 @@
+# Generic demo business (other_requests). Fictional data.
+niche: other_requests
+name: "Демо Компания"
+address: "Бишкек (демо-адрес)"
+phone: "+996 555 000 007"
+hours: "Пн–Сб 09:00–18:00"
+work_start: "09:00"
+work_end: "18:00"
+days_off: [7]
+services:
+  - {name: "Консультация", price: "1 000"}
