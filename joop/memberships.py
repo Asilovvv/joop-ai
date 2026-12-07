@@ -2,7 +2,7 @@
 
 A chat is matched to a pass only on a phone the business can trust: the WhatsApp number the customer
 writes from, the number shared with Telegram's «share my contact» button (Conversation.verified_phone), or a
-phone typed in Telegram/Instagram by someone who has already been to a visit booked from that chat. A phone typed by a stranger reveals nothing.
+phone typed in Telegram/Instagram by someone who came to a visit booked from that chat and paid (staff record it). A phone typed by a stranger reveals nothing.
 """
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ from datetime import date, datetime
 
 from sqlmodel import Session, select
 
+from .channels.meta import BSUID_PREFIX
 from .models import Booking, Business, Conversation, Membership
 
 _DIGITS = re.compile(r"\D")
@@ -32,17 +33,23 @@ def usable(m: Membership, today: date) -> bool:
 
 
 def trusted_phone(session: Session, conv: Conversation, now_local: datetime) -> str:
+    """The key of the phone this chat may be recognised by in other chats' records; "" when there is none.
+
+    What the customer types into a chat can be anybody's number. Three things cannot:
+    - the WhatsApp number the chat writes from (not an opaque id, which WhatsApp sends when it hides the number);
+    - the number shared with Telegram's «share my contact» button (Conversation.verified_phone);
+    - the phone of a visit booked from this chat for which staff recorded the payment. A past booking alone is not
+      a visit: anyone can book under somebody's phone and not come (independent review, 7 Dec 2026)."""
     if conv.channel == "whatsapp":
-        return phone_key(conv.chat_id)
-    if phone_key(conv.verified_phone):  # shared through Telegram's own button: the number of this account
+        return "" if conv.chat_id.startswith(BSUID_PREFIX) else phone_key(conv.chat_id)
+    if phone_key(conv.verified_phone):
         return phone_key(conv.verified_phone)
     key = phone_key(conv.customer_phone)
-    if not key:
+    if not key or not conv.id:
         return ""
-    # The phone must be the one of a visit that already took place, booked from this chat: the chat's
-    # current phone can be changed by anyone typing a new one.
-    visits = session.exec(select(Booking.customer_phone).where(Booking.conversation_id == conv.id, Booking.status == "booked",
-                                                               Booking.start < now_local)).all()
+    visits = session.exec(select(Booking.customer_phone).where(
+        Booking.conversation_id == conv.id, Booking.status == "booked", Booking.start < now_local,
+        Booking.paid_som > 0)).all()
     return key if any(phone_key(p) == key for p in visits) else ""
 
 

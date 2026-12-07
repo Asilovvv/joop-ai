@@ -1,6 +1,6 @@
 """Public holidays (joop/holidays.py): the hint two weeks before, closed in one click."""
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi.testclient import TestClient
 
@@ -61,3 +61,22 @@ def test_the_app_gets_the_hint_for_the_owner_only(settings, rt, business, monkey
             s.commit()
         staff = auth(sign_in(c, user="aigerim", password="staff-pass-1").json()["token"])
         assert c.get("/api/mobile/summary", headers=staff).json()["holiday"] is None
+
+
+def test_the_morning_digest_says_it_once_per_break(business, rt):
+    from .test_scheduler import _run
+    with db.new_session() as s:
+        s.get(Business, business.id).admin_chat_ids = "-5001"
+        s.commit()
+    morning = datetime(2026, 12, 20, 2, 30)  # 08:30 in Bishkek, 11 days before 31 December
+    report = _run(business, rt, morning)
+    assert report["holiday"] is True
+    text = next(t for _, t in rt.tg.sent if t.startswith("Скоро Новогодние каникулы и Рождество: 31.12–07.01"))
+    assert "«Закрыть эти дни»" in text
+    sent = len(rt.tg.sent)
+    with db.new_session() as s:
+        assert s.get(Business, business.id).holiday_hinted == "2026-12-31"
+        s.get(Business, business.id).last_digest_date = ""
+        s.commit()
+    assert "holiday" not in _run(business, rt, morning + timedelta(days=1))  # the next morning: not again
+    assert not any(t.startswith("Скоро") for _, t in rt.tg.sent[sent:])

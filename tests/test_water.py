@@ -62,20 +62,27 @@ def test_the_last_order_comes_back_with_catalog_numbers(engine):
     assert "новую сумму считает система" in system and "добавь в заказ залог за бутыль" in system
 
 
-def test_same_phone_and_name_in_another_chat_but_not_a_strangers(engine):
+def test_same_name_in_another_chat_only_on_a_phone_the_chat_proved(engine):
+    """Independent review, 7 Dec: a chat that typed a customer's phone and name got her last order in the prompt,
+    with the delivery address. Only a number shared with Telegram's own button opens it, and the name must match."""
     b = company()
     first_order(b.id)
-    llm = FakeLLM([AgentReply("Повторим?"), AgentReply("Уточните заказ.")])
+    llm = FakeLLM([AgentReply("Уточните заказ."), AgentReply("Повторим?"), AgentReply("Уточните заказ.")])
     with db.new_session() as s:
-        for chat, name in (("wa-1", "Айгуль"), ("wa-2", "Марат")):
-            s.add(Conversation(business_id=b.id, channel="telegram", chat_id=chat, customer_phone="+996555909090",
-                               customer_name=name, created_at=NOW_UTC))
+        s.add(Conversation(business_id=b.id, channel="telegram", chat_id="typed", customer_phone="+996555909090",
+                           customer_name="Айгуль", created_at=NOW_UTC))  # her phone and name, typed
+        s.add(Conversation(business_id=b.id, channel="telegram", chat_id="hers", verified_phone="+996555909090",
+                           customer_name="Айгуль", created_at=NOW_UTC))  # her own account: the number came by the button
+        s.add(Conversation(business_id=b.id, channel="telegram", chat_id="husband", verified_phone="+996555909090",
+                           customer_name="Марат", created_at=NOW_UTC))  # the same number, another name
         s.commit()
-    say(b.id, "Привет, как обычно", llm, "x1", chat="wa-1")
-    say(b.id, "Как у Айгуль, на её адрес", llm, "x2", chat="wa-2")  # her number, another name
-    mine, stranger = llm.calls[0]["system"], llm.calls[1]["system"]
-    assert "Прошлый заказ этого клиента" in mine and "Прошлый заказ этого клиента" not in stranger
-    assert "Джал 23" not in stranger
+    say(b.id, "Как обычно, на мой адрес", llm, "x1", chat="typed")
+    say(b.id, "Привет, как обычно", llm, "x2", chat="hers")
+    say(b.id, "Как у Айгуль, на её адрес", llm, "x3", chat="husband")
+    typed, hers, other_name = (call["system"] for call in llm.calls)
+    assert "Прошлый заказ этого клиента" not in typed and "Джал 23" not in typed
+    assert "Прошлый заказ этого клиента" in hers and "Джал 23" in hers
+    assert "Прошлый заказ этого клиента" not in other_name
 
 
 def test_items_off_sale_are_named_not_offered_and_old_orders_are_forgotten(engine):
