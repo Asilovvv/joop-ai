@@ -7,6 +7,7 @@ a trial, the referring partner.
 
 from __future__ import annotations
 
+import ipaddress
 import logging
 import re
 import threading
@@ -32,23 +33,45 @@ _signups: dict[str, list[float]] = {}  # address -> times of sign-ups this hour;
 _signups_lock = threading.Lock()  # requests run on a thread pool: the check and the reservation are one step
 
 
+SIGNUP_ADDRESSES = 20_000  # how many addresses are remembered: a flood of new ones must not fill the memory
+
+
+def _bucket(address: str) -> str:
+    """Whom the limit counts: an IPv4 address, or the /64 network of an IPv6 one. A provider gives a home or a
+    phone a whole /64, so one script can write from billions of its addresses."""
+    try:
+        ip = ipaddress.ip_address(address.strip())
+    except ValueError:
+        return address
+    return str(ipaddress.ip_network(f"{ip}/64", strict=False).network_address) if ip.version == 6 else str(ip)
+
+
 def reserve(address: str, now: float) -> bool:
     """Take one of the address's sign-ups for this hour, on the site and in the app together; False when none is
     left. Kept on the server: a limit kept in the visitor's cookie is gone with the cookie (security review F5).
     Reserved before the slow part, so parallel requests cannot all pass the check."""
+    key = _bucket(address)
     with _signups_lock:
-        recent = [t for t in _signups.get(address, []) if now - t < 3600]
+        recent = [t for t in _signups.get(key, []) if now - t < 3600]
         if len(recent) >= SIGNUPS_PER_HOUR:
             return False
-        _signups[address] = recent + [now]
+        if key not in _signups and len(_signups) >= SIGNUP_ADDRESSES:  # forget what the hour has already freed
+            for old in [k for k, times in _signups.items() if not any(now - t < 3600 for t in times)]:
+                del _signups[old]
+            if len(_signups) >= SIGNUP_ADDRESSES:
+                return False  # that many addresses signing up within one hour is the flood itself
+        _signups[key] = recent + [now]
         return True
 
 
 def give_back(address: str, now: float) -> None:
     """A refused form is not a sign-up: return the place `reserve` took."""
+    key = _bucket(address)
     with _signups_lock:
-        if now in _signups.get(address, []):
-            _signups[address].remove(now)
+        if now in _signups.get(key, []):
+            _signups[key].remove(now)
+            if not _signups[key]:
+                del _signups[key]
 
 
 def register(session: Session, *, slug: str, name: str, niche: str, phone: str, password: str, trial_days: int,

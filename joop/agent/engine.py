@@ -104,6 +104,7 @@ class Outcome:
     usage: dict = field(default_factory=empty_usage)
     cost_usd: float | None = None
     ask_contact: bool = False  # Telegram: put «Отправить мой номер» under the reply (_offer_contact)
+    drop_contact: bool = False  # Telegram: the number has come, take that button away
 
 
 def blocked(session: Session, business_id: int, channel: str, chat_id: str) -> bool:
@@ -176,13 +177,21 @@ def handle_incoming(
         return outcome
 
 
+_A_PHONE = re.compile(r"\+?\d[\d\s\-()]{7,}\d")
+
+
 def _offer_contact(session: Session, business: Business, incoming: IncomingMessage, outcome: Outcome) -> Outcome:
     """A reply in the bot's Telegram chat that asks for a phone gets the button «Отправить мой номер»: one tap
     instead of typing, and the number is the account's own, so a returning customer is recognised in a new chat
-    (memberships.trusted_phone). Not once the chat's number is known that way, and not in the owner's personal
-    account, where a bot cannot show buttons."""
-    if (incoming.channel != "telegram" or is_personal(incoming.chat_id) or not outcome.reply
-            or "телефон" not in outcome.reply.casefold()):
+    (memberships.trusted_phone). A reply that gives a phone («Наш телефон: …») is not a request. The button goes
+    away with the reply to a message that brought a number, tapped or typed. Not once the chat's number is known
+    for sure, and not in the owner's personal account, where a bot cannot show buttons."""
+    if incoming.channel != "telegram" or is_personal(incoming.chat_id) or not outcome.reply:
+        return outcome
+    if _A_PHONE.search(incoming.text or ""):
+        outcome.drop_contact = True
+        return outcome
+    if "телефон" not in outcome.reply.casefold() or _A_PHONE.search(outcome.reply):
         return outcome
     known = session.exec(select(Conversation.verified_phone).where(
         Conversation.business_id == business.id, Conversation.channel == "telegram",
