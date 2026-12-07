@@ -56,11 +56,27 @@ def test_typed_phone_alone_reveals_nothing(engine):
         cid = conv.id
     system = ask(b.id, "telegram", "t1", "Сколько осталось занятий? мой номер 0555 123 456", "m2")
     assert "7 из 10" not in system and "не называй цифры" in system
-    with db.new_session() as s:  # after a visit booked from this chat the phone is trusted
-        s.add(Booking(business_id=b.id, conversation_id=cid, start=utc_to_local(NOW_UTC, b.timezone) - timedelta(days=2),
-                      customer_phone="0555 123 456", channel="telegram", chat_id="t1"))
+    with db.new_session() as s:  # a past booking from this chat is not a visit: anyone can book and not come
+        booking = Booking(business_id=b.id, conversation_id=cid, start=utc_to_local(NOW_UTC, b.timezone) - timedelta(days=2),
+                          customer_phone="0555 123 456", channel="telegram", chat_id="t1")
+        s.add(booking)
         s.commit()
-    assert "7 из 10" in ask(b.id, "telegram", "t1", "А сейчас?", "m3")
+        bid = booking.id
+    assert "7 из 10" not in ask(b.id, "telegram", "t1", "А сейчас?", "m3")
+    with db.new_session() as s:  # staff recorded the payment: the person came, the phone is theirs
+        booking = s.get(Booking, bid)
+        booking.paid_som = 500
+        s.add(booking)
+        s.commit()
+    assert "7 из 10" in ask(b.id, "telegram", "t1", "А теперь?", "m4")
+
+
+def test_a_hidden_whatsapp_number_is_not_read_as_a_phone(engine):
+    """WhatsApp sends an opaque id when the customer hides the number; its last nine digits passed for a phone."""
+    b = gym()
+    with db.new_session() as s:
+        conv = Conversation(business_id=b.id, channel="whatsapp", chat_id="bsuid:US.13491208655302741918")
+        assert memberships.trusted_phone(s, conv, utc_to_local(NOW_UTC, b.timezone)) == ""
 
 
 def test_niches_without_passes_get_no_hint(engine, business):
@@ -101,7 +117,7 @@ def test_phone_swap_does_not_unlock_someone_elses_pass(engine):
         s.add(conv)
         s.flush()
         s.add(Booking(business_id=b.id, conversation_id=conv.id, start=utc_to_local(NOW_UTC, b.timezone) - timedelta(days=2),
-                      customer_phone="0700 999 888", channel="telegram", chat_id="t7"))
+                      customer_phone="0700 999 888", channel="telegram", chat_id="t7", paid_som=500))
         conv.customer_phone = "0555 123 456"  # e.g. changed by a booking request with the victim's phone
         s.add(conv)
         s.commit()

@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 from sqlmodel import Session, select
 
 from .followups import _kyrgyz, deliver_to_chat
+from .channels.meta import BSUID_PREFIX
 from .memberships import phone_key
 from .models import Business, Conversation, Job, Message
 
@@ -62,7 +63,8 @@ def for_chat(session: Session, business: Business, conv: Conversation, now_utc: 
     numbers = {n for t in texts for n in _NUMBER.findall(t or "")} - phone_parts
     if len(numbers) > MAX_CANDIDATES:
         numbers = set()
-    trusted = phone_key(conv.chat_id) if conv.channel == "whatsapp" else ""
+    # an opaque id, sent when WhatsApp hides the number, is not a phone: its last digits must not pass for one
+    trusted = phone_key(conv.chat_id) if conv.channel == "whatsapp" and not conv.chat_id.startswith(BSUID_PREFIX) else ""
     from . import samples
 
     hidden = samples.hidden_from_customers(session, business, conv.channel).jobs  # demo receipts: the test chat only
