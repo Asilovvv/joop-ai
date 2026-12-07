@@ -42,7 +42,7 @@
     </div>
     <label for="s-closed">Нерабочие дни: праздники, отпуск
       <input id="s-closed" name="closed_dates" value="{{ closed_dates }}" placeholder="31.12–02.01, 08.03">
-      <span class="muted small">В эти дни запись не открыта, а ИИ знает, что вы не работаете. Пишите дату (08.03) или промежуток (31.12–02.01).</span>
+      <span class="muted small">В эти дни ИИ не предлагает запись и говорит клиентам, что вы не работаете. Пишите дату (08.03) или промежуток (31.12–02.01).{% if business.altegio_location_id %} Расписание в Altegio закройте там же.{% endif %}</span>
     </label>
     <div class="grid2">
       <label for="s-rem">Напоминания на завтра отправлять в, час<input id="s-rem" type="number" min="0" max="23" name="reminder_hour" value="{{ business.reminder_hour }}"></label>

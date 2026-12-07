@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Sequence
 
 from .. import deposits, samples, selfservice
 from ..models import Booking, Business, Conversation, Faq, Message, Service, Slot, Staff
 from ..niches import Pack, get_pack
-from ..timeutil import WEEKDAYS_FULL, fmt_slot, is_off_hours
+from ..timeutil import WEEKDAYS_FULL, fmt_slot, is_off_hours, show_closed_dates
 
 CHANNEL_LABELS = {"telegram": "Telegram", "whatsapp": "WhatsApp", "instagram": "Instagram Direct", "console": "тестовом чате", "web": "чате на сайте"}
 
@@ -85,6 +85,7 @@ def build_system_prompt(
         f"- Адрес: {address or 'уточняет администратор'}",
         f"- Телефон: {phone or 'уточняет администратор'}",
         f"- Часы работы: {'уточняет администратор' if hide_hours else business.hours_text or f'{business.work_start}–{business.work_end}'}",
+        *closed_dates_line(business, now_local.date()),
         "",
         f"{pack.catalog_label} (цены в сомах):",
     ]
@@ -251,3 +252,13 @@ def build_history(messages: Sequence[Message]) -> list[dict]:
     while turns and turns[-1]["role"] != "user":
         turns.pop()
     return turns
+
+
+def closed_dates_line(business: Business, today: date) -> list[str]:
+    """The dates ahead the business closed (holidays, a vacation; Business.closed_dates), so the AI neither books nor
+    takes a request for them and tells the customer the business is closed then. Nothing when there are none."""
+    shown = show_closed_dates(business.closed_dates, today)
+    if not shown:
+        return []
+    return [f"- Нерабочие дни: {shown}. В эти дни не записывай и не принимай заявки: скажи, что компания не работает, "
+            "и предложи ближайший рабочий день."]

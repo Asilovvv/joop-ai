@@ -9,6 +9,7 @@ from sqlalchemy import case, update
 from sqlmodel import Session, select
 
 from .models import Booking, Business, Slot, Staff
+from .stats import not_test
 from .timeutil import parse_closed_dates, parse_days_off, parse_hhmm
 
 MAX_GENERATE_DAYS = 62
@@ -133,7 +134,16 @@ def free_slots(
         query = query.where(Slot.start >= datetime.combine(on_day, time.min), Slot.start < datetime.combine(on_day + timedelta(days=1), time.min))
     if exclude_staff:  # e.g. the sign-up example's people (samples.Hidden.staff), before the limit
         query = query.where(Slot.staff_id.not_in(exclude_staff))
-    return list(session.exec(query.order_by(Slot.start, Slot.id).limit(limit)).all())
+    return _open_days(session, business_id, list(session.exec(query.order_by(Slot.start, Slot.id).limit(limit)).all()))
+
+
+def _open_days(session: Session, business_id: int, rows: list) -> list:
+    """Without the times on the business's closed dates (Business.closed_dates): a time Altegio lists, a group time
+    with someone in it, or one opened after the dates were closed stays in the table but is not offered."""
+    if not rows:
+        return rows
+    closed = parse_closed_dates(session.exec(select(Business.closed_dates).where(Business.id == business_id)).first())
+    return [r for r in rows if r[0].start.date() not in closed] if closed else rows
 
 
 def free_on_day(session: Session, business_id: int, day: date, now_local: datetime, staff_id: int | None = None,
@@ -151,7 +161,7 @@ def free_on_day(session: Session, business_id: int, day: date, now_local: dateti
         query = query.where(Slot.staff_id == staff_id)
     if exclude_staff:  # the sign-up example's people are nobody to come to
         query = query.where(Slot.staff_id.not_in(exclude_staff))
-    return list(session.exec(query.order_by(Slot.start, Staff.name)).all())
+    return _open_days(session, business_id, list(session.exec(query.order_by(Slot.start, Staff.name)).all()))
 
 
 def claim_slot(session: Session, slot_id: int, count: int = 1) -> bool:
@@ -256,5 +266,5 @@ def close_dates(session: Session, business: Business, days: set[date]) -> int:
             if slot.start.date() in days]
         drop_slots(session, free)
     booked = session.exec(select(Booking).where(Booking.business_id == business.id, Booking.status == "booked",
-                                                Booking.start >= lo, Booking.start < hi)).all()
-    return sum(1 for b in booked if b.start.date() in days and b.channel != "console")
+                                                Booking.start >= lo, Booking.start < hi, not_test(Booking, business.id))).all()
+    return sum(1 for b in booked if b.start.date() in days)

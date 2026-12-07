@@ -99,9 +99,16 @@ def read_closed_dates(text: str, today: date) -> tuple[list[date], str]:
         if None in parsed:
             return [], f"Не понял «{part}»: пишите дату (31.12) или промежуток (31.12–02.01)."
         first, last = parsed[0], parsed[-1]
-        if last < first:
-            last = last.replace(year=last.year + 1) if len(ends[-1].split(".")) == 2 else last
-        if last < first:
+        if len(ends) == 2 and _no_year(ends[0]) and first > today:
+            # «01.01–07.01» typed on 2 January means the break that has begun, not next year's: when the range,
+            # started last time round, still reaches today, keep that start (past days are dropped on save)
+            begun = _day_month(ends[0], today, year=first.year - 1)
+            end = _day_month(ends[-1], today, year=begun.year if begun and last.replace(year=begun.year) >= begun else (begun.year + 1 if begun else 0))
+            if begun is not None and end is not None and begun <= today <= end:
+                first, last = begun, end
+        if last < first and _no_year(ends[-1]):
+            last = _day_month(ends[-1], today, year=first.year + 1)  # «31.12–02.01»: the end is next year's
+        if last is None or last < first:
             return [], f"В «{part}» конец раньше начала."
         if (last - first).days >= CLOSED_DAYS_MAX:
             return [], f"Не больше {CLOSED_DAYS_MAX} дней подряд."
@@ -114,18 +121,30 @@ def read_closed_dates(text: str, today: date) -> tuple[list[date], str]:
     return sorted(days), ""
 
 
-def _day_month(text: str, today: date) -> date | None:
+def _no_year(text: str) -> bool:
+    return len(text.split(".")) == 2
+
+
+def _day_month(text: str, today: date, year: int | None = None) -> date | None:
+    """«08.03» → the next 8 March not in the past (29 February: the next leap year); «08.03.2027» as written.
+    `year`: resolve a date without a year in that year instead."""
     m = re.fullmatch(r"(\d{1,2})\.(\d{1,2})(?:\.(\d{4}))?", text)
     if not m:
         return None
-    day, month, year = int(m.group(1)), int(m.group(2)), m.group(3)
-    try:
-        if year:
-            return date(int(year), month, day)
-        found = date(today.year, month, day)
-        return found if found >= today else date(today.year + 1, month, day)
-    except ValueError:
-        return None
+    day, month, typed = int(m.group(1)), int(m.group(2)), m.group(3)
+    if typed or year is not None:
+        try:
+            return date(int(typed) if typed else year, month, day)
+        except ValueError:
+            return None
+    for y in range(today.year, today.year + 5):
+        try:
+            found = date(y, month, day)
+        except ValueError:
+            continue  # 29 February in a common year
+        if found >= today:
+            return found
+    return None
 
 
 def show_closed_dates(value: str | None, today: date) -> str:
