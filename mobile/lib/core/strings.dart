@@ -37,6 +37,7 @@ class S {
     required this.holidayLine,
     required this.holidayClose,
     required this.closedDatesHint,
+    required this.closedDatesHelp,
     required this.closedDatesBooked,
     required this.fromExample,
     required this.orderTerms,
@@ -424,6 +425,7 @@ class S {
   final String holidayLine;
   final String holidayClose;
   final String closedDatesHint;
+  final String closedDatesHelp;
 
   /// After saving: bookings already on the closed dates (the server keeps them; the owner moves them).
   final String Function(int n) closedDatesBooked;
@@ -857,6 +859,7 @@ class S {
     holidayLine: 'Если вы не работаете в эти дни, закройте их: ИИ не предложит запись и скажет клиентам, что вы не работаете.',
     holidayClose: 'Закрыть эти дни',
     closedDatesHint: '31.12–02.01, 08.03',
+    closedDatesHelp: 'В эти дни ИИ не предлагает запись и говорит клиентам, что вы не работаете. Дата (08.03) или промежуток (31.12–02.01).',
     closedDatesBooked: _ruClosedBooked,
     fromExample: 'из примера — клиентам не говорится, впишите своё',
     orderTerms: 'Заказы',
@@ -1253,6 +1256,7 @@ class S {
     holidayLine: 'Бул күндөрү иштебесеңиз, аларды жабыңыз: ИИ жазууну сунуштабайт жана кардарларга иштебей турганыңызды айтат.', // check with a native speaker
     holidayClose: 'Бул күндөрдү жабуу', // check with a native speaker
     closedDatesHint: '31.12–02.01, 08.03',
+    closedDatesHelp: 'Бул күндөрү ИИ жазууну сунуштабайт жана кардарларга иштебей турганыңызды айтат. Дата (08.03) же аралык (31.12–02.01).', // check with a native speaker
     closedDatesBooked: _kyClosedBooked,
     fromExample: 'мисалдан — кардарларга айтылбайт, өзүңүздүкүн жазыңыз', // check with a native speaker
     orderTerms: 'Буйрутмалар', // check with a native speaker

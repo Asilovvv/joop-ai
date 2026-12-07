@@ -58,18 +58,22 @@ class ServicesScreen extends StatelessWidget {
               if (state.saving) const LinearProgressIndicator(),
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-                child: Row(children: [
-                  Expanded(
-                    child: Text(
-                        !editable ? S.current.pricesNote : (altegio ? S.current.fromAltegioNote : S.current.stopListEditNote),
-                        style: theme.textTheme.bodySmall),
-                  ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  // the note takes the whole width: beside the button it wrapped into four narrow lines
+                  Text(!editable ? S.current.pricesNote : (altegio ? S.current.fromAltegioNote : S.current.stopListEditNote),
+                      style: theme.textTheme.bodySmall),
                   if (editing)
-                    FilledButton.tonalIcon(
-                      key: const Key('service-add'),
-                      onPressed: state.saving ? null : () => _edit(context, null),
-                      icon: const Icon(Icons.add),
-                      label: Text(S.current.addService),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: FilledButton.tonalIcon(
+                          key: const Key('service-add'),
+                          onPressed: state.saving ? null : () => _edit(context, null),
+                          icon: const Icon(Icons.add),
+                          label: Text(S.current.addService),
+                        ),
+                      ),
                     ),
                 ]),
               ),
