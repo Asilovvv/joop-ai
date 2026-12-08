@@ -27,6 +27,7 @@ from .. import staff_reply, workers
 from ..agent.engine import handle_incoming
 from ..channels.base import IncomingMessage
 from ..db import new_session
+from ..niches import get_pack
 from ..models import Business, Conversation, Message
 from ..timeutil import local_now, local_to_utc, utcnow
 from .app import _rt, _settings, client_ip, templates
@@ -117,7 +118,15 @@ def chat_page(request: Request, slug: str):
         b = _business(s, slug)
         return templates.TemplateResponse(request, "webchat.html", {
             "request": request, "b": b, "embed": request.query_params.get("embed") == "1", "staff": _staff(request, b),
+            "kind": chat_kind(b),
         })
+
+
+def chat_kind(business: Business) -> str:
+    """What customers come to this business for, for the chat's greeting: the same order as the public page's
+    main button (joop/web/menu.py: action_label). A water delivery was greeted with «свободное время, запись»."""
+    pack = get_pack(business.niche)
+    return next((k for k in ("order", "booking", "stay") if pack.has(k)), "request")
 
 
 def _staff(request: Request, business: Business) -> bool:
