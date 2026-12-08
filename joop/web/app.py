@@ -774,12 +774,15 @@ def dashboard(request: Request):
         from .saas import checklist, next_step  # the same «Запуск» as /panel/setup: one truth about what is left
 
         steps = checklist(s, b, now)
+        nxt = next_step(steps)
+        if nxt and nxt["href"].startswith("#"):  # an anchor on /panel/setup (the token form): from here, go there
+            nxt = {**nxt, "href": "/panel/setup" + nxt["href"], "hint": nxt["hint"].replace(" ниже.", " на странице «Запуск».")}
         return _render(
             request,
             "dashboard.html",
             "dashboard",
             b,
-            launch={"done": sum(1 for i in steps if i["done"]), "total": len(steps), "next": next_step(steps)},
+            launch={"done": sum(1 for i in steps if i["done"]), "total": len(steps), "next": nxt},
             s14=activity(s, b.id, now - timedelta(days=14)),
             s1=activity(s, b.id, now - timedelta(hours=24)),
             hours=(hours := by_hour(s, b.id, now - timedelta(days=14), b.timezone)),

@@ -71,7 +71,8 @@ final _unit = RegExp(
     unicode: true);
 
 const _number = r'\d(?:[\d   ]*\d)?(?:[.,]\d+)?'; // «1 500», «1.500», «1,5»
-final _price = RegExp('$_number(?:\\s*[–—-]\\s*$_number)?'); // a range counts as one price
+// a range counts as one price; a number glued to a letter or a slash («R16», «205/55») is a size, not a price
+final _price = RegExp('(?<![A-Za-zА-Яа-яЁё\\d/])$_number(?:\\s*[–—-]\\s*$_number)?(?![\\d/]|\\s?[Rr]\\d)');
 
 /// A price as the business wrote it, with the currency where a person would say it — right after the price itself,
 /// not after a quantity or a unit, by the website's rule (joop/web/menu.py price_label): "500" -> "500 сом",
