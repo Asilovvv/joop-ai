@@ -327,10 +327,14 @@ def try_page(request: Request):
 @router.post("/panel/try")
 async def try_send(request: Request):
     form = await request.form()
+    return await run_in_threadpool(_try_send, request, form)  # the model call takes seconds: off the event loop
+
+
+def _try_send(request: Request, form):
     _check_csrf(request, str(form.get("csrf", "")))
     # the example chips submit with their own «text» beside the (empty) box, and the browser puts the pressed
-    # button's value first: take whichever is filled
-    text = next((str(v) for v in form.getlist("text") if str(v).strip()), "")
+    # button's value first: take whichever is filled (a file field of that name is not a message)
+    text = next((v for v in form.getlist("text") if isinstance(v, str) and v.strip()), "")
     if not text:
         return _back("/panel/try")
     with new_session() as s:

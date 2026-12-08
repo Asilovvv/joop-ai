@@ -8,6 +8,9 @@ void main() {
     expect(priceWithSom('500'), '500 сом');
     expect(priceWithSom('от 3 500'), 'от 3 500 сом');
     expect(priceWithSom('3 500 за ночь'), '3 500 сом за ночь'); // was «3 500 за ночь сом»
+    // a tyre service's tiers by radius: R13 is a size, not a price (review of 8 Dec)
+    expect(priceWithSom('R13–R15 1 600, R16–R17 2 000'), 'R13–R15 1 600 сом, R16–R17 2 000');
+    expect(priceWithSom('205/55 R16 — 4 500'), '205/55 R16 — 4 500 сом');
     expect(priceWithSom('4 000 в одну сторону'), '4 000 сом в одну сторону');
     expect(priceWithSom('1 500–2 000'), '1 500–2 000 сом');
     expect(priceWithSom('250 сом/кг'), '250 сом/кг'); // already named

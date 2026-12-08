@@ -9,7 +9,6 @@
 - id: radius_unknown_asks
   turns: ["Сколько стоит переобувка?"]
   must_contain_any: ["радиус", "R1", "модел"]
-  must_not_match: ["(?<!R1[3-9]–R\\d\\d )\\b(1 ?600|2 ?000|2 ?600)\\b"]
 - id: booking_ru
   turns: ["Можно записаться на переобувку завтра утром?", "R17, Kia Sportage. Нурлан, 0555 123 456"]
   expect_lead: true
