@@ -27,12 +27,15 @@ TEXT = {
            "som": "сом", "other": "Другое", "hours": "Часы работы", "address": "Адрес", "phone": "Телефон",
            "masters": "Мастера", "nearest": "Ближайшее свободное время", "write": "Написать и записаться", "web": "Чат на сайте",
            "answers": "Отвечает ИИ-администратор — в любое время, записывает в свободное окно", "online": "Записаться онлайн",
-           "reserve": "Забронировать", "request": "Оставить заявку"},
+           "reserve": "Забронировать", "request": "Оставить заявку",
+           "cart_hello": "Здравствуйте! Хочу заказать:", "cart_total": "Итого", "pcs": "шт.", "less": "Меньше", "more": "Больше"},
     "ky": {"order": "Буйрутма берүү", "ask": "Суроо берүү", "book": "Жазылуу", "none": "Азыр жок", "table": "Үстөл", "free": "акысыз",
            "som": "сом", "other": "Башкалар", "hours": "Иш убактысы", "address": "Дарек", "phone": "Телефон",
            "masters": "Усталар", "nearest": "Жакынкы бош убакыт", "write": "Жазып, жазылуу", "web": "Сайттагы чат",
            "answers": "ИИ-администратор жооп берет — каалаган убакта, бош убакытка жазат",
-           "online": "Онлайн жазылуу", "reserve": "Брондоо", "request": "Билдирме калтыруу"},  # проверить носителем
+           "online": "Онлайн жазылуу", "reserve": "Брондоо", "request": "Билдирме калтыруу",
+           "cart_hello": "Саламатсызбы! Буйрутма бергим келет:", "cart_total": "Жалпы", "pcs": "даана", "less": "Азыраак",
+           "more": "Көбүрөөк"},  # проверить носителем
 }
 
 
@@ -115,6 +118,27 @@ def action_label(pack, lang: str) -> str:
     if pack.has("stay"):
         return text["reserve"]
     return text["request"] if pack.has("lead") or pack.has("request") else text["ask"]
+
+
+_ONE_PRICE = re.compile(r"\s*(\d[\d\s\u00a0\u202f]*)(?:сом\w*)?\.?\s*", re.I)
+
+
+def cart_price(price: str) -> int | None:
+    """The number of a plain price («500», «1 200 сом») for the page's cart to add up; None for «от 500»,
+    a range or a price by weight, which the cart names without a sum."""
+    m = _ONE_PRICE.fullmatch(price or "")
+    return int(re.sub(r"\D", "", m.group(1))) if m else None
+
+
+def cart_url(business: Business, base: str, url: str) -> str:
+    """Where the page's cart sends its list, or "" for no cart. The list goes as a ready message, which only
+    WhatsApp and the chat on the site can take; a Telegram bot or the owner's own link cannot, so with those
+    the list goes to the site chat while the AI is on."""
+    if not get_pack(business.niche).has("order") or not url:
+        return ""
+    if url.startswith("https://wa.me/"):
+        return url.split("?")[0]
+    return f"{base}/c/{business.slug}" if business.bot_enabled else ""
 
 
 def order_link(business: Business, lang: str, table: int | None, chat_url: str | None = None) -> tuple[str, str]:
@@ -250,6 +274,7 @@ def public_menu(request: Request, slug: str, t: int = 0, lang: str = "ru"):
         "order_url": url, "order_label": label, "price": price_label, "title": get_pack(b.niche).catalog_label,
         "has_ky": any(i.name_ky for i in items), "booking": get_pack(b.niche).has("booking"),
         "resources": people_title(pack, lang), **extras,
+        "cart_url": cart_url(b, _base_url(request), url), "cart_price": cart_price,
         # the sign-up example's address and phone are fictional: not shown to customers (joop/samples.py)
         "address": samples.customer_contact(b, "address"), "phone": samples.customer_contact(b, "phone"),
         "hours": samples.customer_hours(b),
