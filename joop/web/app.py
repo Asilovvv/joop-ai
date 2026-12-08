@@ -2136,7 +2136,11 @@ def sticker_page(request: Request):
     with new_session() as s:
         b = _business(s, request)
         url = f"{settings.public_base_url or str(request.base_url).rstrip('/')}/c/{b.slug}"
-        return templates.TemplateResponse(request, "sticker.html", {"request": request, "business": b, "qr": qr_svg(url, scale=6)})
+        pack = get_pack(b.niche)  # what the sticker promises is what this business does (as the chat's greeting)
+        topics = ("Цены, наличие, заказ" if pack.has("order") else "Цены, свободное время, запись" if pack.has("booking")
+                  else "Цены, свободные даты, бронь" if pack.has("stay") else "Цены, сроки, заявка")
+        return templates.TemplateResponse(request, "sticker.html", {"request": request, "business": b, "qr": qr_svg(url, scale=6),
+                                                                    "topics": topics})
 
 
 def _chat_qr(url: str) -> str:
