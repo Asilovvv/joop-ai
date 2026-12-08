@@ -44,6 +44,8 @@ renovation and builders (prices «от» per m², a free measurement visit, lead
 custom furniture and kitchens (a measurement visit, orders in work that are delivered, not picked up),
 car washes and detailing (prices by body type, a box in 15 minutes for «можно сейчас?»),
 tyre services (prices by wheel radius, seasonal storage by request, no tyre sales invented),
+sewing workshops and tailoring (a fitting is a booking, a batch is a request, a receipt answers «готово ли»),
+market stalls (a size series and a retail pair are separate items with their own stock, orders sent by cargo),
 auto parts (compatibility from the catalog, special orders as leads, uncollected reserves in the digest),
 car rental (cars booked by days like hotel rooms, deposit and documents from the FAQ),
 private kindergartens (places by group, a tour for parents, a waitlist lead),
@@ -525,7 +527,7 @@ All settings are environment variables; see [.env.example](.env.example).
 ## Development
 
 ```bash
-python -m pytest          # 1499 tests: engine, niches, orders, migrations, channels, panel, webhooks, evaluation
+python -m pytest          # 1507 tests: engine, niches, orders, migrations, channels, panel, webhooks, evaluation
 ```
 
 The tests use a fake model and fake channels, so they need no keys or network.
