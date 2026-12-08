@@ -1,18 +1,28 @@
 {% extends "base.html" %}
-{% block title %}Отзывы и возврат{% endblock %}
+{% block title %}{{ 'Отзывы и возврат' if visits else 'Повторные заказы' }}{% endblock %}
 {% block content %}
+{% set where %}Сообщения уходят там, где это разрешено: в Telegram — всегда, в WhatsApp и Instagram — только в течение суток после последнего сообщения клиента. Кого не получилось пригласить, ИИ присылает вам списком.{% endset %}
 <section class="stack">
+  {% if visits %}
   <h1>Отзывы и возврат клиентов</h1>
   <p class="muted">Через пару часов после визита ИИ просит оценить его от 1 до 5. Оценка 4–5 — благодарит и даёт ссылку на отзыв в 2ГИС или Google. Оценка 1–3 — извиняется и сразу сообщает вам, чтобы вы успели всё исправить, пока клиент не написал плохой отзыв. А когда подходит время повторить услугу (маникюр через 3 недели, чистка зубов через полгода), ИИ сам приглашает клиента снова.</p>
+  {% else %}
+  <h1>Повторные заказы</h1>
+  <p class="muted">Клиенту, который давно не заказывал, ИИ один раз напомнит его прошлый заказ. Ответит «да» — ИИ оформит такой же, сумму посчитает система по сегодняшним ценам.</p>
+  {% endif %}
 </section>
 <section class="card">
   <h2>За 30 дней</h2>
   <div class="stats">
+    {% if visits %}
     <div class="stat"><b>{{ st.average if st.average is not none else '—' }}</b><span>средняя оценка, {{ st.rated }} оценок</span></div>
     <div class="stat"><b>{{ st.low }}</b><span>оценок 1–3 (переданы вам)</span></div>
     <div class="stat"><b>{{ st.asked }}</b><span>клиентов попросили оценить</span></div>
     <div class="stat"><b>{{ st.invited }}</b><span>пригласили снова</span></div>
     <div class="stat"><b>{{ st.returned }}</b><span>из них записались опять</span></div>
+    {% elif not orders_back[0] %}
+    <div class="stat"><b>0</b><span>напоминаний за месяц{{ '' if business.return_invites else ' — они выключены' }}</span></div>
+    {% endif %}
     {% if orders_back[0] %}
     <div class="stat"><b>{{ orders_back[1] }} из {{ orders_back[0] }}</b><span>повторили заказ после напоминания{% if orders_back[2] %}, {{ '{:,}'.format(orders_back[2]).replace(',', ' ') }} сом{% endif %}</span></div>
     {% endif %}
@@ -23,14 +33,16 @@
 </section>
 <form method="post" action="/panel/followups">
   <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% if visits %}
   <section class="card stack">
     <h2>Оценка после визита</h2>
     <label class="check"><input type="checkbox" name="review_requests" value="1" {{ 'checked' if business.review_requests }}> Просить оценку после визита (с 10:00 до 21:00)</label>
     <label>Ссылка, где оставить отзыв (2ГИС, Google Карты, Яндекс Карты)
       <input name="review_url" value="{{ business.review_url }}" placeholder="https://2gis.kg/bishkek/firm/..."></label>
   </section>
+  {% endif %}
   <section class="card stack">
-    <h2>Пригласить снова</h2>
+    <h2>{{ 'Пригласить снова' if visits else 'Напомнить о заказе' }}</h2>
     {% if pack.offers('repeat_order') %}
     <label class="check"><input type="checkbox" name="return_invites" value="1" {{ 'checked' if business.return_invites }}> Напоминать клиентам повторить заказ</label>
     <p class="muted small">Клиент получит одно сообщение с его прошлым заказом и ответит «да» — ИИ оформит такой же. Срок: если клиент заказывал хотя бы дважды — его обычный интервал, иначе число дней ниже (0 — не напоминать). После нового заказа, отмены или «стоп» напоминания не будет.</p>
@@ -47,6 +59,7 @@
     </table></div>
     {% else %}<p class="muted">Сначала заполните раздел «{{ pack.catalog_label }}».</p>{% endif %}
   </section>
+  {% if visits %}
   <section class="card stack">
     <h2>Вопросы перед визитом</h2>
     <p class="muted small">Сразу после записи ИИ задаст эти вопросы (до 5, каждый с новой строки), а ответ клиента сохранит в записи и пришлёт вам. Например: «Что беспокоит?», «Вид, кличка и вес питомца?», «Длина волос?».</p>
@@ -60,8 +73,10 @@
       <label>Бонус<input name="loyalty_reward" value="{{ business.loyalty_reward }}" maxlength="120" placeholder="скидка 20%"></label>
     </div>
   </section>
+  {% endif %}
   <div class="actions" style="justify-content: flex-start; margin-top: 12px"><button class="btn" type="submit">Сохранить</button></div>
 </form>
+{% if visits %}
 <section class="card">
   <h2>Последние оценки</h2>
   {% if recent %}
@@ -70,6 +85,9 @@
     <div class="muted small">{{ b.start|slot }}{% if b.service %} · {{ b.service }}{% endif %}{% if b.staff_name %} · {{ b.staff_name }}{% endif %}{% if b.conversation_id %} · <a href="/panel/conversations/{{ b.conversation_id }}">диалог</a>{% endif %}</div></div></div>
   {% endfor %}</div>
   {% else %}<p class="muted">Оценок пока нет.</p>{% endif %}
-  <p class="muted small">Сообщения уходят там, где это разрешено: в Telegram — всегда, в WhatsApp и Instagram — только в течение суток после последнего сообщения клиента. Кого не получилось пригласить, ИИ присылает вам списком.</p>
+  <p class="muted small">{{ where }}</p>
 </section>
+{% else %}
+<p class="muted small">{{ where }}</p>
+{% endif %}
 {% endblock %}
