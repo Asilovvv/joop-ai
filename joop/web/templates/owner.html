@@ -35,7 +35,7 @@
 </section>
 <section class="card">
   <h2>Сайт: живое демо за 30 дней</h2>
-  <div class="stats">
+  <div class="stats stats-8">
     <div class="stat"><b>{{ site.visitors }}</b><span>посетителей написали ИИ</span></div>
     <div class="stat"><b>{{ site.messages }}</b><span>сообщений в демо</span></div>
     <div class="stat"><b>{{ site.actions }}</b><span>дошли до записи, заказа или заявки</span></div>
@@ -105,7 +105,7 @@
       <td class="mono">{{ r.msgs }} / {{ r.results }}</td>
       <td class="mono">{{ '%.2f' | format(r.cost) }}</td>
       <td>
-        <form method="post" action="/owner/business/{{ r.b.id }}" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="price"><input name="price" type="number" min="0" step="100" value="{{ r.sub.price_som if r.sub and r.sub.price_som else '' }}" placeholder="{{ price or '' }}" style="width: 90px" aria-label="Цена в месяц"></form>
+        <form method="post" action="/owner/business/{{ r.b.id }}" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="price"><input name="price" type="number" min="0" step="100" value="{{ r.sub.price_som if r.sub and r.sub.price_som else '' }}" placeholder="{{ price or '' }}" style="width: 90px" aria-label="Цена в месяц"> <button class="btn small ghost" type="submit" title="Сохранить цену">ОК</button></form>
       </td>
       <td><div class="actions" style="justify-content: flex-start">
         <a class="btn ghost small" href="/owner/business/{{ r.b.id }}/memo">Памятка</a>
