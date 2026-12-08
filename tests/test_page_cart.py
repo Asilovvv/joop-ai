@@ -55,6 +55,6 @@ def test_the_page_of_a_shop_has_the_cart_and_a_salon_has_none(client, engine):
     assert 'data-name="Вода 19 л" data-price="150"' in page and 'data-name="Помпа" data-price=""' in page
     assert 'data-name="Кулер"' not in page  # not on sale: nothing to add
     assert 'to = "https://wa.me/996555123456"' in page and json.dumps("Стол 3: ") in page
-    assert page.count('class="qty"') == 2 and 'id="main-action" href="https://wa.me/996555123456?text=' in page
+    assert page.count('class="qty"') == 2 and '<div class="bar"><a href="https://wa.me/996555123456?text=' in page
     assert 'class="qty"' not in client.get("/m/salon").text
     assert "URLSearchParams(location.search).get('text')" in client.get("/c/suu").text
