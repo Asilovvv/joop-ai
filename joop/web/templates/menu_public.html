@@ -40,11 +40,11 @@
     {% if phone %}<p>{{ tx.phone }}: <a href="tel:{{ phone|replace(' ', '') }}" style="color: inherit">{{ phone }}</a></p>{% endif %}
   </div>
 </main>
-{% if order_url %}<div class="bar"><a id="main-action" href="{{ order_url }}" rel="noopener">{{ order_label }}</a></div>{% endif %}
+{% if order_url %}<div class="bar"><a href="{{ order_url }}" rel="noopener">{{ order_label }}</a></div>{% endif %}
 {% if cart_url %}
 <script>
 (function () {  /* the cart: pick how many of each, the button sends the list as a ready message. Without scripts the page is as before. */
-  var main = document.getElementById('main-action'), rows = document.querySelectorAll('.qty');
+  var main = document.querySelector(".bar a"), rows = document.querySelectorAll('.qty');
   if (!main || !rows.length) return;
   var plain = main.href, label = main.textContent, to = {{ cart_url | tojson }}, table = {{ (tx.table ~ ' ' ~ table ~ ': ' if table else '') | tojson }},
       hello = {{ tx.cart_hello | tojson }}, total = {{ tx.cart_total | tojson }}, som = {{ tx.som | tojson }}, pcs = {{ tx.pcs | tojson }};
