@@ -222,7 +222,7 @@ body.bare { min-height: 100dvh; background: radial-gradient(900px 520px at 85% -
 /* SaaS: sign-up, launch checklist, founder console */
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .try-examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.try-examples .chip { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font: inherit; color: var(--ink); cursor: pointer; text-align: left; }
+.try-examples .chip { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 8px 14px; font: inherit; color: var(--ink); cursor: pointer; text-align: left; white-space: normal; max-width: 100%; }  /* a long question wraps: on a phone it ran off the screen */
 .try-examples .chip:hover { border-color: var(--accent); }
 .launch-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
 .launch-head h2 { margin: 0; }
