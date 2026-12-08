@@ -26,12 +26,13 @@ TEXT = {
     "ru": {"order": "Заказать", "ask": "Задать вопрос", "book": "Записаться", "none": "Сейчас нет", "table": "Стол", "free": "бесплатно",
            "som": "сом", "other": "Другое", "hours": "Часы работы", "address": "Адрес", "phone": "Телефон",
            "masters": "Мастера", "nearest": "Ближайшее свободное время", "write": "Написать и записаться", "web": "Чат на сайте",
-           "answers": "Отвечает ИИ-администратор — в любое время, записывает в свободное окно", "online": "Записаться онлайн"},
+           "answers": "Отвечает ИИ-администратор — в любое время, записывает в свободное окно", "online": "Записаться онлайн",
+           "reserve": "Забронировать", "request": "Оставить заявку"},
     "ky": {"order": "Буйрутма берүү", "ask": "Суроо берүү", "book": "Жазылуу", "none": "Азыр жок", "table": "Үстөл", "free": "акысыз",
            "som": "сом", "other": "Башкалар", "hours": "Иш убактысы", "address": "Дарек", "phone": "Телефон",
            "masters": "Усталар", "nearest": "Жакынкы бош убакыт", "write": "Жазып, жазылуу", "web": "Сайттагы чат",
            "answers": "ИИ-администратор жооп берет — каалаган убакта, бош убакытка жазат",
-           "online": "Онлайн жазылуу"},  # проверить носителем
+           "online": "Онлайн жазылуу", "reserve": "Брондоо", "request": "Билдирме калтыруу"},  # проверить носителем
 }
 
 
@@ -103,6 +104,19 @@ def price_label(price: str, lang: str) -> str:
     return price
 
 
+def action_label(pack, lang: str) -> str:
+    """The one thing a customer comes to this kind of business for, as the page's main button says it: order
+    goods, book a time, reserve dates (a room, a car, a hall), leave a request; a question when the AI does none."""
+    text = TEXT[lang]
+    if pack.has("order"):
+        return text["order"]
+    if pack.has("booking"):
+        return text["book"]
+    if pack.has("stay"):
+        return text["reserve"]
+    return text["request"] if pack.has("lead") or pack.has("request") else text["ask"]
+
+
 def order_link(business: Business, lang: str, table: int | None, chat_url: str | None = None) -> tuple[str, str]:
     """(url, label) of the main button. WhatsApp links get a prefilled message with the table number.
     `chat_url`: None is the owner's saved link; "" asks what the button does with the field left empty."""
@@ -112,7 +126,7 @@ def order_link(business: Business, lang: str, table: int | None, chat_url: str |
     if not url:
         return "", ""
     pack = get_pack(business.niche)
-    label = TEXT[lang]["order"] if pack.has("order") else TEXT[lang]["book"] if pack.has("booking") else TEXT[lang]["ask"]
+    label = action_label(pack, lang)
     if url.startswith("https://wa.me/") and table:
         url += ("&" if "?" in url else "?") + "text=" + quote(f"{TEXT[lang]['table']} {table}: ")
     return url, label
@@ -120,14 +134,15 @@ def order_link(business: Business, lang: str, table: int | None, chat_url: str |
 
 def main_button(business: Business, links: list[tuple[str, str]], lang: str, table: int | None,
                 chat_url: str | None = None) -> tuple[str, str]:
-    """The page's main button: the owner's link, else WhatsApp on the company phone; a booking niche without the
-    owner's link, or a page with no phone, leads where the AI answers (`links`: channel_links)."""
+    """The page's main button: the owner's link, else WhatsApp on the company phone. A business whose customers
+    book, reserve or leave a request, without the owner's link, or a page with no phone, leads where the AI
+    answers (`links`: channel_links): it is the AI that books the time, the room or takes the request."""
     url, label = order_link(business, lang, table, chat_url)
     pack = get_pack(business.niche)
     own = business.menu_chat_url if chat_url is None else chat_url
-    if links and (not url or (pack.has("booking") and not pack.has("order") and not own)):
-        url = links[0][0]  # a booking niche: the button leads where the AI answers, not to the landline
-        label = TEXT[lang]["book"] if pack.has("booking") else TEXT[lang]["ask"]
+    if links and (not url or (not pack.has("order") and not own)):
+        url = links[0][0]  # the button leads where the AI answers, not to the landline
+        label = action_label(pack, lang)
     return url, label
 
 
