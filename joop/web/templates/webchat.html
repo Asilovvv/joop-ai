@@ -79,6 +79,10 @@
   }
   var log = document.getElementById('log'), form = document.getElementById('form'),
       text = document.getElementById('text'), send = document.getElementById('send');
+  try {  // a list from the page's cart (/m/…) arrives as a ready message: the customer reads it and sends it
+    var ready = new URLSearchParams(location.search).get('text');
+    if (ready) { text.value = ready.slice(0, 1000); text.rows = Math.min(6, ready.split('\n').length); }
+  } catch (e) {}
   function setLang(next) {
     lang = next;
     try { localStorage.setItem('joop-lang', lang); } catch (e) {}
