@@ -188,7 +188,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                     labelText: s.closedDatesLabel,
                     hintText: s.closedDatesHint,
                     helperText: s.closedDatesHelp,
-                    helperMaxLines: 3,
+                    helperMaxLines: 5, // the whole text on a 320 dp phone and at a larger system font
                     border: const OutlineInputBorder(),
                   ),
                 ),

@@ -81,7 +81,8 @@ def qr_rows(url: str) -> list[str]:
 
 
 _NUMBER = r"\d(?:[\d\u00a0\u202f ]*\d)?(?:[.,]\d+)?"
-PRICE_NUMBER = re.compile(rf"{_NUMBER}(?:\s*[–—-]\s*{_NUMBER})?")
+# a number glued to a letter or a slash («R16», «205/55») is a size, not a price
+PRICE_NUMBER = re.compile(rf"(?<![A-Za-zА-Яа-яЁё\d/]){_NUMBER}(?:\s*[–—-]\s*{_NUMBER})?(?![\d/]|\s?[Rr]\d)")
 # the business named a currency itself (a realty agency writes «120 000 $»): no «сом» on top of it
 CURRENCY = re.compile(r"сом|kgs|\d\s*с\.|[$€₽₸£¥]|\b(?:usd|eur|rub|руб|тенге|тг|сум|у\.\s?е)\b", re.I)
 # a number right before one of these is a quantity («1 кг — 450», «60 минут — 1 200»), not the price

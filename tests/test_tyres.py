@@ -2,7 +2,7 @@
 
 from joop.niches import get_pack, picker_packs
 
-from .test_carwash import soon_slot
+from .test_carwash import prompt, soon_slot
 from .test_web import client  # noqa: F401 - the client fixture
 
 
@@ -18,5 +18,7 @@ def test_sign_up_offers_it(client):
 
 
 def test_a_post_is_free_in_fifteen_minutes(engine):
-    _, slot = soon_slot("tyres", "shina-demo-tyres", minutes=20)
-    assert slot.duration_min == 60
+    """«Можно сейчас?»: a post 20 minutes from now reaches the AI's list of times (lead_minutes 15), as a car
+    wash's box does; a beauty salon would hide it for an hour."""
+    b, slot = soon_slot("tyres", "shina-demo-tyres", minutes=20)
+    assert slot.start.strftime("%H:%M") in prompt(b.id, "Пробил колесо, можно сейчас?")
