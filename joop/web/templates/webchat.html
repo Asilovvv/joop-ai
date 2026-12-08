@@ -49,7 +49,7 @@
   </header>
   {% if staff %}<p class="staff-note">Вы вошли в панель этого бизнеса, поэтому этот чат — тест. ИИ отвечает как клиенту, но в цифры, отчёты и CRM чат не попадает.</p>{% endif %}
   <div class="log" id="log" aria-live="polite">
-    <div class="msg ai" id="hello">Здравствуйте! Напишите ваш вопрос: цены, свободное время, запись.</div>
+    <div class="msg ai" id="hello">Здравствуйте! Напишите ваш вопрос: {{ {'order': 'цены, наличие, заказ', 'booking': 'цены, свободное время, запись', 'stay': 'цены, свободные даты, бронь', 'request': 'цены, сроки, заявка'}[kind] }}.</div>
   </div>
   <form id="form">
     <label for="text" id="text-label" class="note" style="position:absolute;left:-9999px">Сообщение</label>
@@ -60,15 +60,15 @@
 </main>
 <script>
 (function () {
-  var slug = {{ b.slug | tojson }}, key = 'joop-chat-' + slug, visitor = '', lang = 'ru';
+  var slug = {{ b.slug | tojson }}, key = 'joop-chat-' + slug, visitor = '', lang = 'ru', kind = {{ kind | tojson }};
   var T = {
-    ru: {sub: 'Отвечает ИИ-администратор, сразу и в любое время', hello: 'Здравствуйте! Напишите ваш вопрос: цены, свободное время, запись.',
+    ru: {sub: 'Отвечает ИИ-администратор, сразу и в любое время', hello: 'Здравствуйте! Напишите ваш вопрос: ' + {order: 'цены, наличие, заказ', booking: 'цены, свободное время, запись', stay: 'цены, свободные даты, бронь', request: 'цены, сроки, заявка'}[kind] + '.',
          ph: 'Напишите сообщение…', send: 'Отправить', by: 'Работает на', off: 'Нет связи. Попробуйте ещё раз.', staff: 'Администратор', label: 'Сообщение', privacy: 'Конфиденциальность'},
-    ky: {sub: 'ИИ-администратор дароо жана каалаган убакта жооп берет', hello: 'Саламатсызбы! Сурооңузду жазыңыз: баалар, бош убакыт, жазылуу.',
+    ky: {sub: 'ИИ-администратор дароо жана каалаган убакта жооп берет', hello: 'Саламатсызбы! Сурооңузду жазыңыз: ' + {order: 'баалар, бар-жогу, буйрутма', booking: 'баалар, бош убакыт, жазылуу', stay: 'баалар, бош күндөр, брондоо', request: 'баалар, мөөнөттөр, билдирме'}[kind] + '.',
          ph: 'Билдирүү жазыңыз…', send: 'Жөнөтүү', by: 'Иштетет', off: 'Байланыш жок. Кайра аракет кылыңыз.', staff: 'Администратор', label: 'Билдирүү', privacy: 'Купуялуулук'},  // ky: проверить носителю
-    en: {sub: 'An AI assistant replies right away, any time', hello: 'Hello! Ask us anything: prices, free times, booking.',
+    en: {sub: 'An AI assistant replies right away, any time', hello: 'Hello! Ask us anything: ' + {order: 'prices, what is in stock, ordering', booking: 'prices, free times, booking', stay: 'prices, free dates, reservations', request: 'prices, timing, leaving a request'}[kind] + '.',
          ph: 'Type a message…', send: 'Send', by: 'Powered by', off: 'No connection. Please try again.', staff: 'Staff', label: 'Message', privacy: 'Privacy'},
-    zh: {sub: 'AI 助理随时立即回复', hello: '您好！请提出您的问题：价格、空闲时间、预约。',
+    zh: {sub: 'AI 助理随时立即回复', hello: '您好！请提出您的问题：' + {order: '价格、库存、下单', booking: '价格、空闲时间、预约', stay: '价格、空房日期、预订', request: '价格、时间、提交需求'}[kind] + '。',
          ph: '输入消息…', send: '发送', by: '技术支持', off: '无网络连接，请重试。', staff: '工作人员', label: '消息', privacy: '隐私政策'}
   };
   try { visitor = localStorage.getItem(key) || ''; lang = localStorage.getItem('joop-lang') || ''; } catch (e) {}
