@@ -81,6 +81,8 @@ def nav_for(business: Business | None) -> list[tuple[str, str, str]]:
     items.append(("/panel/menu", "menu", pack.online_label))
     if books:
         items.append(("/panel/followups", "followups", "Отзывы и возврат"))
+    elif pack.offers("repeat_order"):  # no visits to rate; the reminder to repeat an order is switched on there
+        items.append(("/panel/followups", "followups", REPEAT_ORDERS))
     if pack.has("booking"):
         items.append(("/panel/gaps", "gaps", "Пустые окна"))
     items.append(("/panel/replies", "replies", "Готовые ответы"))
@@ -105,6 +107,7 @@ NAV_GROUPS = (
 
 
 MORE = "Ещё"
+REPEAT_ORDERS = "Повторные заказы"  # /panel/followups for a business that takes orders and books no visits
 # Sections every business has but few open in the first weeks. They stay one tap away, folded under «Ещё», so a
 # new owner reads a menu of what the business does every day. Nothing is switched off: each opens by its link.
 NAV_MORE = {"funnel", "cash", "followups", "gaps", "replies", "card", "broadcasts", "accounts", "api"}
@@ -112,9 +115,12 @@ NAV_MORE = {"funnel", "cash", "followups", "gaps", "replies", "card", "broadcast
 
 def nav_more(business: Business | None) -> set[str]:
     """What is folded under «Ещё» for this niche: the common extras, and the stock for a business that takes no
-    orders for goods (a salon counts no bottles; a shop does)."""
+    orders for goods (a salon counts no bottles; a shop does). «Повторные заказы» of a business that delivers the
+    same list again and again (water, groceries) stays in sight: it is how its customers come back."""
     pack = get_pack(business.niche if business else None)
-    return NAV_MORE | (set() if pack.has("order") else {"stock"})
+    books = pack.has("booking") or pack.has("request")
+    more = NAV_MORE | (set() if pack.has("order") else {"stock"})
+    return more - {"followups"} if pack.offers("repeat_order") and not books else more
 
 
 def nav_groups(items: list[tuple[str, str, str]], more: set[str] = frozenset()) -> list[tuple[str, list[tuple[str, str, str]]]]:
