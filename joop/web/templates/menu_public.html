@@ -22,9 +22,11 @@
   {% for name, items in groups %}
   {% if name %}<h2 id="c{{ loop.index }}">{{ name }}</h2>{% endif %}
   {% for s in items %}
+  {% set shown = s.name_ky if lang == 'ky' and s.name_ky else s.name %}
   <div class="item {{ '' if s.available else 'off' }}">
-    <div>{{ s.name_ky if lang == 'ky' and s.name_ky else s.name }}{% if s.note %}<small>{{ s.note }}</small>{% endif %}</div>
+    <div>{{ shown }}{% if s.note %}<small>{{ s.note }}</small>{% endif %}</div>
     <div class="price">{{ price(s.price, lang) if s.available else tx.none }}</div>
+    {% if cart_url and s.available %}<div class="qty" data-name="{{ shown }}" data-price="{{ cart_price(s.price) or '' }}" hidden><button type="button" class="less" aria-label="{{ tx.less }}: {{ shown }}">−</button><b aria-live="polite">0</b><button type="button" class="more" aria-label="{{ tx.more }}: {{ shown }}">+</button></div>{% endif %}
   </div>
   {% endfor %}
   {% endfor %}
@@ -38,6 +40,37 @@
     {% if phone %}<p>{{ tx.phone }}: <a href="tel:{{ phone|replace(' ', '') }}" style="color: inherit">{{ phone }}</a></p>{% endif %}
   </div>
 </main>
-{% if order_url %}<div class="bar"><a href="{{ order_url }}" rel="noopener">{{ order_label }}</a></div>{% endif %}
+{% if order_url %}<div class="bar"><a id="main-action" href="{{ order_url }}" rel="noopener">{{ order_label }}</a></div>{% endif %}
+{% if cart_url %}
+<script>
+(function () {  /* the cart: pick how many of each, the button sends the list as a ready message. Without scripts the page is as before. */
+  var main = document.getElementById('main-action'), rows = document.querySelectorAll('.qty');
+  if (!main || !rows.length) return;
+  var plain = main.href, label = main.textContent, to = {{ cart_url | tojson }}, table = {{ (tx.table ~ ' ' ~ table ~ ': ' if table else '') | tojson }},
+      hello = {{ tx.cart_hello | tojson }}, total = {{ tx.cart_total | tojson }}, som = {{ tx.som | tojson }}, pcs = {{ tx.pcs | tojson }};
+  function money(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, ' '); }
+  function sync() {
+    var lines = [], count = 0, sum = 0, priced = true;
+    rows.forEach(function (row) {
+      var n = +row.querySelector('b').textContent;
+      row.classList.toggle('picked', n > 0);
+      if (!n) return;
+      count += n; lines.push('— ' + row.dataset.name + ' × ' + n);
+      if (row.dataset.price) sum += n * +row.dataset.price; else priced = false;
+    });
+    if (!count) { main.href = plain; main.textContent = label; return; }
+    var text = table + hello + '\n' + lines.join('\n') + (priced ? '\n' + total + ': ' + money(sum) + ' ' + som : '');
+    main.href = to + '?text=' + encodeURIComponent(text);
+    main.textContent = label + ' · ' + count + ' ' + pcs + (priced ? ' · ' + money(sum) + ' ' + som : '');
+  }
+  rows.forEach(function (row) {
+    row.hidden = false;
+    var b = row.querySelector('b');
+    row.querySelector('.more').addEventListener('click', function () { b.textContent = Math.min(99, +b.textContent + 1); sync(); });
+    row.querySelector('.less').addEventListener('click', function () { b.textContent = Math.max(0, +b.textContent - 1); sync(); });
+  });
+})();
+</script>
+{% endif %}
 </body>
 </html>

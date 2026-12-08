@@ -17,6 +17,12 @@ h2 { font-size: 20px; margin: 26px 0 10px; }
 .item { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .item small { display: block; color: var(--muted); font-size: 14px; }
 .price { white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
+.qty { display: flex; align-items: center; gap: 2px; margin-left: -4px; }
+.qty[hidden] { display: none; }
+.qty button { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
+.qty button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.qty b { min-width: 22px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
+.qty:not(.picked) .less, .qty:not(.picked) b { visibility: hidden; }
 .off { opacity: .45; } .off .price { font-weight: 400; }
 .info { margin-top: 32px; font-size: 15px; } .info p { margin: 4px 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
