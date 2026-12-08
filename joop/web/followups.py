@@ -28,6 +28,13 @@ def _review_host_ok(url: str) -> bool:
     return parts.scheme == "https" and any(host == h or host.endswith("." + h) for h in REVIEW_HOSTS)
 
 
+def _has_visits(business) -> bool:
+    """Ratings, questions before a visit and the bonus for visits need visits: a business that books a time or
+    takes requests. One that only takes orders (water, groceries) has the reminder to repeat an order alone."""
+    pack = get_pack(business.niche)
+    return pack.has("booking") or pack.has("request")
+
+
 @router.get("/panel/followups")
 def followups_page(request: Request):
     with new_session() as s:
@@ -40,7 +47,7 @@ def followups_page(request: Request):
         orders_back = reorders.results(s, b.id, month) if get_pack(b.niche).offers("repeat_order") else (0, 0, 0)
         stock_back = restock.results(s, b.id, month)
         return _render(request, "followups.html", "followups", b, services=services, st=st, recent=recent,
-                       orders_back=orders_back, stock_back=stock_back)
+                       orders_back=orders_back, stock_back=stock_back, visits=_has_visits(b))
 
 
 @router.post("/panel/followups")
@@ -55,20 +62,21 @@ def _followups_save(request: Request, form):
     _check_csrf(request, str(form.get("csrf", "")))
     with new_session() as s:
         b = _business(s, request)
-        b.review_requests = bool(form.get("review_requests"))
         b.return_invites = bool(form.get("return_invites"))
-        b.intake_questions = "\n".join(line.strip()[:200] for line in str(form.get("intake_questions", "")).splitlines()
-                                        if line.strip())[:1100]
-        try:
-            b.loyalty_every = max(0, min(int(str(form.get("loyalty_every") or 0)), 100))
-        except ValueError:
-            pass
-        b.loyalty_reward = str(form.get("loyalty_reward", "")).strip()[:120]
-        url = str(form.get("review_url", "")).strip()[:300]
-        if url and not _review_host_ok(url):
-            _flash(request, "Ссылка на отзывы должна вести на 2ГИС, Google Карты, Яндекс Карты или Instagram — она не сохранена.", "error")
-        else:
-            b.review_url = url
+        if _has_visits(b):  # the page of a business without visits has no such fields: a missing box is not «нет»
+            b.review_requests = bool(form.get("review_requests"))
+            b.intake_questions = "\n".join(line.strip()[:200] for line in str(form.get("intake_questions", "")).splitlines()
+                                            if line.strip())[:1100]
+            try:
+                b.loyalty_every = max(0, min(int(str(form.get("loyalty_every") or 0)), 100))
+            except ValueError:
+                pass
+            b.loyalty_reward = str(form.get("loyalty_reward", "")).strip()[:120]
+            url = str(form.get("review_url", "")).strip()[:300]
+            if url and not _review_host_ok(url):
+                _flash(request, "Ссылка на отзывы должна вести на 2ГИС, Google Карты, Яндекс Карты или Instagram — она не сохранена.", "error")
+            else:
+                b.review_url = url
         s.add(b)
         for service in s.exec(select(Service).where(Service.business_id == b.id)).all():
             key = f"repeat_{service.id}"
