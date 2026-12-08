@@ -27,7 +27,7 @@
         <td>{{ c.name or 'клиент' }}<br><span class="muted small">{{ c.phone }} · {{ {'telegram': 'Telegram', 'whatsapp': 'WhatsApp', 'instagram': 'Instagram'}.get(c.channel, c.channel) }}</span></td>
         <td>{{ c.reason }}</td>
         <td>{{ c.last_visit.strftime('%d.%m.%Y') }}{% if c.service %}<br><span class="muted small">{{ c.service }}{% if c.staff %} · {{ c.staff }}{% endif %}</span>{% endif %}</td>
-        <td class="small" style="max-width: 420px">{{ c.text }}</td>
+        <td class="small wrap" style="max-width: 420px">{{ c.text }}</td>
         <td>{% if c.reachable %}<form method="post" action="/panel/gaps/{{ c.conversation_id }}/send"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small" type="submit">Отправить</button></form>{% else %}<span class="chip warn">позвонить</span>{% endif %}</td>
       </tr>
     {% endfor %}
