@@ -81,6 +81,7 @@ def test_sticker_sheet_has_four_stickers_with_the_chat_qr(client, business):  # 
     login(client)
     page = client.get("/panel/sticker").text
     assert page.count('class="sticker"') == 4 and page.count("<svg") == 4
+    assert "Цены, свободное время, запись 24/7" in page  # a clinic; a shop's sticker says «наличие, заказ»
     assert "Задайте вопрос — ответим сразу" in page and "Суроо бериңиз — дароо жооп беребиз" in page and "Ask us anything" in page
     assert "Ак-Тиш Дент" in page and "https://joop.test/c/aktish" in page  # the QR's title carries its link
     assert 'href="/panel/sticker"' in client.get("/panel/channels").text

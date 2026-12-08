@@ -152,3 +152,19 @@ def test_daily_limit_resets_at_midnight_in_bishkek_not_on_the_server_clock(web, 
     assert say(web, "Ещё вопрос", visitor).status_code == 429
     monkeypatch.setattr(timeutil, "clock", lambda: datetime(2026, 11, 4, 18, 10))  # 00:10 the next day in Bishkek, same UTC day
     assert say(web, "Доброй ночи", visitor).status_code == 200
+
+
+def test_the_greeting_names_what_this_kind_of_business_does(web, engine):
+    """A water delivery, a hotel and a tour agency were all greeted with «свободное время, запись»."""
+    from joop import db
+    from joop.models import Business
+
+    with db.new_session() as s:
+        for slug, niche in (("suu", "water"), ("hotel", "hotel"), ("tours", "tours")):
+            s.add(Business(slug=slug, name=slug, niche=niche))
+        s.commit()
+    assert "Напишите ваш вопрос: цены, свободное время, запись.</div>" in web.get("/c/aktish").text  # a clinic, as before
+    shop, hotel, tours = (web.get(f"/c/{slug}").text for slug in ("suu", "hotel", "tours"))
+    assert "Напишите ваш вопрос: цены, наличие, заказ.</div>" in shop and 'kind = "order"' in shop
+    assert "цены, свободные даты, бронь.</div>" in hotel and "цены, сроки, заявка.</div>" in tours
+    assert "свободное время" not in shop.split("<script>")[0] and "запись" not in shop.split("<script>")[0]
