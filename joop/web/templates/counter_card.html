@@ -33,8 +33,9 @@ h1 { font-size: 26px; line-height: 1.15; margin: 6mm 0 2mm; }
 <body>
 <div class="tools">
   <a class="back" href="/panel">← В панель</a>
-  {% for key, title in choices %}<a href="/panel/card?via={{ key }}" class="{{ 'on' if key == chosen }}">{{ title }}</a>{% endfor %}
+  {% for key, name in choices %}<a href="/panel/card?via={{ key }}" class="{{ 'on' if key == chosen }}">{{ name }}</a>{% endfor %}
   <button type="button" onclick="window.print()">Печать (A5)</button>
+  <a class="back" href="/panel/cards?via={{ chosen }}">Визитки (A4, 10 шт.)</a>
 </div>
 {% if note %}<p class="note">{{ note }}</p>{% endif %}
 <div class="sheet">
@@ -45,10 +46,10 @@ h1 { font-size: 26px; line-height: 1.15; margin: 6mm 0 2mm; }
   {{ qr }}
   <p class="how">Наведите камеру на код: выберите свободное время и запишитесь за минуту, без звонка и переписки.</p>
   {% else %}
-  <h1>Запись 24/7 — напишите нам</h1>
-  <p class="ky">Жазылуу 24/7 — бизге жазыңыз</p>
+  <h1>{{ title }}</h1>
+  <p class="ky">{{ title_ky }}</p>
   {{ qr }}
-  <p class="how">Наведите камеру на код: ответим в ту же минуту, ночью и в выходные тоже, и запишем на свободное время.</p>
+  <p class="how">Наведите камеру на код: ответим в ту же минуту, ночью и в выходные тоже, {{ does }}.</p>
   {% endif %}
   <div class="name">{{ b.name }}</div>
   <div class="joop">Отвечает <b>Joop AI</b>, ИИ-администратор для бизнеса</div>
