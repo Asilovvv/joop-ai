@@ -76,13 +76,28 @@ EXTERNAL_DOWN_REPLY = (
     "Не получилось сразу подтвердить запись в системе салона. Я передала заявку администратору — "
     "он подтвердит время и напишет вам."
 )
-ASK_CONTACTS_REPLY = (
-    "Чтобы записать вас, напишите, пожалуйста, имя и номер телефона, например: Айбек, 0555 123 456."
-)
-DEFAULT_GREETING = (
-    "Здравствуйте! Это ИИ-помощник «{name}»: отвечаю сразу, а если нужно — позову администратора. "
-    "Напишите, что беспокоит или на какую услугу хотите записаться, — подберу удобное время."
-)
+_CONTACTS_TAIL = ", напишите, пожалуйста, имя и номер телефона, например: Айбек, 0555 123 456."
+ASK_CONTACTS_REPLY = "Чтобы записать вас" + _CONTACTS_TAIL
+# The same ask where nothing is booked: a taxi ride, an event, a lead (review of 9 Dec: «записать вас» to taxis).
+ASK_CONTACTS_REQUEST = "Чтобы передать вашу заявку" + _CONTACTS_TAIL
+ASK_CONTACTS_STAY = "Чтобы оформить бронь" + _CONTACTS_TAIL
+ASK_CONTACTS_REPLIES = (ASK_CONTACTS_REPLY, ASK_CONTACTS_REQUEST, ASK_CONTACTS_STAY)
+_GREETING_HEAD = "Здравствуйте! Это ИИ-помощник «{name}»: отвечаю сразу, а если нужно — позову администратора. "
+DEFAULT_GREETING = _GREETING_HEAD + "Напишите, что беспокоит или на какую услугу хотите записаться, — подберу удобное время."
+GREETING_STAY = _GREETING_HEAD + "Напишите даты и сколько вас — подскажу свободные места и цены."
+GREETING_ORDER = _GREETING_HEAD + "Напишите, что хотите заказать, — подскажу цены и оформлю заказ."
+GREETING_REQUEST = _GREETING_HEAD + "Напишите, что вам нужно, — подскажу цены и передам заявку."
+
+
+def default_greeting(pack: Pack) -> str:
+    """The /start greeting when the owner wrote none: a clinic's «что беспокоит» only where people book."""
+    if pack.has("booking"):
+        return DEFAULT_GREETING
+    if pack.has("stay"):
+        return GREETING_STAY
+    if pack.has("order"):
+        return GREETING_ORDER
+    return GREETING_REQUEST
 
 
 @dataclass
@@ -430,7 +445,7 @@ def _model_reply(
         name = (result.stay.get("name") or "").strip()[:120]
         phone = normalize_phone(result.stay.get("phone"))
         if not name or not phone or not _name_given(session, conv, name):
-            outcome.reply = ASK_CONTACTS_REPLY
+            outcome.reply = ASK_CONTACTS_STAY
         else:
             done = stays.book(session, business, conv, result.stay, outcome.reply, now_local.date(), now, off,
                               channel, name, phone, hidden.staff)
@@ -457,7 +472,9 @@ def _model_reply(
     booked: Booking | None = None
     if result.booking:
         if result.booking.get("slot_id") is None:
-            outcome.reply, request = _booking_request(session, business, conv, result.booking, outcome.reply, now, off)
+            ask = ASK_CONTACTS_REPLY if pack.has("booking") else ASK_CONTACTS_REQUEST  # events take requests only
+            outcome.reply, request = _booking_request(session, business, conv, result.booking, outcome.reply, now, off,
+                                                      ask)
             if request is not None:
                 outcome.request_id = request.id
                 if waitlist.add_entry(session, business, conv, request, result.booking, now, text) is not None:
@@ -799,7 +816,7 @@ def _handle_command(
     command, _, argument = text.partition(" ")
     command = command.split("@", 1)[0].lower()
     if command == "/start":
-        reply = (business.greeting or DEFAULT_GREETING).format(name=business.name)
+        reply = (business.greeting or default_greeting(get_pack(business.niche))).format(name=business.name)
         if free_plan.is_free(get_subscription(session, business.id)):  # on Telegram this greeting is the first contact
             reply = free_plan.with_signature(reply, base_url, False, business.slug)
         _add_message(session, business, conv, "ai", reply, now, off)
@@ -1095,13 +1112,14 @@ def _name_given(session: Session, conv: Conversation, name: str) -> bool:
 
 
 def _booking_request(
-    session: Session, business: Business, conv: Conversation, data: dict, reply: str, now: datetime, off: bool
+    session: Session, business: Business, conv: Conversation, data: dict, reply: str, now: datetime, off: bool,
+    ask: str = ASK_CONTACTS_REPLY,
 ) -> tuple[str, Lead | None]:
     """The customer wants an appointment but no slot was chosen: staff call back to confirm the time."""
     name = (data.get("name") or "").strip()[:120]
     phone = normalize_phone(data.get("phone"))
     if not name or not phone or not _name_given(session, conv, name):
-        return ASK_CONTACTS_REPLY, None
+        return ask, None
     conv.customer_name, conv.customer_phone = name, phone
     session.add(conv)
     service = (data.get("service") or "").strip()[:200]
@@ -1239,7 +1257,7 @@ def _qualified_lead(
     name = (data.get("name") or "").strip()[:120]
     phone = normalize_phone(data.get("phone"))
     if not name or not phone or not _name_given(session, conv, name):
-        return ASK_CONTACTS_REPLY, None
+        return ASK_CONTACTS_REQUEST, None
     conv.customer_name, conv.customer_phone = name, phone
     session.add(conv)
     # the niche's own words: «Заявка на подбор / консультацию» read wrong for a removal company or a school
