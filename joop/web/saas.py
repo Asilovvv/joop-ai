@@ -220,10 +220,11 @@ def checklist(s: Session, b: Business, now) -> list[dict[str, Any]]:
          "href": admin_link(b) or "/panel/settings", "external": bool(admin_link(b)),
          "hint": "Нажмите — откроется ваш бот; нажмите в нём «Start», и новые записи и заявки будут приходить вам."
                  if admin_link(b) else "Сначала подключите бота: потом здесь будет кнопка, которая привяжет ваш Telegram."},
-        {"done": real > 0, "title": "Первый настоящий клиент", "href": "/panel/card", "key": "real",
+        {"done": real > 0, "title": "Первый настоящий клиент", "key": "real",
+         "href": "/panel/cards" if pack.comes_to_client else "/panel/card",  # no counter: the QR goes on business cards
          "hint": (f"Ссылка на бота: {bot.removeprefix('https://')} — поставьте её в шапку Instagram и в 2ГИС. " if bot else "")
                  + ("Наклейка с QR-кодом на машине и визитке — самый быстрый первый клиент." if pack.comes_to_client
-                    else "Табличка с QR-кодом у кассы — самый быстрый первый клиент.")},
+                    else "Табличка с QR-кодом на стойке — самый быстрый первый клиент.")},
         {"done": paid or free, "free": free, "title": "Бесплатный тариф: один мастер, без срока" if free else "Оплата", "href": "/panel/billing", "key": "pay",
          "hint": "Второй мастер и ответы без подписи Joop — на платном тарифе." if free else "После пробного периода ИИ работает по подписке."},
     ]
