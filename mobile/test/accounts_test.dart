@@ -56,14 +56,14 @@ void main() {
     expect(find.text('Вход «aigerim» создан. Скажите сотруднику: логин компании «aktish», логин «aigerim» и пароль, который вы задали.'),
         findsOneWidget);
     expect(find.text('Айгерим · aigerim'), findsOneWidget);
-    expect(find.text('мастер: Айгерим · ещё не входил(а)'), findsOneWidget);
+    expect(find.text('Айгерим — только свои записи · ещё не входил(а)'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('account-1')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('account-active')));
     await tester.pumpAndSettle();
     expect(server.logins.single['active'], isFalse);
-    expect(find.text('мастер: Айгерим · выключен · ещё не входил(а)'), findsOneWidget);
+    expect(find.text('Айгерим — только свои записи · выключен · ещё не входил(а)'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('account-1')));
     await tester.pumpAndSettle();
