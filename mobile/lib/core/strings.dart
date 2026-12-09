@@ -1768,14 +1768,20 @@ String _kyHttpsOnly(String server) =>
     '$server дареги https эмес: сырсөз интернет аркылуу ачык кетмек. https:// менен дарек жазыңыз — http ушул эле '
     'Wi-Fi тармагындагы сервер үчүн гана жарайт.';
 
-String _ruStayTitle(String kind) => switch (kind) { 'hall' => 'Брони залов', 'car' => 'Брони машин', _ => 'Брони номеров' };
+String _ruStayTitle(String kind) =>
+    switch (kind) { 'hall' => 'Брони залов', 'car' => 'Брони машин', 'yurt' => 'Брони юрт', _ => 'Брони номеров' };
 String _kyStayTitle(String kind) =>
-    switch (kind) { 'hall' => 'Залдардын брондоосу', 'car' => 'Унаалардын брондоосу', _ => 'Бөлмөлөрдүн брондоосу' };
+    switch (kind) {
+      'hall' => 'Залдардын брондоосу',
+      'car' => 'Унаалардын брондоосу',
+      'yurt' => 'Боз үйлөрдүн брондоосу',
+      _ => 'Бөлмөлөрдүн брондоосу'
+    };
 String _ruNoStays(String kind) =>
-    'Броней пока нет. ИИ бронирует ${switch (kind) { 'hall' => 'залы', 'car' => 'машины', _ => 'номера' }} сам '
+    'Броней пока нет. ИИ бронирует ${switch (kind) { 'hall' => 'залы', 'car' => 'машины', 'yurt' => 'юрты', _ => 'номера' }} сам '
     'и не отдаст занятые даты.';
 String _kyNoStays(String kind) =>
-    'Азырынча брон жок. ИИ ${switch (kind) { 'hall' => 'залдарды', 'car' => 'унааларды', _ => 'бөлмөлөрдү' }} өзү брондойт '
+    'Азырынча брон жок. ИИ ${switch (kind) { 'hall' => 'залдарды', 'car' => 'унааларды', 'yurt' => 'боз үйлөрдү', _ => 'бөлмөлөрдү' }} өзү брондойт '
     'жана бош эмес күндөрдү бербейт.';
 String _ruNewStays(int n) => n == 1 ? 'Новая бронь' : 'Новых броней: $n';
 String _kyNewStays(int n) => n == 1 ? 'Жаңы брон' : 'Жаңы брондор: $n';
@@ -1794,19 +1800,21 @@ String _kyCancelStayQuestion(String who) => who.isEmpty ? 'Брондоону ж
 String _ruStayCancelled(String kind) => switch (kind) {
       'hall' => 'Бронь отменена, зал на эту дату снова свободен. Клиенту сообщите сами.',
       'car' => 'Бронь отменена, машина на эти даты снова свободна. Клиенту сообщите сами.',
+      'yurt' => 'Бронь отменена, юрта на эти даты снова свободна. Гостю сообщите сами.',
       _ => 'Бронь отменена, номер на эти даты снова свободен. Гостю сообщите сами.',
     };
 String _kyStayCancelled(String kind) => switch (kind) {
       'hall' => 'Брон жокко чыгарылды, зал бул күнгө кайра бош. Кардарга өзүңүз билдириңиз.',
       'car' => 'Брон жокко чыгарылды, унаа бул күндөргө кайра бош. Кардарга өзүңүз билдириңиз.',
+      'yurt' => 'Брон жокко чыгарылды, боз үй бул күндөргө кайра бош. Конокко өзүңүз билдириңиз.',
       _ => 'Брон жокко чыгарылды, бөлмө бул күндөргө кайра бош. Конокко өзүңүз билдириңиз.',
     };
 String _ruStaysCount(int n) => 'Действующих броней: $n';
 String _kyStaysCount(int n) => 'Күчүндөгү брондор: $n';
 String _ruDays(int n) => 'дней: $n';
 String _kyDays(int n) => '$n күн';
-String _ruChooseRoom(String kind) => switch (kind) { 'hall' => 'Зал', 'car' => 'Машина', _ => 'Номер' };
-String _kyChooseRoom(String kind) => switch (kind) { 'hall' => 'Зал', 'car' => 'Унаа', _ => 'Бөлмө' };
+String _ruChooseRoom(String kind) => switch (kind) { 'hall' => 'Зал', 'car' => 'Машина', 'yurt' => 'Юрта', _ => 'Номер' };
+String _kyChooseRoom(String kind) => switch (kind) { 'hall' => 'Зал', 'car' => 'Унаа', 'yurt' => 'Боз үй', _ => 'Бөлмө' };
 String _ruRoomFree(int n) => n == 0 ? 'занято' : 'свободно: $n';
 String _kyRoomFree(int n) => n == 0 ? 'бош эмес' : 'бош: $n';
 String _ruStayBooked(String who, String dates) => 'Забронировано: $who, $dates';
@@ -1882,12 +1890,18 @@ String _ruJobSaved(String number, String status) => 'Заказ №$number: $sta
 String _kyJobSaved(String number, String status) => '№$number буйрутма: $status.';
 
 // Rooms, cars and halls. The Kyrgyz texts: check with a native speaker.
-String _ruRoomUnits(String kind) => kind == 'car' ? 'Машин этой модели' : 'Номеров этого типа';
-String _kyRoomUnits(String kind) => kind == 'car' ? 'Ушул моделдеги машиналардын саны' : 'Ушундай бөлмөлөрдүн саны';
-String _ruRoomGuests(String kind) => kind == 'hall' ? 'Гостей в зале' : 'Гостей в номере';
-String _kyRoomGuests(String kind) => kind == 'hall' ? 'Залдагы конок саны' : 'Бөлмөдөгү конок саны';
-String _ruRoomUnitsCount(String kind, int n) => kind == 'car' ? 'машин: $n' : 'номеров: $n';
-String _kyRoomUnitsCount(String kind, int n) => kind == 'car' ? 'машина: $n' : 'бөлмө: $n';
+String _ruRoomUnits(String kind) =>
+    switch (kind) { 'car' => 'Машин этой модели', 'yurt' => 'Юрт этого типа', _ => 'Номеров этого типа' };
+String _kyRoomUnits(String kind) => switch (kind) {
+      'car' => 'Ушул моделдеги машиналардын саны',
+      'yurt' => 'Ушундай боз үйлөрдүн саны',
+      _ => 'Ушундай бөлмөлөрдүн саны'
+    };
+String _ruRoomGuests(String kind) => switch (kind) { 'hall' => 'Гостей в зале', 'yurt' => 'Гостей в юрте', _ => 'Гостей в номере' };
+String _kyRoomGuests(String kind) =>
+    switch (kind) { 'hall' => 'Залдагы конок саны', 'yurt' => 'Боз үйдөгү конок саны', _ => 'Бөлмөдөгү конок саны' };
+String _ruRoomUnitsCount(String kind, int n) => switch (kind) { 'car' => 'машин: $n', 'yurt' => 'юрт: $n', _ => 'номеров: $n' };
+String _kyRoomUnitsCount(String kind, int n) => switch (kind) { 'car' => 'машина: $n', 'yurt' => 'боз үй: $n', _ => 'бөлмө: $n' };
 
 // «Доступ сотрудников». The Kyrgyz texts: check with a native speaker.
 String _ruAccountsHowToSignIn(String company) =>

@@ -16,6 +16,7 @@ PACKS_DIR = Path(__file__).parent
 OUTCOMES = {"booking", "request", "order", "lead", "handoff", "stay"}  # stay: dates of a room or hall, joop/stays.py
 # A hotel books nights (check-in to check-out), a banquet hall books one date, car rental books days from pickup to return.
 STAY_BY = {"night", "day", "rental"}
+STAY_WORDS = {"", "yurt"}  # what a night-based stay books when it is not a hotel room
 # Optional modules a pack switches on: level_test (joop/placement.py), group_classes (slots with several
 # seats), memberships (passes and packages of visits, joop/memberships.py), jobs (order status for items
 # left for work, joop/jobs.py), area_price (estimates for prices per m², joop/area_price.py),
@@ -41,6 +42,7 @@ class Pack:
     rules: tuple[str, ...] = field(default_factory=tuple)
     features: frozenset[str] = frozenset()
     stay_by: str = "night"
+    stay_words: str = ""  # "yurt": the nights are booked in yurts, and every screen and instruction says so
     jobs_delivered: bool = False  # jobs are made to order and delivered (furniture), not picked up (repair)
     lead_minutes: int = 60  # free times offered no sooner than this; a car wash takes «можно сейчас?» in 15 minutes
     hidden: bool = False  # a variant of «Другой бизнес» chosen by the sign-up questions, not from the list of niches
@@ -77,9 +79,15 @@ class Pack:
         return "QR-меню" if self.serves_tables else "Каталог онлайн" if self.has("order") else "Прайс онлайн"
 
     @property
+    def stay_kind(self) -> str:
+        """What a stay books, for the words on screens, in the app and in the AI's instructions: a hall for a date,
+        a car, a yurt or a hotel room for nights."""
+        return "hall" if self.by_day else "car" if self.rental else self.stay_words or "room"
+
+    @property
     def stay_noun(self) -> str:
         """What is booked, in «Брони …» and «броней … сделал ИИ»."""
-        return {"day": "залов", "rental": "машин"}.get(self.stay_by, "номеров")
+        return {"hall": "залов", "car": "машин", "yurt": "юрт"}.get(self.stay_kind, "номеров")
 
     @property
     def rental(self) -> bool:
@@ -134,6 +142,9 @@ def _load(name: str) -> Pack:
     stay_by = data.get("stay_by") or "night"
     if stay_by not in STAY_BY:
         raise ValueError(f"Pack {name}: stay_by must be one of {sorted(STAY_BY)}")
+    stay_words = str(data.get("stay_words") or "")
+    if stay_words not in STAY_WORDS or (stay_words and stay_by != "night"):
+        raise ValueError(f"Pack {name}: stay_words must be one of {sorted(STAY_WORDS)}, for stays by the night")
     return Pack(
         name=name,
         label=data["label"],
@@ -150,6 +161,7 @@ def _load(name: str) -> Pack:
         rules=tuple(data.get("rules") or ()),
         features=features,
         stay_by=stay_by,
+        stay_words=stay_words,
         jobs_delivered=bool(data.get("jobs_delivered", False)),
         lead_minutes=max(0, int(data.get("lead_minutes", 60))),
         hold_days=max(0, int(data.get("hold_days", 0))),
