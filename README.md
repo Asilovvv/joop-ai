@@ -50,6 +50,7 @@ neighbourhood groceries (a list priced by code with the delivery fee and its fre
 event agencies and toi organisers (a host on a date is a request, a whole celebration a request with what the manager needs),
 lawyers, notaries and accountants (a consultation with its topic, monthly accounting as a request, no advice, tax rates or state fees, no ID numbers asked),
 yurt camps (nights in yurts with their own words everywhere, group arrivals as a request, the season kept),
+taxi and transfers (a trip as a request, transfer and intercity prices by the route the code finds, the airport included),
 auto parts (compatibility from the catalog, special orders as leads, uncollected reserves in the digest),
 car rental (cars booked by days like hotel rooms, deposit and documents from the FAQ),
 private kindergartens (places by group, a tour for parents, a waitlist lead),
@@ -531,7 +532,7 @@ All settings are environment variables; see [.env.example](.env.example).
 ## Development
 
 ```bash
-python -m pytest          # 1557 tests: engine, niches, orders, migrations, channels, panel, webhooks, evaluation
+python -m pytest          # 1567 tests: engine, niches, orders, migrations, channels, panel, webhooks, evaluation
 ```
 
 The tests use a fake model and fake channels, so they need no keys or network.
