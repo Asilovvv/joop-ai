@@ -130,8 +130,8 @@ def test_a_masters_login_sees_only_her_own_bookings_customers_and_cash(app, busi
     with TestClient(app) as owner:
         login(owner)
         page = owner.get("/panel/accounts").text
-        assert "Это мастер" in page and a.name in page
-        assert f"мастер: {a.name}" in add(owner, staff_id=str(a.id))
+        assert "Привязать к сотруднику из «Врачи»" in page and a.name in page
+        assert f"врач: {a.name}" in add(owner, staff_id=str(a.id))
         assert "Клиент А" in owner.get("/panel/bookings").text and "Клиент Б" in owner.get("/panel/bookings").text
     with TestClient(app) as master:
         assert staff_login(master).status_code == 303

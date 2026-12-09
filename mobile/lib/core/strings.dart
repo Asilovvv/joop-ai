@@ -1187,11 +1187,11 @@ class S {
     customerLabel: 'Клиент',
     callInstead: _ruCallInstead,
     accountsTitle: 'Доступ сотрудников',
-    accountsIntro: 'У каждого мастера и администратора свой вход: мастер видит только свои записи, клиентов и кассу, администратор — всё, кроме настроек и оплаты. Уволенному достаточно выключить вход.',
+    accountsIntro: 'У каждого сотрудника свой вход. Вход, привязанный к сотруднику, открывает только его записи, клиентов и кассу; вход администратора — всё, кроме настроек и оплаты. Уволенному достаточно выключить вход.',
     accountAdd: 'Добавить сотрудника',
     accountName: 'Имя',
     accountLogin: 'Логин латиницей',
-    accountMaster: 'Это мастер',
+    accountMaster: 'Привязать к сотруднику',
     accountNotMaster: 'Нет — видит всё, как администратор',
     accountAdmin: 'администратор',
     accountOff: 'выключен',
@@ -1588,11 +1588,11 @@ class S {
     customerLabel: 'Кардар',
     callInstead: _kyCallInstead,
     accountsTitle: 'Кызматкерлердин кирүүсү', // check with a native speaker
-    accountsIntro: 'Ар бир чебердин жана администратордун өз кирүүсү бар: чебер өзүнүн жазылууларын, кардарларын жана кассасын гана көрөт, администратор — жөндөөлөр менен төлөмдөн башканын баарын. Иштен кеткен кызматкердин кирүүсүн өчүрүү жетиштүү.', // check with a native speaker
+    accountsIntro: 'Ар бир кызматкердин өз кирүүсү бар. Кызматкерге байланган кирүү анын жазылууларын, кардарларын жана кассасын гана ачат; администратордун кирүүсү — жөндөөлөр менен төлөмдөн башканын баарын. Иштен кеткен кызматкердин кирүүсүн өчүрүү жетиштүү.', // check with a native speaker
     accountAdd: 'Кызматкер кошуу', // check with a native speaker
     accountName: 'Аты', // check with a native speaker
     accountLogin: 'Логин латын тамгалары менен', // check with a native speaker
-    accountMaster: 'Бул чебер', // check with a native speaker
+    accountMaster: 'Кызматкерге байлоо', // check with a native speaker
     accountNotMaster: 'Жок — администратордой баарын көрөт', // check with a native speaker
     accountAdmin: 'администратор', // check with a native speaker
     accountOff: 'өчүрүлгөн', // check with a native speaker
@@ -1896,8 +1896,8 @@ String _kyAccountsHowToSignIn(String company) =>
     'Кызматкер колдонмого («Мен кызматкермин») же панелге кирет: компаниянын логини «$company», өз логини жана сырсөзү.';
 String _ruAccountPassword(int n) => 'Пароль, не короче $n символов';
 String _kyAccountPassword(int n) => 'Сырсөз, кеминде $n белги';
-String _ruAccountMasterOf(String name) => 'мастер: $name';
-String _kyAccountMasterOf(String name) => 'чебер: $name';
+String _ruAccountMasterOf(String name) => '$name — только свои записи';
+String _kyAccountMasterOf(String name) => '$name — өз жазылуулары гана'; // check with a native speaker
 String _ruAccountLastLogin(String when) => 'последний вход $when';
 String _kyAccountLastLogin(String when) => 'акыркы кирүү $when';
 String _ruAccountCreated(String login, String company) =>

@@ -31,7 +31,7 @@ def test_water_orders_from_a_car_and_a_dentist_keeps_the_counter(settings, rt, e
     water = setup_page(settings, rt, "water")
     assert "спросите цену, закажите." in water and "Наклейка с QR-кодом на машине" in water
     dental = setup_page(settings, rt, "dental")
-    assert "спросите цену, запишитесь." in dental and "Табличка с QR-кодом у кассы" in dental
+    assert "спросите цену, запишитесь." in dental and "Табличка с QR-кодом на стойке" in dental
 
 
 def test_which_niches_go_to_the_customer():
