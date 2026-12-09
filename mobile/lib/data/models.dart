@@ -11,6 +11,7 @@ class Account extends Equatable {
     required this.who,
     required this.role,
     this.bookings = true,
+    bool? today,
     this.orders = false,
     this.leads = true,
     this.cash = false,
@@ -18,13 +19,15 @@ class Account extends Equatable {
     this.jobs = false,
     this.stayKind = 'room',
     this.peopleLabel = '',
-  });
+  }) : today = today ?? bookings;
 
   factory Account.fromJson(Map<String, dynamic> json) {
     final business = json['business'] as Map<String, dynamic>;
     final sections = (json['sections'] as Map?) ?? const {};
+    final bookings = (sections['bookings'] as bool?) ?? true;
     return Account(
-      bookings: (sections['bookings'] as bool?) ?? true,
+      bookings: bookings,
+      today: (sections['today'] as bool?) ?? bookings, // a server before «today» had it wherever bookings were
       orders: (sections['orders'] as bool?) ?? false,
       leads: (sections['leads'] as bool?) ?? true,
       cash: (sections['cash'] as bool?) ?? false,
@@ -49,7 +52,12 @@ class Account extends Equatable {
   final String role;
 
   /// Sections this login opens, by the business's niche: a cafe has orders, a master only her bookings.
+  /// [bookings]: visits booked for a time (a clinic, a salon).
   final bool bookings;
+
+  /// «Сегодня»: the day's bookings, or, where customers only leave requests (an event agency, a repair shop),
+  /// the new requests; with what the AI did either way.
+  final bool today;
   final bool orders;
   final bool leads;
 
@@ -72,7 +80,7 @@ class Account extends Equatable {
 
   @override
   List<Object?> get props =>
-      [businessName, slug, niche, who, role, bookings, orders, leads, cash, stays, jobs, stayKind, peopleLabel];
+      [businessName, slug, niche, who, role, bookings, today, orders, leads, cash, stays, jobs, stayKind, peopleLabel];
 }
 
 class Booking extends Equatable {

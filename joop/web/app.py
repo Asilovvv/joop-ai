@@ -60,7 +60,11 @@ templates.env.globals["takeover_choices"] = TAKEOVER_CHOICES
 def nav_for(business: Business | None) -> list[tuple[str, str, str]]:
     """Panel sections for this business's niche: a cafe gets orders, a wholesaler has no slots."""
     pack = get_pack(business.niche if business else None)
-    books = pack.has("booking") or pack.has("request")
+    # Visits exist only where customers book a time: a business that only takes requests (an event agency, a repair
+    # shop, tours) gets them as «Заявки» to call back, so it has no «Записи» that would stay empty and no ratings after
+    # visits. Its people (hosts, masters, guides) are still the ones the AI offers.
+    books = pack.has("booking")
+    people = books or pack.has("request") or pack.has("stay")
     items = [("/panel", "dashboard", "Сводка"), ("/panel/conversations", "conversations", "Диалоги"), ("/panel/customers", "customers", "Клиенты")]
     if pack.has("order"):
         items.append(("/panel/orders", "orders", "Заказы"))
@@ -92,7 +96,7 @@ def nav_for(business: Business | None) -> list[tuple[str, str, str]]:
         items.append(("/panel/memberships", "memberships", "Абонементы"))
     if pack.offers("jobs"):
         items.append(("/panel/jobs", "jobs", "Заказы в работе"))
-    if books or pack.has("stay"):
+    if people:
         items.append(("/panel/staff", "staff", pack.resource_label))
     items += [("/panel/faq", "faq", "Вопросы"), ("/panel/settings", "settings", "Настройки"), ("/panel/channels", "channels", "Каналы"),
               ("/panel/accounts", "accounts", "Доступ сотрудников"), ("/panel/api", "api", "API и вебхуки")]
@@ -1686,6 +1690,13 @@ PROMISE_KY = {"order": "Буйрутма 24/7 — бизге жазыңыз",  #
               "request": "24/7 жооп беребиз — бизге жазыңыз"}  # check with a native speaker
 
 
+# The settings field the AI reads as «how a customer gets served», named by what this business's customers do.
+POLICY_LABEL = {"booking": "Порядок записи (например: администратор перезванивает и подтверждает время)",
+                "order": "Порядок заказа (например: менеджер перезванивает и подтверждает заказ)",
+                "stay": "Порядок брони (например: администратор перезванивает и подтверждает даты)",
+                "request": "Порядок работы с заявкой (например: менеджер перезванивает и подтверждает дату и цену)"}
+
+
 def promise_kind(niche: str) -> str:
     """Which PROMISE a business of this niche prints: order, booking, stay or request (the first outcome it has)."""
     pack = get_pack(niche)
@@ -1970,6 +1981,7 @@ def settings_page(request: Request):
             example_settings=samples.example_settings(b),  # still the sign-up example's: not for real customers
             example_contacts=samples.example_contact_words(b),
             example_terms=samples.example_terms(b),
+            policy_label=POLICY_LABEL[promise_kind(b.niche)],
         )
 
 
@@ -2208,6 +2220,9 @@ def altegio_save(request: Request, location_id: str = Form(""), token: str = For
             s.add(b)
             s.commit()
             _flash(request, "Altegio отключён. Прайс и сотрудники остались; включите нужных вручную в разделе «Сотрудники».")
+            return _back("/panel/channels")
+        if not get_pack(b.niche).has("booking"):  # no times to book in this niche: Altegio would add nothing
+            _flash(request, "Altegio — для записи на время, а в вашей сфере клиенты не записываются на время.", "error")
             return _back("/panel/channels")
         digits = "".join(ch for ch in location_id if ch.isdigit())[:12]
         if not digits or int(digits) <= 0:

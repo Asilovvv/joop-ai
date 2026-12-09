@@ -303,7 +303,8 @@ class FakeJoop {
             'business': {'id': 4, 'slug': 'remont', 'name': 'Мастер Ремонт', 'niche': 'repair'},
             'who': 'Владелец',
             'role': 'owner',
-            'sections': {'bookings': true, 'orders': false, 'leads': true, 'cash': false, 'stays': false, 'jobs': true},
+            // a repair shop takes requests, not bookings: «Сегодня» shows them (joop/web/mobile.py)
+            'sections': {'bookings': false, 'today': true, 'orders': false, 'leads': true, 'cash': false, 'stays': false, 'jobs': true},
             'people_label': 'Мастера',
           }
         : hotel
@@ -728,7 +729,9 @@ class FakeJoop {
     }
     if (path == '/api/mobile/ai-results') {
       if (role == 'master') return json({'error': 'Нет доступа.'}, 403);
-      return json({'days': 14, 'figures': aiFigures});
+      return json({'days': 14, 'figures': repair // a repair shop books no visits: its requests are callbacks (joop/web/mobile.py)
+          ? {'conversations': 20, 'off_hours_conversations': 6, 'callbacks': 4, 'handed_to_people': 2}
+          : aiFigures});
     }
     if (path == '/api/mobile/conversations') {
       final q = (request.url.queryParameters['q'] ?? '').toLowerCase();
