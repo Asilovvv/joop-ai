@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Визитки — {{ b.name }}</title>
+<link rel="stylesheet" href="/static/fonts/fonts.css">
+<style>
+@page { size: A4; margin: 10mm; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #f4f3ee; color: #10201f; font: 15px/1.35 "Golos Text", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+.tools { padding: 14px 18px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.tools a, .tools button { font: inherit; font-weight: 600; padding: 8px 14px; border-radius: 999px; border: 1px solid #10201f; background: #fff; color: #10201f; text-decoration: none; cursor: pointer; }
+.tools a.on, .tools button { background: #10201f; color: #fff; }
+.tools .back { border: 0; background: none; color: #5d6b69; font-weight: 500; }
+.note { margin: 0 18px 10px; color: #b3261e; }
+.hint { margin: 0 18px 14px; color: #5d6b69; font-size: 14px; }
+/* ten cards of 90 × 50 mm on one A4 sheet: two columns, five rows, cut along the dashes */
+.sheet { width: 180mm; margin: 0 auto 24px; display: grid; grid-template-columns: 90mm 90mm; grid-auto-rows: 50mm; background: #fff; box-shadow: 0 16px 40px -24px rgba(0,0,0,.4); }
+.card { border: 0.3mm dashed #b9c3bf; padding: 4.5mm 5mm 4mm; display: grid; grid-template-columns: 1fr 30mm; column-gap: 4mm; align-items: center; overflow: hidden; }
+.text { display: flex; flex-direction: column; gap: 1.4mm; min-width: 0; height: 100%; }
+.name { font-weight: 700; font-size: 11pt; line-height: 1.15; }
+.promise { font-size: 8.5pt; line-height: 1.25; }
+.ky { font-size: 8pt; line-height: 1.25; color: #0e8a72; font-weight: 600; }
+.contacts { font-size: 8pt; line-height: 1.3; color: #5d6b69; overflow-wrap: anywhere; }
+.joop { font-size: 6.5pt; line-height: 1.3; color: #5d6b69; margin-top: auto; overflow-wrap: anywhere; }
+.joop b { color: #0e8a72; }
+.qr { text-align: center; }
+.qr svg { width: 30mm; height: 30mm; display: block; }
+.qr .label { font-size: 6.5pt; line-height: 1.2; color: #5d6b69; margin-top: 1mm; letter-spacing: .04em; text-transform: uppercase; }
+@media print { body { background: #fff; } .tools, .note, .hint { display: none; } .sheet { box-shadow: none; margin: 0; } }
+/* a phone shows one card per row at its own width; print keeps the A4 grid above */
+@media screen and (max-width: 760px) {
+  .tools { padding: 14px 12px; }
+  .note, .hint { margin: 0 12px 10px; }
+  .sheet { width: auto; margin: 0 12px 24px; grid-template-columns: 1fr; grid-auto-rows: auto; }
+  .card { min-height: 50mm; }
+  .qr svg { width: min(30mm, 100%); height: auto; }
+}
+</style>
+</head>
+<body>
+<div class="tools">
+  <a class="back" href="/panel">← В панель</a>
+  {% for key, name in choices %}<a href="/panel/cards?via={{ key }}" class="{{ 'on' if key == chosen }}">{{ name }}</a>{% endfor %}
+  <button type="button" onclick="window.print()">Печать (A4)</button>
+  <a class="back" href="/panel/card?via={{ chosen }}">Табличка на стойку (A5)</a>
+</div>
+{% if note %}<p class="note">{{ note }}</p>{% endif %}
+<p class="hint">Десять визиток 90 × 50 мм на листе A4: распечатайте на плотной бумаге и разрежьте по пунктиру.
+  {% if not phone and not address %}Телефон и адрес появятся на визитке, когда вы укажете свои в «Настройках».{% endif %}</p>
+<div class="sheet">
+  {% for _ in range(10) %}
+  <div class="card">
+    <div class="text">
+      <div class="name">{{ b.name }}</div>
+      {% if chosen == 'book' %}
+      <div class="promise">Запишитесь сами — 24/7</div>
+      <div class="ky">Өзүңүз жазылыңыз — 24/7</div>
+      {% else %}
+      <div class="promise">{{ title }}</div>
+      <div class="ky">{{ title_ky }}</div>
+      {% endif %}
+      {% if phone or address or instagram %}
+      <div class="contacts">{% if phone %}{{ phone }}{% endif %}{% if phone and address %} · {% endif %}{{ address }}{% if instagram %}{% if phone or address %}<br>{% endif %}@{{ instagram }}{% endif %}</div>
+      {% endif %}
+      <div class="joop">Отвечает <b>Joop AI</b> · {{ url.replace('https://', '') }}</div>
+    </div>
+    <div class="qr">{{ qr }}<div class="label">{{ label }}</div></div>
+  </div>
+  {% endfor %}
+</div>
+</body>
+</html>
