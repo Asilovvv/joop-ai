@@ -7,6 +7,7 @@ import '../bloc/auth_bloc.dart';
 import '../bloc/cash_cubit.dart';
 import '../bloc/load_status.dart';
 import '../bloc/summary_cubit.dart';
+import '../bloc/work_cubits.dart';
 import '../core/browser.dart';
 import '../core/format.dart';
 import '../core/strings.dart';
@@ -19,10 +20,14 @@ import 'theme.dart';
 
 /// Home: how many bookings today, tomorrow and this week, and who comes next.
 class TodayScreen extends StatelessWidget {
-  const TodayScreen({super.key, required this.onOpenBookings});
+  const TodayScreen({super.key, required this.onOpenBookings, this.onOpenLeads});
 
   /// Opens the bookings tab on this day offset from today (0 = today, 1 = tomorrow).
   final void Function(int offset) onOpenBookings;
+
+  /// Opens the requests tab: where customers only leave requests (an event agency, a repair shop), «Сегодня» shows
+  /// how many wait for a call instead of the day's bookings, which such a business never has.
+  final VoidCallback? onOpenLeads;
 
   @override
   Widget build(BuildContext context) {
@@ -33,11 +38,13 @@ class TodayScreen extends StatelessWidget {
       onRefresh: () async {
         if (account != null && account.cash) context.read<CashCubit>().load();
         if (account != null && account.role != 'master') context.read<AiResultsCubit>().load();
+        if (account != null && !account.bookings && account.leads) context.read<LeadsCubit>().refresh();
         await context.read<SummaryCubit>().load();
       },
       child: BlocBuilder<SummaryCubit, SummaryState>(
         builder: (context, state) {
           final summary = state.summary;
+          final books = account?.bookings ?? true;
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 96), // room under the «Записать» button
             children: [
@@ -53,22 +60,40 @@ class TodayScreen extends StatelessWidget {
                     Text(account == null ? '' : S.current.signedInAs(account.isOwner ? S.current.owner : account.who),
                         style: theme.textTheme.bodyMedium?.copyWith(color: Colors.white70)),
                     const SizedBox(height: 18),
-                    Text(summary == null ? '…' : bookingsWord(summary.today),
-                        key: const Key('today-count'),
-                        style:
-                            theme.textTheme.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w900)),
-                    Text(S.current.today, style: theme.textTheme.bodyLarge?.copyWith(color: Colors.white70)),
+                    if (books) ...[
+                      Text(summary == null ? '…' : bookingsWord(summary.today),
+                          key: const Key('today-count'),
+                          style: theme.textTheme.headlineMedium
+                              ?.copyWith(color: Colors.white, fontWeight: FontWeight.w900)),
+                      Text(S.current.today, style: theme.textTheme.bodyLarge?.copyWith(color: Colors.white70)),
+                    ] else if (account?.leads ?? false)
+                      BlocBuilder<LeadsCubit, WorkState<Lead>>(
+                        builder: (context, _) => InkWell(
+                          key: const Key('today-requests'),
+                          onTap: onOpenLeads,
+                          child: Row(children: [
+                            Flexible(
+                              child: Text(S.current.newLeads(context.read<LeadsCubit>().newCount),
+                                  style: theme.textTheme.headlineSmall
+                                      ?.copyWith(color: Colors.white, fontWeight: FontWeight.w900)),
+                            ),
+                            const Icon(Icons.chevron_right, color: Colors.white70),
+                          ]),
+                        ),
+                      ),
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(child: _Stat(S.current.tomorrow, summary?.tomorrow, () => onOpenBookings(1))),
-                  const SizedBox(width: 12),
-                  Expanded(child: _Stat(S.current.next7days, summary?.week, () => onOpenBookings(0))),
-                ],
-              ),
+              if (books) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(child: _Stat(S.current.tomorrow, summary?.tomorrow, () => onOpenBookings(1))),
+                    const SizedBox(width: 12),
+                    Expanded(child: _Stat(S.current.next7days, summary?.week, () => onOpenBookings(0))),
+                  ],
+                ),
+              ],
               if (account != null && account.cash) _CashCard(onOpen: () => onOpenBookings(0)),
               if (summary?.holiday != null) _HolidayCard(hint: summary!.holiday!),
               if (summary != null && summary.deposits.isNotEmpty) ...[
@@ -85,16 +110,19 @@ class TodayScreen extends StatelessWidget {
                     onOpen: b.customerKey.isEmpty ? null : () => openCustomer(context, b),
                   ),
               ],
-              const SizedBox(height: 20),
-              Text(S.current.nextVisit, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 8),
+              if (books) ...[
+                const SizedBox(height: 20),
+                Text(S.current.nextVisit, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 8),
+              ] else
+                const SizedBox(height: 8),
               if (state.status == LoadStatus.failure)
                 _Message(state.error ?? S.current.loadFailed, retry: () => context.read<SummaryCubit>().load())
               else if (summary == null)
                 const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
-              else if (summary.next == null)
+              else if (books && summary.next == null)
                 _Message(S.current.noBookings7days)
-              else
+              else if (books)
                 BookingTile(
                   booking: summary.next!,
                   showDay: true,
