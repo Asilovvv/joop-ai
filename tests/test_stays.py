@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 from sqlmodel import select
 
 from joop import db, stays
-from joop.agent.engine import ASK_CONTACTS_REPLY, handle_incoming
+from joop.agent.engine import ASK_CONTACTS_STAY, handle_incoming
 from joop.agent.llm import AgentReply, coerce_reply, response_schema
 from joop.channels.base import IncomingMessage
 from joop.models import Business, RoomNight, Staff, Stay
@@ -69,7 +69,7 @@ def test_rules(engine):
     assert "рассчитан на 4 гостей" in say(b.id, "Нас 6, Алмаз 0555667788", FakeLLM([stay(family, guests=6)]), "r1").reply
     assert "даты" in say(b.id, "Алмаз 0555667788", FakeLLM([stay(family, days_from=-3)]), "r2").reply
     out = say(b.id, "Номер на троих", FakeLLM([stay(family, guests=3, name="Клиент")]), "r3", chat="r3")
-    assert out.reply == ASK_CONTACTS_REPLY and out.stay_id is None
+    assert out.reply == ASK_CONTACTS_STAY and out.stay_id is None  # a stay is a «бронь», not «записать вас»
 
 
 def test_panel_grid_and_cancel(engine, settings, rt):
