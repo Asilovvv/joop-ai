@@ -12,7 +12,7 @@
 {% if ai[2] %}<section class="card warn" id="ai-down"><p>{{ ai[2] }}</p></section>{% endif %}
 {% if owner and holiday %}
 <section class="card" id="holiday">
-  <p><b>Скоро {{ holiday.name }}: {{ holiday.typed }}.</b> Если вы не работаете в эти дни, закройте их: ИИ не предложит запись, а клиентам скажет, что вы не работаете.</p>
+  <p><b>Скоро {{ holiday.name }}: {{ holiday.typed }}.</b> Если вы не работаете в эти дни, закройте их: {% if pack.has('booking') %}ИИ не предложит запись, а клиентам скажет, что вы не работаете{% elif pack.has('stay') %}ИИ не забронирует эти даты, а клиентам скажет, что вы не работаете{% else %}ИИ скажет клиентам, что вы не работаете{% endif %}.</p>
   <form method="post" action="/panel/settings/close-holiday" class="actions">
     <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="first" value="{{ holiday.first.isoformat() }}">
     <button class="btn small" type="submit">Закрыть эти дни</button>
