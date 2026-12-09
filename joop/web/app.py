@@ -33,6 +33,7 @@ from ..catalog import parse_price
 from ..models import (TAKEOVER_CHOICES, Booking, Business, Conversation, ConversationNote, Faq, Lead, Message, Order, OrderLine, PanelUser, Service,
                       SignatureClick, Slot, Staff, Stay, StockMove, WaitlistEntry, takeover_words)
 from ..niches import all_packs, get_pack, picker_packs
+from ..agent.engine import default_greeting
 from ..lang import plural
 from ..phone import display_phone, normalize_phone
 from .. import health as model_health  # `health` here is the /health route
@@ -1982,6 +1983,7 @@ def settings_page(request: Request):
             example_contacts=samples.example_contact_words(b),
             example_terms=samples.example_terms(b),
             policy_label=POLICY_LABEL[promise_kind(b.niche)],
+            greeting_default=default_greeting(get_pack(b.niche)).format(name=b.name),
         )
 
 
