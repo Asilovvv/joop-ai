@@ -47,6 +47,7 @@ tyre services (prices by wheel radius, seasonal storage by request, no tyre sale
 sewing workshops and tailoring (a fitting is a booking, a batch is a request, a receipt answers «готово ли»),
 market stalls (a size series and a retail pair are separate items with their own stock, orders sent by cargo),
 neighbourhood groceries (a list priced by code with the delivery fee and its free threshold, goods by weight in steps, «как обычно»),
+event agencies and toi organisers (a host on a date is a request, a whole celebration a request with what the manager needs),
 auto parts (compatibility from the catalog, special orders as leads, uncollected reserves in the digest),
 car rental (cars booked by days like hotel rooms, deposit and documents from the FAQ),
 private kindergartens (places by group, a tour for parents, a waitlist lead),
@@ -528,7 +529,7 @@ All settings are environment variables; see [.env.example](.env.example).
 ## Development
 
 ```bash
-python -m pytest          # 1527 tests: engine, niches, orders, migrations, channels, panel, webhooks, evaluation
+python -m pytest          # 1534 tests: engine, niches, orders, migrations, channels, panel, webhooks, evaluation
 ```
 
 The tests use a fake model and fake channels, so they need no keys or network.
