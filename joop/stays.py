@@ -99,8 +99,20 @@ CAR_WORDS = Words(
 )
 
 
+YURT_WORDS = Words(
+    header="Юрты", per_type="юрт такого типа", seats=", до {n} гостей",
+    none_line="- юрт в данных нет: бронь не оформляй, возьми телефон и передай администратору.",
+    ask_dates="Уточните, пожалуйста, даты заезда и выезда.",
+    too_long=f"Онлайн можно забронировать до {MAX_NIGHTS} ночей; для долгого проживания администратор свяжется с вами.",
+    which="Какая юрта вам подходит? ", too_many="«{name}» рассчитана на {n} гостей. ", taken="На {dates} «{name}» уже занята. ",
+    no_free="На {dates} свободных юрт нет. Оставьте телефон — администратор предложит варианты.", choose="Какую выбираете?",
+    confirm="Забронировала «{name}» на {dates}, гостей: {guests}. Администратор свяжется с вами насчёт оплаты.",
+    note_title="Новая бронь юрты через ИИ", note_tail="Свяжитесь с гостем насчёт оплаты.",
+)
+
+
 def words(business: Business) -> Words:
-    return CAR_WORDS if get_pack(business.niche).rental else HOTEL_WORDS
+    return {"car": CAR_WORDS, "yurt": YURT_WORDS}.get(get_pack(business.niche).stay_kind, HOTEL_WORDS)
 
 
 def taken_dates(session: Session, room: Staff, start: date, days: int, units: int | None = None) -> list[date]:
@@ -365,10 +377,17 @@ CAR_RULE = ("Бронь машины: узнай даты получения и 
             "В reply подтверди машину и даты так, как в stay, и напиши, что менеджер свяжется насчёт залога и документов.")
 
 
+YURT_FORMAT = ('"stay": null или {"room_id": номер юрты из списка юрт, "check_in": "ГГГГ-ММ-ДД", "check_out": "ГГГГ-ММ-ДД", '
+               '"guests": число гостей, "name": "имя", "phone": "телефон"}')
+YURT_RULE = ("Бронь юрты: узнай даты заезда и выезда, число гостей, юрту, имя и телефон; спрашивай только то, чего не хватает. "
+             "Когда всё есть, заполни stay (даты в формате ГГГГ-ММ-ДД; если месяц в этом году уже прошёл — следующий год). "
+             "Наличие проверит система: если юрта свободна, бронь сохранится, иначе система сама предложит варианты. "
+             "В reply подтверди юрту и даты так, как в stay, и напиши, что администратор свяжется насчёт оплаты.")
+
+
 def stay_format(pack: Pack) -> str:
-    return HALL_FORMAT if pack.by_day else CAR_FORMAT if pack.rental else STAY_FORMAT
+    return {"hall": HALL_FORMAT, "car": CAR_FORMAT, "yurt": YURT_FORMAT}.get(pack.stay_kind, STAY_FORMAT)
 
 
 def rule(business: Business) -> str:
-    pack = get_pack(business.niche)
-    return HALL_RULE if pack.by_day else CAR_RULE if pack.rental else STAY_RULE
+    return {"hall": HALL_RULE, "car": CAR_RULE, "yurt": YURT_RULE}.get(get_pack(business.niche).stay_kind, STAY_RULE)
