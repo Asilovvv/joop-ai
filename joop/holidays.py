@@ -68,6 +68,19 @@ def upcoming(today: date, closed_dates: str, days_off: str) -> Break | None:
     return None
 
 
+def close_effect(niche: str) -> str:
+    """What closing the days does, by what the business's customers do there: no times offered where they book a
+    time, no rooms (cars, halls) booked where they book dates (joop/stays.py checks), else only what the AI says."""
+    from .niches import get_pack
+
+    pack = get_pack(niche)
+    if pack.has("booking"):
+        return "ИИ не предложит на них запись"
+    if pack.has("stay"):
+        return "ИИ не забронирует эти даты"
+    return "ИИ скажет клиентам, что вы не работаете"
+
+
 def digest_text(business, today: date, base_url: str) -> str | None:
     """The morning digest's one line about the coming break, sent once per break: the first morning the hint shows.
     The caller marks the business with mark_hinted once the digest is delivered."""
@@ -78,8 +91,8 @@ def digest_text(business, today: date, base_url: str) -> str | None:
     found = upcoming(today, business.closed_dates, business.days_off)
     if found is None or business.holiday_hinted == found.last.isoformat():
         return None  # keyed on the break's last day: 31.12–07.01 announced in December is not announced again on 1 January
-    return (f"Скоро {found.name}: {found.typed}. Если вы не работаете в эти дни, закройте их, и ИИ не предложит на них "
-            f"запись: {base_url}/panel → «Закрыть эти дни», или в приложении на экране «Сегодня».")
+    return (f"Скоро {found.name}: {found.typed}. Если вы не работаете в эти дни, закройте их, и {close_effect(business.niche)}: "
+            f"{base_url}/panel → «Закрыть эти дни», или в приложении на экране «Сегодня».")
 
 
 def mark_hinted(business, today: date) -> None:

@@ -346,6 +346,8 @@ class _HolidayCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.current;
+    final auth = context.watch<AuthBloc>().state;
+    final account = auth is AuthSignedIn ? auth.account : null; // what closing the days does depends on the niche
     return Card(
       key: const Key('holiday-hint'),
       margin: const EdgeInsets.only(top: 12),
@@ -356,7 +358,13 @@ class _HolidayCard extends StatelessWidget {
           children: [
             Text(s.holidaySoon(hint.name, hint.dates), style: const TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
-            Text(s.holidayLine, style: Theme.of(context).textTheme.bodySmall),
+            Text(
+                account == null || account.bookings
+                    ? s.holidayLine
+                    : account.stays
+                        ? s.holidayLineStays
+                        : s.holidayLineOther,
+                style: Theme.of(context).textTheme.bodySmall),
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(

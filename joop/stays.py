@@ -21,6 +21,7 @@ from sqlmodel import Session, delete, select
 
 from .models import Business, Conversation, Message, RoomNight, Staff, Stay
 from .niches import Pack, get_pack
+from .timeutil import parse_closed_dates
 
 MAX_NIGHTS = 30
 MAX_AHEAD_DAYS = 365
@@ -182,6 +183,10 @@ def book(session: Session, business: Business, conv: Conversation, data: dict, r
     if check_in < today or check_in > today + timedelta(days=MAX_AHEAD_DAYS):
         return StayResult(f"Бронируем с {_fmt(today)} и не дальше чем на год вперёд. Уточните, пожалуйста, "
                           + ("дату." if day else "даты."))
+    shut = closed_on(business, check_in, check_out)
+    if shut:  # the owner closed them (a holiday, a vacation, the off-season): the code keeps to it, not only the prompt
+        shown = ", ".join(_fmt(d) for d in shut[:3]) + (" и другие" if len(shut) > 3 else "")
+        return StayResult(f"{shown} мы не работаем. Подскажите, пожалуйста, " + ("другую дату." if day else "другие даты."))
     if day:
         return _book_date(session, business, conv, data, reply, check_in, asked_year, now_utc, off, channel, name, phone, hidden)
     w = words(business)
@@ -231,6 +236,12 @@ def _book_date(session: Session, business: Business, conv: Conversation, data: d
     if when.year != asked_year and str(asked_year) in reply:  # the model's confirmation names the wrong year
         reply = fixed
     return StayResult(reply, stay)  # the date and guests are added from the booking (joop/confirmations.py)
+
+
+def closed_on(business: Business, check_in: date, check_out: date) -> list[date]:
+    """The nights of a stay (a hall's one date) that fall on days the business closed (Business.closed_dates)."""
+    closed = parse_closed_dates(business.closed_dates)
+    return [n for n in nights(check_in, check_out) if n in closed]
 
 
 def _claim(session: Session, room: Staff, stay: Stay, units: int) -> bool:
