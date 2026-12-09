@@ -1674,10 +1674,28 @@ def conversations_page(request: Request):
         )
 
 
-@router.get("/panel/card")
-def counter_card(request: Request, via: str = ""):
-    """A printable card for the counter: a QR to the chat the owner picks, or to the page where customers book
-    themselves (joop/page_booking.py), with Joop's name on it."""
+# What a printed QR code promises, by what this business's customers do in the chat (the counter card, the business
+# cards and the sticker say the same thing: a dentist's card must not promise «заказ», a shop's not «запись»).
+PROMISE = {"order": ("Заказ 24/7 — напишите нам", "и примем заказ", "Цены, наличие, заказ", "заказ"),
+           "booking": ("Запись 24/7 — напишите нам", "и запишем на свободное время", "Цены, свободное время, запись", "запись"),
+           "stay": ("Бронь 24/7 — напишите нам", "и забронируем даты", "Цены, свободные даты, бронь", "бронь"),
+           "request": ("Ответим 24/7 — напишите нам", "и примем заявку", "Цены, сроки, заявка", "заявка")}
+PROMISE_KY = {"order": "Буйрутма 24/7 — бизге жазыңыз",  # check with a native speaker
+              "booking": "Жазылуу 24/7 — бизге жазыңыз",
+              "stay": "Брондоо 24/7 — бизге жазыңыз",  # check with a native speaker
+              "request": "24/7 жооп беребиз — бизге жазыңыз"}  # check with a native speaker
+
+
+def promise_kind(niche: str) -> str:
+    """Which PROMISE a business of this niche prints: order, booking, stay or request (the first outcome it has)."""
+    pack = get_pack(niche)
+    return "order" if pack.has("order") else "booking" if pack.has("booking") else "stay" if pack.has("stay") else "request"
+
+
+def _print_target(request: Request, via: str) -> dict:
+    """What a printed QR code points at (the counter card, the business cards): the link the owner picks among those
+    where Joop actually answers (the chat on the site, the Telegram bot, WhatsApp) or the page where customers book
+    themselves (joop/page_booking.py); else the first connected chat, with a note saying why the pick is not there."""
     from markupsafe import Markup
 
     from .. import page_booking
@@ -1716,10 +1734,29 @@ def counter_card(request: Request, via: str = ""):
     note = "" if via in options or via not in notes else notes[via]
     chosen = via if via in options else ("telegram" if "telegram" in options else "whatsapp" if "whatsapp" in options else "web")
     url, label = options[chosen]
-    return templates.TemplateResponse(request, "counter_card.html", {
-        "request": request, "b": b, "url": url, "label": label, "chosen": chosen, "qr": Markup(qr_svg(url)), "note": note,
-        "choices": [("telegram", "Telegram"), ("whatsapp", "WhatsApp"), ("web", "Чат на сайте")]
-                   + ([("book", "Запись онлайн")] if booking_why not in ("niche", "altegio") else []),
+    kind = promise_kind(b.niche)
+    return {"request": request, "b": b, "url": url, "label": label, "chosen": chosen, "qr": Markup(qr_svg(url)), "note": note,
+            "title": PROMISE[kind][0], "title_ky": PROMISE_KY[kind], "does": PROMISE[kind][1],
+            "choices": [("telegram", "Telegram"), ("whatsapp", "WhatsApp"), ("web", "Чат на сайте")]
+                       + ([("book", "Запись онлайн")] if booking_why not in ("niche", "altegio") else [])}
+
+
+@router.get("/panel/card")
+def counter_card(request: Request, via: str = ""):
+    """A printable A5 card for the counter: a QR to the chat the owner picks, or to the page where customers book
+    themselves, with Joop's name on it."""
+    return templates.TemplateResponse(request, "counter_card.html", _print_target(request, via))
+
+
+@router.get("/panel/cards")
+def business_cards(request: Request, via: str = ""):
+    """A printable A4 sheet of ten business cards (90 × 50 mm): the same QR as the counter card, the business's name
+    and its contacts for customers — never the sign-up example's address or number (joop/samples.py)."""
+    target = _print_target(request, via)
+    b = target["b"]
+    return templates.TemplateResponse(request, "business_cards.html", {
+        **target, "phone": samples.customer_contact(b, "phone"), "address": samples.customer_contact(b, "address"),
+        "instagram": b.ig_username.lstrip("@"),
     })
 
 
@@ -2145,9 +2182,7 @@ def sticker_page(request: Request):
     with new_session() as s:
         b = _business(s, request)
         url = f"{settings.public_base_url or str(request.base_url).rstrip('/')}/c/{b.slug}"
-        pack = get_pack(b.niche)  # what the sticker promises is what this business does (as the chat's greeting)
-        topics = ("Цены, наличие, заказ" if pack.has("order") else "Цены, свободное время, запись" if pack.has("booking")
-                  else "Цены, свободные даты, бронь" if pack.has("stay") else "Цены, сроки, заявка")
+        topics = PROMISE[promise_kind(b.niche)][2]  # what the sticker promises is what this business does
         return templates.TemplateResponse(request, "sticker.html", {"request": request, "business": b, "qr": qr_svg(url, scale=6),
                                                                     "topics": topics})
 
