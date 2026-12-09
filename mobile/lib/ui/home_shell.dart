@@ -151,7 +151,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               _bookings.add(BookingsDayChanged(widget.today.add(Duration(days: offset))));
               setState(() => _index = _tabs.indexOf(_Tab.bookings));
             },
-            onOpenLeads: () => setState(() => _index = _tabs.indexOf(_Tab.leads)),
+            // a café's orders, a hotel's stays, an agency's requests: the list «Сегодня» counts
+            onOpenWork: () => setState(() => _index = _tabs.indexOf(_account.orders
+                ? _Tab.orders
+                : _account.stays
+                    ? _Tab.stays
+                    : _Tab.leads)),
+            today: widget.today,
           ),
         _Tab.bookings => const BookingsScreen(),
         _Tab.stays => StaysScreen(kind: _account.stayKind),
@@ -204,6 +210,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     ));
     if (stay == null || !mounted) return;
     _stays.load();
+    setState(() => _index = _tabs.indexOf(_Tab.stays)); // booked from «Сегодня»: show it among the stays
     final dates = _account.stayKind == 'hall'
         ? formatDay(stay.checkIn)
         : '${formatDay(stay.checkIn)} – ${formatDay(stay.checkOut)}';
@@ -320,7 +327,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   icon: const Icon(Icons.add),
                   label: Text(S.current.bookAction),
                 )
-              : tabs[_index] == _Tab.stays
+              : _account.stays && (tabs[_index] == _Tab.stays || tabs[_index] == _Tab.today) // a guest phoned
                   ? FloatingActionButton.extended(
                       key: const Key('new-stay'),
                       onPressed: () => _newStay(context),

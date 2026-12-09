@@ -58,6 +58,9 @@ void main() {
     await tester.enterText(find.byKey(const Key('password')), 'secret-pass');
     await tester.tap(find.byKey(const Key('login')));
     await tester.pumpAndSettle();
+    expect(find.text('Жаңы буйрутмалар: 1'), findsOneWidget); // «Сегодня» in Kyrgyz counts the new orders
+    await tester.tap(find.byKey(const Key('today-orders')));
+    await tester.pumpAndSettle();
     expect(find.text('Буйрутмалар'), findsWidgets);
     expect(find.widgetWithText(FilledButton, 'Кабыл алуу'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Кабыл алуу'));
