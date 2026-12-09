@@ -130,7 +130,7 @@
       </div>
       {% endfor %}
     </div>
-    {% else %}<p class="muted">Броней пока нет. Когда ИИ забронирует {{ 'зал' if pack.by_day else 'машину' if pack.rental else 'номер' }}, бронь появится здесь{{ ' и придёт вам в Telegram' if alerts_on }}.</p>{% endif %}
+    {% else %}<p class="muted">Броней пока нет. Когда ИИ забронирует {{ 'зал' if pack.by_day else 'машину' if pack.rental else 'юрту' if pack.stay_kind == 'yurt' else 'номер' }}, бронь появится здесь{{ ' и придёт вам в Telegram' if alerts_on }}.</p>{% endif %}
   </section>
   {% elif pack.orders_first %}
   <section class="card">
