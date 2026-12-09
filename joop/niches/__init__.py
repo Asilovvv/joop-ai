@@ -17,6 +17,7 @@ OUTCOMES = {"booking", "request", "order", "lead", "handoff", "stay"}  # stay: d
 # A hotel books nights (check-in to check-out), a banquet hall books one date, car rental books days from pickup to return.
 STAY_BY = {"night", "day", "rental"}
 STAY_WORDS = {"", "yurt"}  # what a night-based stay books when it is not a hotel room
+ROUTE_WORDS = {"", "passengers"}  # what a priced route carries: goods (cargo) or passengers (a taxi)
 # Optional modules a pack switches on: level_test (joop/placement.py), group_classes (slots with several
 # seats), memberships (passes and packages of visits, joop/memberships.py), jobs (order status for items
 # left for work, joop/jobs.py), area_price (estimates for prices per m², joop/area_price.py),
@@ -43,6 +44,7 @@ class Pack:
     features: frozenset[str] = frozenset()
     stay_by: str = "night"
     stay_words: str = ""  # "yurt": the nights are booked in yurts, and every screen and instruction says so
+    route_words: str = ""  # "passengers": the route hints of `route_price` speak of a ride, not of goods
     jobs_delivered: bool = False  # jobs are made to order and delivered (furniture), not picked up (repair)
     lead_minutes: int = 60  # free times offered no sooner than this; a car wash takes «можно сейчас?» in 15 minutes
     hidden: bool = False  # a variant of «Другой бизнес» chosen by the sign-up questions, not from the list of niches
@@ -142,6 +144,9 @@ def _load(name: str) -> Pack:
     stay_by = data.get("stay_by") or "night"
     if stay_by not in STAY_BY:
         raise ValueError(f"Pack {name}: stay_by must be one of {sorted(STAY_BY)}")
+    route_words = str(data.get("route_words") or "")
+    if route_words not in ROUTE_WORDS:
+        raise ValueError(f"Pack {name}: route_words must be one of {sorted(ROUTE_WORDS)}")
     stay_words = str(data.get("stay_words") or "")
     if stay_words not in STAY_WORDS or (stay_words and stay_by != "night"):
         raise ValueError(f"Pack {name}: stay_words must be one of {sorted(STAY_WORDS)}, for stays by the night")
@@ -162,6 +167,7 @@ def _load(name: str) -> Pack:
         features=features,
         stay_by=stay_by,
         stay_words=stay_words,
+        route_words=route_words,
         jobs_delivered=bool(data.get("jobs_delivered", False)),
         lead_minutes=max(0, int(data.get("lead_minutes", 60))),
         hold_days=max(0, int(data.get("hold_days", 0))),
