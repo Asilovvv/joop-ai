@@ -93,7 +93,7 @@
     <label for="s-policy">{{ policy_label }}<textarea id="s-policy" name="booking_policy">{{ business.booking_policy }}</textarea></label>
     {% if 'booking_policy' in example_terms %}<p class="small"><span class="chip warn">пример</span> Этот порядок — из примера: настоящим клиентам ИИ его не называет, пока вы не напишете свой.</p>{% endif %}
     <label for="s-tone">Тон общения<input id="s-tone" name="tone" value="{{ business.tone }}" placeholder="Спокойно, вежливо, коротко, на «вы»"></label>
-    <label for="s-greet">Приветствие в Telegram по команде /start (пусто — стандартное)<textarea id="s-greet" name="greeting">{{ business.greeting }}</textarea></label>
+    <label for="s-greet">Приветствие в Telegram по команде /start (пусто — стандартное)<textarea id="s-greet" name="greeting" placeholder="{{ greeting_default }}">{{ business.greeting }}</textarea></label>
     <label for="s-pause">Сотрудник ответил клиенту сам — ИИ молчит в этом диалоге
       <select id="s-pause" name="takeover_minutes">{% for m, words in takeover_choices.items() %}<option value="{{ m }}" {{ 'selected' if business.takeover_minutes == m }}>{{ words }}</option>{% endfor %}</select></label>
     <p class="muted small">Каждый новый ответ сотрудника продлевает паузу. Коротко (15 минут) — ИИ подхватит, если клиент напишет позже; долго — сотрудник ведёт диалог сам.</p>
