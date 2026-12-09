@@ -35,6 +35,8 @@ class S {
     required this.closedDatesLabel,
     required this.holidaySoon,
     required this.holidayLine,
+    required this.holidayLineStays,
+    required this.holidayLineOther,
     required this.holidayClose,
     required this.closedDatesHint,
     required this.closedDatesHelp,
@@ -428,6 +430,12 @@ class S {
   /// The Today screen's hint about public holidays still open for booking.
   final String Function(String name, String dates) holidaySoon;
   final String holidayLine;
+
+  /// The same for a hotel, a car hire or a hall: no stays on the closed days ([holidayLine] is where customers book a time).
+  final String holidayLineStays;
+
+  /// The same where nothing is booked: the AI only tells customers the business is closed.
+  final String holidayLineOther;
   final String holidayClose;
   final String closedDatesHint;
   final String closedDatesHelp;
@@ -871,6 +879,8 @@ class S {
     closedDatesLabel: 'Нерабочие дни: праздники, отпуск',
     holidaySoon: _ruHolidaySoon,
     holidayLine: 'Если вы не работаете в эти дни, закройте их: ИИ не предложит запись и скажет клиентам, что вы не работаете.',
+    holidayLineStays: 'Если вы не работаете в эти дни, закройте их: ИИ не забронирует эти даты и скажет клиентам, что вы не работаете.',
+    holidayLineOther: 'Если вы не работаете в эти дни, закройте их: ИИ скажет клиентам, что вы не работаете.',
     holidayClose: 'Закрыть эти дни',
     closedDatesHint: '31.12–02.01, 08.03',
     closedDatesHelp: 'В эти дни ИИ не предлагает запись и говорит клиентам, что вы не работаете. Дата (08.03) или промежуток (31.12–02.01).',
@@ -1273,6 +1283,8 @@ class S {
     closedDatesLabel: 'Иштебеген күндөр: майрамдар, өргүү', // check with a native speaker
     holidaySoon: _kyHolidaySoon,
     holidayLine: 'Бул күндөрү иштебесеңиз, аларды жабыңыз: ИИ жазууну сунуштабайт жана кардарларга иштебей турганыңызды айтат.', // check with a native speaker
+    holidayLineStays: 'Бул күндөрү иштебесеңиз, аларды жабыңыз: ИИ бул күндөргө брондобойт жана кардарларга иштебей турганыңызды айтат.', // check with a native speaker
+    holidayLineOther: 'Бул күндөрү иштебесеңиз, аларды жабыңыз: ИИ кардарларга иштебей турганыңызды айтат.', // check with a native speaker
     holidayClose: 'Бул күндөрдү жабуу', // check with a native speaker
     closedDatesHint: '31.12–02.01, 08.03',
     closedDatesHelp: 'Бул күндөрү ИИ жазууну сунуштабайт жана кардарларга иштебей турганыңызды айтат. Дата (08.03) же аралык (31.12–02.01).', // check with a native speaker
