@@ -116,7 +116,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   }
 
   List<_Tab> get _tabs => [
-        if (_account.bookings) ...[_Tab.today, _Tab.bookings],
+        if (_account.today) _Tab.today,
+        if (_account.bookings) _Tab.bookings,
         if (_account.stays) _Tab.stays,
         if (_account.orders) _Tab.orders,
         if (_account.jobs) _Tab.jobs,
@@ -145,10 +146,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   };
 
   Widget _screen(_Tab tab) => switch (tab) {
-        _Tab.today => TodayScreen(onOpenBookings: (offset) {
-            _bookings.add(BookingsDayChanged(widget.today.add(Duration(days: offset))));
-            setState(() => _index = _tabs.indexOf(_Tab.bookings));
-          }),
+        _Tab.today => TodayScreen(
+            onOpenBookings: (offset) {
+              _bookings.add(BookingsDayChanged(widget.today.add(Duration(days: offset))));
+              setState(() => _index = _tabs.indexOf(_Tab.bookings));
+            },
+            onOpenLeads: () => setState(() => _index = _tabs.indexOf(_Tab.leads)),
+          ),
         _Tab.bookings => const BookingsScreen(),
         _Tab.stays => StaysScreen(kind: _account.stayKind),
         _Tab.orders => const OrdersScreen(),
@@ -309,7 +313,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             ),
             Expanded(child: IndexedStack(index: _index, children: [for (final t in tabs) _screen(t)])),
           ]),
-          floatingActionButton: tabs[_index] == _Tab.today || tabs[_index] == _Tab.bookings
+          floatingActionButton: _account.bookings && (tabs[_index] == _Tab.today || tabs[_index] == _Tab.bookings)
               ? FloatingActionButton.extended(
                   key: const Key('new-booking'),
                   onPressed: () => _newBooking(context, tabs[_index]),

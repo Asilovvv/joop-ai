@@ -99,7 +99,10 @@ class Who:
         return {"business": {"id": b.id, "slug": b.slug, "name": b.name, "niche": b.niche, "timezone": b.timezone,
                              "address": b.address, "phone": b.phone},
                 "who": self.user.name if self.user else "Владелец", "role": role,
-                "sections": {"bookings": pack.has("booking") or pack.has("request"), "cash": pack.has("booking"),
+                # bookings: visits booked for a time. A business that only takes requests (an event agency, a repair
+                # shop) has none, but keeps «Сегодня» for its new requests and what the AI did
+                "sections": {"bookings": pack.has("booking"), "today": pack.has("booking") or pack.has("request"),
+                             "cash": pack.has("booking"),
                              "orders": pack.has("order") and not master, "leads": not master,
                              "stays": pack.has("stay") and not master,
                              "jobs": pack.offers("jobs") and not master},  # «Заказы в работе»: receipts at the counter
@@ -645,8 +648,8 @@ def mobile_ai_results(request: Request):
             out["orders"] = a["orders"]
         if pack.has("stay"):
             out["stays"] = a["stays"]
-        if pack.has("booking") or pack.has("request"):
-            out["requests"] = a["requests"]
+        if pack.has("booking") or pack.has("request"):  # «callbacks»: requests where no visit is booked, not «на запись»
+            out["requests" if pack.has("booking") else "callbacks"] = a["requests"]
         if pack.has("lead"):
             out["qualified"] = a["qualified"]
         out["handed_to_people"] = a["leads"] - a["qualified"]

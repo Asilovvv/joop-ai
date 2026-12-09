@@ -29,6 +29,7 @@ import httpx
 from sqlmodel import Session, select
 
 from .models import Booking, Business, Lead, Order, OrderLine
+from .niches import get_pack
 from .stats import not_test
 from .timeutil import fmt_slot
 
@@ -131,6 +132,7 @@ def due_items(session: Session, business: Business, now_utc: datetime, base: str
     """New bookings, requests and orders to send; the panel's test chat stays out of the CRM."""
     since = now_utc - LOOK_BACK
     pipeline = business.crm_pipeline_id
+    books = get_pack(business.niche).has("booking")  # a request where no visit is booked is not «на запись»
     items: list[Item] = []
     for b in session.exec(select(Booking).where(Booking.business_id == business.id, Booking.crm_id == "",
                                                 Booking.source == "ai", Booking.created_at >= since,
@@ -147,10 +149,12 @@ def due_items(session: Session, business: Business, now_utc: datetime, base: str
                                    ["Joop AI", "запись"], pipeline), "\n".join(x for x in lines if x)))
     for x in session.exec(select(Lead).where(Lead.business_id == business.id, Lead.crm_id == "", Lead.kind.in_(LEAD_KINDS),
                                              Lead.created_at >= since, not_test(Lead, business.id)).order_by(Lead.id)).all():
-        title = LEAD_KINDS[x.kind]
-        lines = [f"{title}: {x.summary}", x.details, f"Канал: {CHANNELS.get(x.channel, x.channel)}" if x.channel else "",
+        title = "Заявка" if x.kind == "request" and not books else LEAD_KINDS[x.kind]
+        # the AI's summary of a request already opens with its kind («Заявка на запись: чистка…»): not twice
+        named = x.summary if x.summary.startswith(title) else f"{title}: {x.summary or 'клиент'}"
+        lines = [named, x.details, f"Канал: {CHANNELS.get(x.channel, x.channel)}" if x.channel else "",
                  _dialogue(base, x.conversation_id)]
-        items.append(Item(x, _deal(f"{title}: {x.summary or 'клиент'}"[:120], x.customer_name, x.customer_phone, 0,
+        items.append(Item(x, _deal(named[:120], x.customer_name, x.customer_phone, 0,
                                    ["Joop AI", "заявка"], pipeline), "\n".join(v for v in lines if v)))
     for o in session.exec(select(Order).where(Order.business_id == business.id, Order.crm_id == "",
                                               Order.created_at >= since, not_test(Order, business.id)).order_by(Order.id)).all():

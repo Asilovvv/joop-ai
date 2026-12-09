@@ -1103,9 +1103,14 @@ def _booking_request(
         return ASK_CONTACTS_REPLY, None
     conv.customer_name, conv.customer_phone = name, phone
     session.add(conv)
-    service = (data.get("service") or "").strip()[:200] or "запись"
+    service = (data.get("service") or "").strip()[:200]
     when = (data.get("preferred_time") or "").strip()[:200]
-    summary = f"Заявка на запись: {service}" + (f", удобное время: {when}" if when else "") + ". Перезвоните и подтвердите время."
+    if get_pack(business.niche).has("booking"):
+        summary = (f"Заявка на запись: {service or 'запись'}" + (f", удобное время: {when}" if when else "")
+                   + ". Перезвоните и подтвердите время.")
+    else:  # a host for a date, a repair, a tour: no visit is booked here, the date and price are agreed by phone
+        summary = (f"Заявка: {service or 'без уточнения'}" + (f", когда: {when}" if when else "")
+                   + ". Перезвоните и подтвердите.")
     return reply, _add_lead(session, business, conv, "request", summary, now, off)
 
 
