@@ -99,9 +99,9 @@ class Who:
         return {"business": {"id": b.id, "slug": b.slug, "name": b.name, "niche": b.niche, "timezone": b.timezone,
                              "address": b.address, "phone": b.phone},
                 "who": self.user.name if self.user else "Владелец", "role": role,
-                # bookings: visits booked for a time. A business that only takes requests (an event agency, a repair
-                # shop) has none, but keeps «Сегодня» for its new requests and what the AI did
-                "sections": {"bookings": pack.has("booking"), "today": pack.has("booking") or pack.has("request"),
+                # bookings: visits booked for a time. «Сегодня» is every business's home: the day's bookings, or the
+                # new orders, today's stays or new requests, and what the AI did; a master's is her day of bookings
+                "sections": {"bookings": pack.has("booking"), "today": pack.has("booking") or not master,
                              "cash": pack.has("booking"),
                              "orders": pack.has("order") and not master, "leads": not master,
                              "stays": pack.has("stay") and not master,

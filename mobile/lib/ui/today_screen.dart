@@ -20,14 +20,16 @@ import 'theme.dart';
 
 /// Home: how many bookings today, tomorrow and this week, and who comes next.
 class TodayScreen extends StatelessWidget {
-  const TodayScreen({super.key, required this.onOpenBookings, this.onOpenLeads});
+  const TodayScreen({super.key, required this.onOpenBookings, this.onOpenWork, DateTime? today}) : _today = today;
 
   /// Opens the bookings tab on this day offset from today (0 = today, 1 = tomorrow).
   final void Function(int offset) onOpenBookings;
 
-  /// Opens the requests tab: where customers only leave requests (an event agency, a repair shop), «Сегодня» shows
-  /// how many wait for a call instead of the day's bookings, which such a business never has.
-  final VoidCallback? onOpenLeads;
+  /// Opens the business's own work list. Where nothing is booked for a time — a café's orders, a hotel's stays, an
+  /// event agency's requests — «Сегодня» shows how many of those wait instead of the day's bookings.
+  final VoidCallback? onOpenWork;
+
+  final DateTime? _today;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +40,15 @@ class TodayScreen extends StatelessWidget {
       onRefresh: () async {
         if (account != null && account.cash) context.read<CashCubit>().load();
         if (account != null && account.role != 'master') context.read<AiResultsCubit>().load();
-        if (account != null && !account.bookings && account.leads) context.read<LeadsCubit>().refresh();
+        if (account != null && !account.bookings) {
+          if (account.orders) {
+            context.read<OrdersCubit>().refresh();
+          } else if (account.stays) {
+            context.read<StaysCubit>().refresh();
+          } else if (account.leads) {
+            context.read<LeadsCubit>().refresh();
+          }
+        }
         await context.read<SummaryCubit>().load();
       },
       child: BlocBuilder<SummaryCubit, SummaryState>(
@@ -66,21 +76,8 @@ class TodayScreen extends StatelessWidget {
                           style: theme.textTheme.headlineMedium
                               ?.copyWith(color: Colors.white, fontWeight: FontWeight.w900)),
                       Text(S.current.today, style: theme.textTheme.bodyLarge?.copyWith(color: Colors.white70)),
-                    ] else if (account?.leads ?? false)
-                      BlocBuilder<LeadsCubit, WorkState<Lead>>(
-                        builder: (context, _) => InkWell(
-                          key: const Key('today-requests'),
-                          onTap: onOpenLeads,
-                          child: Row(children: [
-                            Flexible(
-                              child: Text(S.current.newLeads(context.read<LeadsCubit>().newCount),
-                                  style: theme.textTheme.headlineSmall
-                                      ?.copyWith(color: Colors.white, fontWeight: FontWeight.w900)),
-                            ),
-                            const Icon(Icons.chevron_right, color: Colors.white70),
-                          ]),
-                        ),
-                      ),
+                    ] else if (account != null)
+                      _WorkCount(account: account, today: _today ?? DateUtils.dateOnly(DateTime.now()), onTap: onOpenWork),
                   ],
                 ),
               ),
@@ -134,6 +131,56 @@ class TodayScreen extends StatelessWidget {
         },
       ),
     );
+  }
+}
+
+/// The hero's line where nothing is booked for a time: new orders, today's stays or new requests — the first list the
+/// business works from — and a tap that opens it.
+class _WorkCount extends StatelessWidget {
+  const _WorkCount({required this.account, required this.today, this.onTap});
+
+  final Account account;
+  final DateTime today;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget line(Key key, String text) => InkWell(
+          key: key,
+          onTap: onTap,
+          child: Row(children: [
+            Flexible(
+              child: Text(text,
+                  style: theme.textTheme.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w900)),
+            ),
+            const Icon(Icons.chevron_right, color: Colors.white70),
+          ]),
+        );
+    if (account.orders) {
+      return BlocBuilder<OrdersCubit, WorkState<Order>>(
+          builder: (context, _) =>
+              line(const Key('today-orders'), S.current.newOrders(context.read<OrdersCubit>().newCount)));
+    }
+    if (account.stays) {
+      return BlocBuilder<StaysCubit, WorkState<Stay>>(builder: (context, state) {
+        // a stay is on today from its first day up to the day it ends (a hall's banquet: that one day)
+        final n = state.items
+            .where((x) =>
+                !x.cancelled &&
+                !x.test &&
+                !DateUtils.dateOnly(x.checkIn).isAfter(today) &&
+                (DateUtils.dateOnly(x.checkOut).isAfter(today) || DateUtils.isSameDay(x.checkIn, today)))
+            .length;
+        return line(const Key('today-stays'), S.current.staysToday(n));
+      });
+    }
+    if (account.leads) {
+      return BlocBuilder<LeadsCubit, WorkState<Lead>>(
+          builder: (context, _) =>
+              line(const Key('today-requests'), S.current.newLeads(context.read<LeadsCubit>().newCount)));
+    }
+    return const SizedBox.shrink();
   }
 }
 

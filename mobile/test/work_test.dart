@@ -108,6 +108,8 @@ void main() {
     await tester.enterText(find.byKey(const Key('password')), 'secret-pass');
     await tester.tap(find.byKey(const Key('login')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('today-orders')));
+    await tester.pumpAndSettle();
     expect(find.widgetWithText(Badge, '1'), findsWidgets); // one order nobody accepted, one new request
 
     cafe.orders.insert(0, _newOrder(42));
@@ -149,7 +151,10 @@ void main() {
     await tester.tap(find.byKey(const Key('login')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Сегодня'), findsNothing); // a cafe without bookings has no bookings tabs
+    expect(find.text('Новых заказов: 1'), findsOneWidget); // «Сегодня» counts the orders nobody accepted
+    expect(find.text('Записи'), findsNothing); // a cafe without bookings has no bookings tab
+    await tester.tap(find.byKey(const Key('today-orders')));
+    await tester.pumpAndSettle();
     expect(find.text('Заказы'), findsWidgets);
     expect(find.text('2 × Плов'), findsOneWidget);
     expect(find.text('1 200 сом'), findsOneWidget);
@@ -272,8 +277,11 @@ void dialogueTests() {
     await tester.tap(find.byKey(const Key('login')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Брони номеров'), findsOneWidget); // the first tab: no «Сегодня» and «Записи» for a hotel
-    expect(find.text('Записи'), findsNothing);
+    expect(find.byKey(const Key('today-stays')), findsOneWidget); // «Сегодня»: the stays on today, a tap away
+    expect(find.text('Записи'), findsNothing); // no bookings tab for a hotel
+    await tester.tap(find.byKey(const Key('today-stays')));
+    await tester.pumpAndSettle();
+    expect(find.text('Брони номеров'), findsWidgets);
     expect(find.text('Действующих броней: 2'), findsOneWidget);
     expect(find.text('3 ночи'), findsOneWidget);
     expect(find.text('Семейный номер · гостей: 2'), findsOneWidget);

@@ -312,7 +312,7 @@ class FakeJoop {
             'business': {'id': 3, 'slug': 'uyut', 'name': 'Гостевой дом Уют', 'niche': 'hotel'},
             'who': 'Владелец',
             'role': 'owner',
-            'sections': {'bookings': false, 'orders': false, 'leads': true, 'cash': false, 'stays': true},
+            'sections': {'bookings': false, 'today': true, 'orders': false, 'leads': true, 'cash': false, 'stays': true},
             'stay_kind': 'room',
             'people_label': 'Номера',
           }
@@ -321,7 +321,7 @@ class FakeJoop {
             'business': {'id': 2, 'slug': 'navat', 'name': 'Нават', 'niche': 'restaurant'},
             'who': 'Владелец',
             'role': 'owner',
-            'sections': {'bookings': false, 'orders': true, 'leads': true},
+            'sections': {'bookings': false, 'today': true, 'orders': true, 'leads': true},
           }
         : {
             'business': {'id': 1, 'slug': 'aktish', 'name': 'Ак-Тиш Дент', 'niche': 'dental'},
