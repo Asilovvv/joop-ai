@@ -26,7 +26,7 @@ body { margin: 0; background: #fff; color: #111; font: 14px/1.3 "Golos Text", sy
   <div class="card">
     {{ svg }}
     <div class="name">{{ b.name }}</div>
-    <div class="hint">{{ title }} и заказ — наведите камеру</div>
+    <div class="hint">{{ title }} и {{ action }} — наведите камеру</div>
     {% if n %}<div class="num">Стол {{ n }}</div>{% endif %}
   </div>
   {% endfor %}

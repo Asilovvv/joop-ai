@@ -348,6 +348,9 @@ def menu_print(request: Request, tables: int = 0):
         return _back("/panel/menu")
     cards = [(None, Markup(qr_svg(menu_url(base, b.slug))))]
     cards += [(n, Markup(qr_svg(menu_url(base, b.slug, n)))) for n in range(1, tables + 1)]
+    from .app import PROMISE, promise_kind
+
     return templates.TemplateResponse(request, "menu_print.html", {
         "request": request, "b": b, "cards": cards, "title": get_pack(b.niche).catalog_label,
+        "action": PROMISE[promise_kind(b.niche)][3],  # «Прайс и запись» for a clinic, «Меню и заказ» for a café
     })
