@@ -3,7 +3,7 @@
 {% block content %}
 <section class="stack">
   <h1>Касса</h1>
-  <p class="muted">После визита мастер отмечает, сколько заплатил клиент и как — сумма уже подставлена из прайса. Остальное считает Joop: день, месяц, по мастерам и услугам. Это ваш учёт, не налоговый документ: фискальный чек клиенту пробивает ваша ККМ, а Joop напоминает, где отметки о чеке нет.</p>
+  <p class="muted">После визита сотрудник отмечает, сколько заплатил клиент и как — сумма уже подставлена из прайса. Остальное считает Joop: день, месяц, по разделу «{{ pack.resource_label }}» и по услугам. Это ваш учёт, не налоговый документ: фискальный чек клиенту пробивает ваша ККМ, а Joop напоминает, где отметки о чеке нет.</p>
   <div class="row" style="display:flex;gap:10px;align-items:center;border:0">
     <a class="btn ghost small" href="/panel/cash?date={{ prev }}">← {{ prev[8:] }}.{{ prev[5:7] }}</a>
     <b>{{ chosen.strftime('%d.%m.%Y') }}</b>
@@ -47,7 +47,7 @@
       <td><form method="post" action="/panel/bookings/{{ b.id }}/pay" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="amount" value="0"><button class="btn small ghost" type="submit">Убрать</button></form></td></tr>
     {% endfor %}
   </table></div>
-  {% if d.by_staff %}<p class="muted small">По мастерам: {% for k, v in d.by_staff.items() %}{{ k }} — {{ '{:,}'.format(v).replace(',', ' ') }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  {% if d.by_staff %}<p class="muted small">{{ pack.resource_label }}: {% for k, v in d.by_staff.items() %}{{ k }} — {{ '{:,}'.format(v).replace(',', ' ') }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
   {% else %}<p class="muted">За этот день оплат не отмечено.</p>{% endif %}
 </section>
 <section class="card">

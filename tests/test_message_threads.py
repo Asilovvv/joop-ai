@@ -85,14 +85,16 @@ def test_every_channel_answers_in_the_customers_threads(app_with, business):
     assert llm.seen == [(0, 1)] * 3  # the pages' pool lent nothing; the customers' pool lent the one thread
 
 
-def page_meanwhile(client, llm, customers):
+def page_meanwhile(client, llm, customers, took: list):
     def job():
         # while the customers wait for the model: once every one of them is in it. A fixed pause used to let the page
         # start before a customer reached the model on a busy runner, and that customer then saw the page's thread lent
         deadline = time.monotonic() + 10
         while len(llm.seen) < customers and time.monotonic() < deadline:
             time.sleep(0.005)
+        started = time.monotonic()
         assert client.get("/login").status_code == 200
+        took.append(time.monotonic() - started)
     return job
 
 
@@ -102,8 +104,11 @@ def test_pages_open_while_customers_hold_more_threads_than_pages_have(app_with, 
         async def two_threads_for_pages():
             anyio.to_thread.current_default_thread_limiter().total_tokens = 2
         c.portal.call(two_threads_for_pages)
-        ended = at_once([lambda n=n: telegram(c, business, 2000 + n) for n in range(4)] + [page_meanwhile(c, llm, 4)])
-    assert ended[4] < min(ended[:4])  # before: the page waited for two of the four answers
+        took = []
+        at_once([lambda n=n: telegram(c, business, 2000 + n) for n in range(4)] + [page_meanwhile(c, llm, 4, took)])
+    # the page did not wait for a model's answer (before: for two of the four). Timed from the page's own start: the
+    # customers start staggered on a busy runner, so «before every customer's answer» failed there though nothing waited
+    assert took and took[0] < MODEL_SECONDS
     # no customer held a page thread (before: each did). Not timed: on a busy 2-core CI runner the work before each
     # model call queues on the GIL, and «all four within two model times» failed there though the threads were apart
     assert len(llm.seen) == 4 and {pages for pages, _ in llm.seen} == {0}
