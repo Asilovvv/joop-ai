@@ -1721,6 +1721,7 @@ String _ruAiFigure(String key, int n) => switch (key) {
       'orders' => '${ruForm(n, 'заказ', 'заказа', 'заказов')} принял ИИ',
       'stays' => '${ruForm(n, 'бронь', 'брони', 'броней')} сделал ИИ',
       'requests' => '${ruForm(n, 'заявка', 'заявки', 'заявок')} на запись (перезвонить)',
+      'callbacks' => '${ruForm(n, 'заявка', 'заявки', 'заявок')} (перезвонить)',
       'qualified' => '${ruForm(n, 'заявку', 'заявки', 'заявок')} собрал ИИ',
       'handed_to_people' => '${ruForm(n, 'вопрос передан', 'вопроса передано', 'вопросов передано')} людям',
       _ => '',
@@ -1733,6 +1734,7 @@ String _kyAiFigure(String key, int n) => const { // Kyrgyz nouns do not change a
       'orders': 'ИИ кабыл алган буйрутма',
       'stays': 'ИИ жасаган бронь',
       'requests': 'жазылууга өтүнмө (кайра чалуу)',
+      'callbacks': 'өтүнмө (кайра чалуу)', // check with a native speaker
       'qualified': 'ИИ чогулткан өтүнмө',
       'handed_to_people': 'адамдарга берилген суроо',
     }[key] ??

@@ -76,7 +76,7 @@
     <div class="stat"><b>{{ s14.off_hours_bookings }}</b><span>{{ s14.off_hours_bookings|forms('запись', 'записи', 'записей') }} в нерабочее время</span></div>{% endif %}
     {% if pack.has('stay') %}<div class="stat"><b>{{ s14.stays }}</b><span>{{ s14.stays|forms('бронь', 'брони', 'броней') }} {{ pack.stay_noun }} сделал ИИ</span></div>
     <div class="stat"><b>{{ s14.off_hours_stays }}</b><span>{{ s14.off_hours_stays|forms('бронь', 'брони', 'броней') }} в нерабочее время</span></div>{% endif %}
-    {% if pack.has('booking') or pack.has('request') %}<div class="stat"><b>{{ s14.requests }}</b><span>{{ s14.requests|forms('заявка', 'заявки', 'заявок') }} на запись (перезвонить)</span></div>{% endif %}
+    {% if pack.has('booking') or pack.has('request') %}<div class="stat"><b>{{ s14.requests }}</b><span>{{ s14.requests|forms('заявка', 'заявки', 'заявок') }}{{ ' на запись' if pack.has('booking') }} (перезвонить)</span></div>{% endif %}
     {% if pack.has('lead') %}<div class="stat"><b>{{ s14.qualified }}</b><span>{{ s14.qualified|forms('заявку', 'заявки', 'заявок') }} с ответами на вопросы собрал ИИ</span></div>{% endif %}
     <div class="stat"><b>{{ s14.leads - s14.qualified }}</b><span>{{ (s14.leads - s14.qualified)|forms('вопрос передан', 'вопроса передано', 'вопросов передано') }} людям</span></div>
     <div class="stat"><b>${{ '%.2f'|format(s14.ai_cost_usd) }}</b><span>расход на ИИ, {{ s14.ai_replies }} {{ s14.ai_replies|forms('ответ', 'ответа', 'ответов') }}</span></div>
@@ -149,7 +149,7 @@
     </div>
     {% else %}<p class="muted">Заказов пока нет. Когда ИИ оформит заказ, он появится здесь{{ ' и придёт вам в Telegram' if alerts_on }}.</p>{% endif %}
   </section>
-  {% else %}
+  {% elif pack.has('booking') %}{# a business that only takes requests books no visits: its requests are on the right #}
   <section class="card">
     <h2>Ближайшие записи</h2>
     {% if upcoming %}
@@ -182,7 +182,7 @@
       {% endfor %}
     </div>
     <p class="small"><a href="/panel/leads">Все заявки</a></p>
-    {% else %}<p class="muted">Новых заявок нет.</p>{% endif %}
+    {% else %}<p class="muted">Новых заявок нет.{% if not pack.has('booking') and not pack.has('order') and not pack.has('stay') %} Когда ИИ примет заявку, она появится здесь{{ ' и придёт вам в Telegram' if alerts_on }}.{% endif %}</p>{% endif %}
   </section>
 </div>
 {% endblock %}

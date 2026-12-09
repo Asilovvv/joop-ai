@@ -62,7 +62,8 @@ def test_a_new_agency_gets_dates_requests_and_its_hosts(settings, rt, engine):
     keys = {k for _, k, _ in nav_for(b)}
     groups = dict(nav_groups(nav_for(b), nav_more(b)))
     main = {k for title, entries in groups.items() if title != MORE for _, k, _ in entries}
-    assert {"bookings", "leads", "staff", "services"} <= main and not {"orders", "slots", "jobs", "stays"} & keys
+    assert {"leads", "staff", "services"} <= main and not {"orders", "slots", "jobs", "stays"} & keys
+    assert not {"bookings", "followups", "cash"} & keys  # requests, not visits: «Записи» would stay empty (test_request_only.py)
     with TestClient(create_app(settings, rt, init=False)) as c:
         assert 'value="events"' in c.get("/signup").text
         c.post("/login", data={"slug": "toi", "password": "toi-pass-123", "csrf": csrf_of(c.get("/login").text)})

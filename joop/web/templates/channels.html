@@ -58,6 +58,7 @@
   {% elif not public_base.startswith('https://') %}<p class="small muted">Сервер запущен без адреса https (PUBLIC_BASE_URL): бот будет отвечать только в режиме опроса на компьютере — <code>python -m joop dev --slug {{ business.slug }}</code>.</p>{% endif %}
 </section>
 
+{% if pack.has('booking') or business.altegio_location_id %}{# Altegio keeps times to book: no use where customers book none #}
 <section class="card stack" id="altegio">
   <h2>Altegio: онлайн-запись салона {% if business.altegio_location_id %}<span class="chip ok">подключено</span>{% endif %}</h2>
   <p class="small muted">Если вы ведёте запись в Altegio, ИИ берёт оттуда прайс, мастеров и свободные окна и записывает клиентов прямо в Altegio. Каждая запись сначала проверяется у нас, затем в Altegio. Окна обновляются каждые 10 минут.</p>
@@ -80,6 +81,7 @@
     </div>
   </form>
 </section>
+{% endif %}
 
 <section class="card stack">
   <h2>amoCRM / Kommo {% if business.crm_domain %}<span class="chip ok">подключено</span>{% endif %}</h2>
