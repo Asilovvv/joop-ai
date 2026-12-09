@@ -1,4 +1,4 @@
-"""Prices by route (cargo and moving): the code finds the route in the price list, the model only repeats it.
+"""Prices by route (cargo and moving, taxi transfers): the code finds the route in the price list, the model only repeats it.
 
 A pack switches it on with ``features: [route_price]``. A price list line names its route as «Бишкек — Ош, ...».
 When the customer's recent messages name two places, the prompt gets the matching lines (either direction), so
@@ -32,6 +32,8 @@ PLACES: dict[str, tuple[str, ...]] = {
     "Узген": ("узген", "өзгөн", "uzgen"),
     "Алматы": ("алматы", "алма-ат", "almaty"),
     "Ташкент": ("ташкент", "tashkent"),
+    # the airport by its own word: «Манас» alone is also a man's name and the epic
+    "Аэропорт Манас": ("аэропорт манас", "манас аэропорт", "аэропорт", "airport"),
 }
 # A stem must start a word and may take a case ending: «Оша», «Ошко», «Бишкекке», «Нарынга», «Оштон», «Алма-Аты».
 FROM_ENDINGS = ("тан", "тен", "тон", "төн", "дан", "ден", "дон", "дөн", "нан", "нен", "нон", "нөн")  # Kyrgyz «from»
@@ -105,7 +107,17 @@ def route_of(name: str) -> frozenset[str] | None:
     return None
 
 
-def prompt_hint(session: Session, conv: Conversation, services: list[Service], text: str) -> str:
+# What is carried, and who confirms the price, in the hints below: goods (cargo, as before) or passengers (a taxi).
+# A pack picks them with `route_words` (joop/niches/__init__.py).
+CARGO_WORDS = {"where": "откуда и куда везти", "who": "менеджер",
+               "fits": "если груз не подходит под строку прайса"}
+PASSENGER_WORDS = {"where": "откуда и куда ехать", "who": "диспетчер",
+                   "fits": "если поездка не подходит под строку прайса (другой адрес, больше пассажиров или багажа)"}
+WORDS = {"": CARGO_WORDS, "passengers": PASSENGER_WORDS}
+
+
+def prompt_hint(session: Session, conv: Conversation, services: list[Service], text: str,
+                words: dict[str, str] = CARGO_WORDS) -> str:
     routed = [(s, route_of(s.name)) for s in services]
     routed = [(s, r) for s, r in routed if r]
     if not routed:
@@ -118,7 +130,7 @@ def prompt_hint(session: Session, conv: Conversation, services: list[Service], t
     for t in texts:  # newest first: the latest message that names two cities decides
         found = route_in(t)
         if found is False:
-            return ("\nКлиент назвал больше двух городов (проверено системой). Уточни, откуда и куда везти; "
+            return (f"\nКлиент назвал больше двух городов (проверено системой). Уточни, {words['where']}; "
                     "цену пока не называй.")
         if found:
             named = found
@@ -130,8 +142,8 @@ def prompt_hint(session: Session, conv: Conversation, services: list[Service], t
     route = f"{named[0]} — {named[1]}"
     if not matches:
         return (f"\nМаршрута {route} нет в прайсе (проверено системой). Цену не называй и по расстоянию не считай: "
-                "собери данные для заявки, менеджер рассчитает.")
+                f"собери данные для заявки, {words['who']} рассчитает.")
     lines = ["", f"Маршрут {route} найден в прайсе (проверено системой):"]
     lines += [f"- {s.name}: {s.price}" + (f" ({s.note})" if s.note else "") for s in matches]
-    lines.append("Называй только эти цены; если груз не подходит под строку прайса, окончательную цену подтверждает менеджер.")
+    lines.append(f"Называй только эти цены; {words['fits']}, окончательную цену подтверждает {words['who']}.")
     return "\n".join(lines)

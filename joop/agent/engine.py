@@ -384,7 +384,8 @@ def _model_reply(
         + (order_status.prompt_hint(session, business, conv, now) if pack_has(business, "order") else "")
         + (area_price.prompt_hint(session, conv, on_sale, text) if pack_offers(business, "area_price") else "")
         + (repeat_order.prompt_hint(session, business, conv, now) if pack_offers(business, "repeat_order") else "")
-        + (routes.prompt_hint(session, conv, on_sale, text) if pack_offers(business, "route_price") else ""),
+        + (routes.prompt_hint(session, conv, on_sale, text, routes.WORDS[get_pack(business.niche).route_words])
+           if pack_offers(business, "route_price") else ""),
     )
     history = _history(session, conv, now)
     free(session)  # the customer's message is kept, and nobody waits for the database while the model thinks
