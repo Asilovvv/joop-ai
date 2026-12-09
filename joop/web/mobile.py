@@ -121,8 +121,8 @@ def _people_word(pack) -> str:
 
 
 def _stay_kind(pack) -> str:
-    """What a stay books: a banquet hall for one date, a car, or a hotel room (the panel's «Брони залов/машин/номеров»)."""
-    return "hall" if pack.by_day else "car" if pack.rental else "room"
+    """What a stay books: a banquet hall for one date, a car, a yurt or a hotel room (the panel's «Брони залов/машин/юрт/номеров»)."""
+    return pack.stay_kind
 
 
 def _serializer(request: Request) -> URLSafeTimedSerializer:
