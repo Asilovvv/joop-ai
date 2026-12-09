@@ -91,7 +91,7 @@ void main() {
     for (final (server, company) in [(FakeJoop(hotel: true), 'uyut'), (FakeJoop(cafe: true), 'navat')]) {
       server.period = stopped;
       await _home(tester, server, company: company);
-      expect(find.text('Сегодня'), findsNothing); // no such tab here
+      expect(find.text('Сегодня'), findsWidgets); // every business's home
       expect(find.byKey(const Key('period-error')), findsOneWidget);
       await tester.tap(find.text('Заявки'));
       await tester.pumpAndSettle();

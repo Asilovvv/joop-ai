@@ -209,6 +209,7 @@ class S {
     required this.navStays,
     required this.noStays,
     required this.newStays,
+    required this.staysToday,
     required this.staysCount,
     required this.stayNights,
     required this.stayGuests,
@@ -621,6 +622,9 @@ class S {
   final String navStays;
   final String Function(String kind) noStays;
   final String Function(int n) newStays;
+
+  /// «Сегодня» of a hotel, a car hire or a hall: stays on today.
+  final String Function(int n) staysToday;
   final String Function(int n) staysCount;
   final String Function(int n) stayNights;
   final String Function(int n) stayGuests;
@@ -1037,6 +1041,7 @@ class S {
     navStays: 'Брони',
     noStays: _ruNoStays,
     newStays: _ruNewStays,
+    staysToday: _ruStaysToday,
     staysCount: _ruStaysCount,
     stayNights: _ruNights,
     stayGuests: _ruGuests,
@@ -1438,6 +1443,7 @@ class S {
     navStays: 'Брондор',
     noStays: _kyNoStays,
     newStays: _kyNewStays,
+    staysToday: _kyStaysToday,
     staysCount: _kyStaysCount,
     stayNights: _kyNights,
     stayGuests: _kyGuests,
@@ -1785,6 +1791,8 @@ String _kyNoStays(String kind) =>
     'жана бош эмес күндөрдү бербейт.';
 String _ruNewStays(int n) => n == 1 ? 'Новая бронь' : 'Новых броней: $n';
 String _kyNewStays(int n) => n == 1 ? 'Жаңы брон' : 'Жаңы брондор: $n';
+String _ruStaysToday(int n) => 'Брони на сегодня: $n';
+String _kyStaysToday(int n) => 'Бүгүнкү брондор: $n'; // check with a native speaker
 String _ruNights(int n) {
   final last = n % 10, lastTwo = n % 100;
   final word = last == 1 && lastTwo != 11

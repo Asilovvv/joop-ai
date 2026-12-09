@@ -98,4 +98,4 @@ def test_the_app_shows_a_request_only_business_its_requests_not_bookings(busines
     _niche(business.id, "shop")
     with TestClient(create_app(settings, rt, init=False)) as c:
         sections = sign_in(c).json()["sections"]
-        assert sections["bookings"] is False and sections["today"] is False and sections["orders"] is True
+        assert sections["bookings"] is False and sections["today"] is True and sections["orders"] is True  # its home
