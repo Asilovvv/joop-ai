@@ -216,9 +216,9 @@ def example_settings(business: Business) -> list[str]:
     """What on the settings page is still the example's and a real business may share (the hours, the booking policy,
     the order terms), in the owner's words: hidden from real customers until the owner changes it or confirms the
     example as their own («Это наши настоящие данные», Business.example_ok)."""
-    terms = example_terms(business)
+    terms, policy = example_terms(business), get_pack(business.niche).policy_word  # «порядок записи» only where people book
     return [word for word, still in (("часы работы", hours_are_example(business)),
-                                     ("порядок записи", "booking_policy" in terms), ("условия заказа", "order" in terms)) if still]
+                                     (policy, "booking_policy" in terms), ("условия заказа", "order" in terms)) if still]
 
 
 def example_contact_words(business: Business) -> list[str]:

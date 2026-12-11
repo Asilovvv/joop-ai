@@ -462,7 +462,7 @@ def _model_reply(
                 outcome.request_id = request.id
                 if waitlist.add_entry(session, business, conv, request, result.booking, now, text) is not None:
                     outcome.reply += waitlist.waiting_line(is_kyrgyz_message(text))
-                outcome.admin_notes.append(_request_note(conv, request, off))
+                outcome.admin_notes.append(_request_note(conv, request, off, pack.has("booking")))
         else:
             # A test chat books in Joop only: a test must not put a record into the salon's real journal.
             client = (get_altegio(business) if get_altegio and business.altegio_location_id and not is_test(conv)
@@ -479,7 +479,7 @@ def _model_reply(
                 outcome.reply = EXTERNAL_DOWN_REPLY
                 if request is not None:
                     outcome.request_id = request.id
-                    outcome.admin_notes.append(_request_note(conv, request, off))
+                    outcome.admin_notes.append(_request_note(conv, request, off, pack.has("booking")))
             if booking is not None:
                 outcome.booking_id = booking.id
                 waitlist.mark_booked(session, conv.id)
@@ -1249,11 +1249,12 @@ def _qualified_lead(
     return reply, lead
 
 
-def _request_note(conv: Conversation, lead: Lead, off: bool) -> str:
+def _request_note(conv: Conversation, lead: Lead, off: bool, booking: bool = True) -> str:
+    """`booking`: the business books visits; an event agency's or a tour's request is not «на запись»."""
     when = " (в нерабочее время)" if off else ""
     return "\n".join(
         [
-            f"Новая заявка на запись{when}",
+            f"Новая заявка{' на запись' if booking else ''}{when}",
             f"{lead.customer_name}, {lead.customer_phone}",
             lead.summary,
             f"Канал: {CHANNEL_LABELS.get(conv.channel, conv.channel)}",

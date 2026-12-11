@@ -159,20 +159,20 @@ def test_the_panel_says_what_in_the_settings_is_still_the_example_and_takes_the_
     business_id = demo(hours_text="Ежедневно 09:00–21:00", address="Бишкек, Токтогула 1", phone="+996 700 123 456", description="")
     with db.new_session() as s:
         make_the_rows_its_own(s, business_id)
-        assert samples.left(s, s.get(Business, business_id)).settings == ["порядок записи", "условия заказа"]
+        assert samples.left(s, s.get(Business, business_id)).settings == ["порядок заказа", "условия заказа"]
         contacts = next(i for i in checklist(s, s.get(Business, business_id), NOW_UTC) if i["key"] == "contacts")
     assert not contacts["done"]
-    assert f"порядок записи (сейчас из примера: {POLICY})" in contacts["hint"]
+    assert f"порядок заказа (сейчас из примера: {POLICY})" in contacts["hint"]
     assert ("условия заказа (сейчас из примера: минимальный заказ 600 сом, доставка 150 сом, бесплатная доставка от 2000 сом)"
             in contacts["hint"])
     with TestClient(create_app(settings, rt, init=False)) as c:
         login(c)
         home = c.get("/panel").text
         assert "Часть данных — ещё пример" in home
-        assert ('<a href="/panel/settings">Настройки</a>: порядок записи, условия заказа — минимальную сумму и доставку из '
+        assert ('<a href="/panel/settings">Настройки</a>: порядок заказа, условия заказа — минимальную сумму и доставку из '
                 "примера система к заказам клиентов не применяет") in home
         page = c.get("/panel/settings").text
-        assert "Ещё из примера: порядок записи, условия заказа." in page
+        assert "Ещё из примера: порядок заказа, условия заказа." in page
         assert "к заказам настоящих клиентов они не применяются" in page and "Этот порядок — из примера" in page
         c.post("/panel/example/ok", data={"csrf": csrf_of(home)})
         assert "Часть данных — ещё пример" not in c.get("/panel").text and "из примера" not in c.get("/panel/settings").text

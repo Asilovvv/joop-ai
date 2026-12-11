@@ -23,6 +23,10 @@ ROUTE_WORDS = {"", "passengers"}  # what a priced route carries: goods (cargo) o
 # left for work, joop/jobs.py), area_price (estimates for prices per m², joop/area_price.py),
 # repeat_order (the last order ready to repeat, joop/repeat_order.py), route_price (prices by route, joop/routes.py),
 # prescription (prescription medicines are not delivered, joop/prescription.py).
+# The settings field the AI reads as how a customer is served (Business.booking_policy), named by what the customers
+# of this business come for (Pack.promise); joop/web/app.POLICY_LABEL is the same with an example.
+POLICY_WORDS = {"booking": "порядок записи", "order": "порядок заказа", "stay": "порядок брони",
+                "request": "порядок работы с заявкой"}
 FEATURES = {"level_test", "group_classes", "memberships", "jobs", "area_price", "repeat_order", "route_price", "prescription"}
 
 
@@ -74,6 +78,16 @@ class Pack:
     def orders_first(self) -> bool:
         """A shop (florist, wholesale, Instagram shop): orders are its results, not bookings or stays."""
         return self.has("order") and not self.has("booking") and not self.has("stay")
+
+    @property
+    def promise(self) -> str:
+        """What this business's customers come for, first of: order, booking, stay, request (what printed QR codes
+        promise, joop/web/app.PROMISE, and what the settings call its rules)."""
+        return "order" if self.has("order") else "booking" if self.has("booking") else "stay" if self.has("stay") else "request"
+
+    @property
+    def policy_word(self) -> str:
+        return POLICY_WORDS[self.promise]
 
     @property
     def online_label(self) -> str:
