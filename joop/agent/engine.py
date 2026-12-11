@@ -1153,6 +1153,7 @@ def _try_order(
 
     lines: list[tuple[Service, int, str]] = []
     problems: list[str] = []
+    runs: list[str] = []  # «Футболки с логотипом, тираж от 20 шт.»: priced by the manager, so a request, not an order
     wanted: dict[int, int] = {}  # the same item on two lines counts once against the shelf
     for line in data.get("lines") or []:
         item = session.get(Service, line.get("item_id")) if line.get("item_id") else None
@@ -1167,11 +1168,19 @@ def _try_order(
             problems.append(f"«{item.name}» сейчас нет в наличии")
         elif not 1 <= qty <= MAX_QUANTITY:
             problems.append(f"количество «{item.name}» должно быть от 1 до {MAX_QUANTITY}")
+        elif min_run(item) and pack.has("lead") and item.price_value is None:
+            runs.append(item.name)
+        elif min_run(item) and qty < min_run(item):
+            problems.append(f"«{item.name}» — не меньше {min_run(item)} шт.")
         elif stock.short(item, wanted.get(item.id, 0) + qty):
             problems.append(stock.short(item, wanted.get(item.id, 0) + qty))  # code counts the shelf, not the model
         else:
             wanted[item.id] = wanted.get(item.id, 0) + qty
             lines.append((item, qty, (line.get("note") or "").strip()[:200]))
+    if runs and not problems:
+        rest = " Остальное могу оформить отдельным заказом." if lines else ""
+        return (f"{', '.join(f'«{n}»' for n in dict.fromkeys(runs))} — это тираж, его цену рассчитает менеджер. "
+                f"Напишите, сколько штук нужно, что нанести и к какому сроку, — передам заявку.{rest}"), None, ""
     if problems or not lines:
         detail = "; ".join(dict.fromkeys(problems)) or "в заказе нет позиций"
         return f"Не получилось оформить заказ: {detail}. Выберите, пожалуйста, из списка.", None, ""
@@ -1210,6 +1219,16 @@ def _try_order(
     session.add(conv)
     session.flush()
     return reply, order, rx_note  # the composition and the total are added from the order (joop/confirmations.py)
+
+
+_MIN_RUN = re.compile(r"(?:тираж|парти[яи])\s+(?:от\s+)?(\d+)\s*(?:шт|штук)", re.IGNORECASE)
+
+
+def min_run(item: Service) -> int:
+    """The smallest run an item's own name sets («тираж от 20 шт.», «партия от 100 штук»), else 0. A bare «от 10 шт.»
+    may be a discount, so it sets nothing."""
+    m = _MIN_RUN.search(item.name or "")
+    return int(m.group(1)) if m else 0
 
 
 def _som(value: int) -> str:
