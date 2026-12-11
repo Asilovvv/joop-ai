@@ -30,7 +30,7 @@ def test_channels_keep_where_to_download_a_voice_message():
     assert (tg_voice().kind, tg_voice().media_label, tg_voice().media_ref) == ("media", "голосовое сообщение", "VOICE-1")
     photo = parse_update({"update_id": 2, "message": {"message_id": 8, "chat": {"id": 42, "type": "private"},
                                                       "from": {"id": 42}, "photo": [{"file_id": "P"}]}})
-    assert photo.media_ref == ""  # only voice and audio are downloaded
+    assert photo.media_ref == "P"  # kept for staff to open (joop/web/media.py); only a voice is downloaded on arrival
     wa = {"object": "whatsapp_business_account", "entry": [{"changes": [{"field": "messages", "value": {
         "metadata": {"phone_number_id": "pn-1"},
         "messages": [{"from": "996555000111", "id": "wamid.1", "type": "audio", "audio": {"id": "MEDIA-9", "voice": True}}]}}]}]}

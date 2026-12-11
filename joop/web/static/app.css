@@ -202,6 +202,7 @@ button.link { background: none; border: 0; color: var(--muted); cursor: pointer;
 .linkbtn { background: none; border: 0; padding: 0; color: var(--muted); text-decoration: underline; font: inherit; cursor: pointer; }
 form.inline { display: inline; }
 .msg .meta { display: block; font-size: 11px; color: var(--muted); margin-top: 3px; }
+.msg .media-link { display: block; margin-top: 6px; font-weight: 600; }
 
 .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 @media (max-width: 600px) {  /* on a phone the row keeps its shape and scrolls sideways; text cells still wrap */
