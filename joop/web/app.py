@@ -36,7 +36,7 @@ from ..niches import all_packs, get_pack, picker_packs
 from ..lang import plural
 from ..phone import display_phone, normalize_phone
 from .. import health as model_health  # `health` here is the /health route
-from .. import billing, cash, confirm, customers, deposits, free_plan, funnel, gaps, holidays, ig_comments, ig_login, order_status, period_end, quick_replies, samples, schedule, staff_reply, stock, waitlist
+from .. import billing, cash, confirm, customers, deposits, free_plan, funnel, gaps, holidays, ig_comments, ig_login, order_status, period_end, quick_replies, samples, schedule, staff_reply, stock, waitlist, weekly_review
 from ..faq_gaps import open_gaps
 from ..reschedule import blocked as move_blocked, cancel as cancel_core, reschedule
 from ..runtime import Runtime
@@ -1032,7 +1032,27 @@ def faq_page(request: Request):
         b = _business(s, request)
         rows = s.exec(select(Faq).where(Faq.business_id == b.id).order_by(Faq.id)).all()
         gaps = open_gaps(s, b, utcnow())
-        return _render(request, "faq.html", "faq", b, rows=rows, gaps=gaps, example=samples.hidden_from_customers(s, b, "panel").faq)
+        return _render(request, "faq.html", "faq", b, rows=rows, gaps=gaps, example=samples.hidden_from_customers(s, b, "panel").faq,
+                       review=weekly_review.pending(s, b, utcnow()), channel_names=CHANNEL_NAMES)
+
+
+@router.post("/panel/faq/review/{conversation_id}")
+def faq_review(request: Request, conversation_id: int, question: str = Form(""), question_ky: str = Form(""),
+               answer: str = Form(""), action: str = Form(""), csrf: str = Form("")):
+    """«Разбор недели»: how the AI should have answered becomes an entry of «Вопросы», or the dialogue was fine."""
+    _check_csrf(request, csrf)
+    teach = action != "ok"
+    if teach and not (question.strip() and answer.strip()):
+        _flash(request, "Напишите вопрос и ответ — или нажмите «Всё верно».", "error")
+        return _back("/panel/faq#review")
+    with new_session() as s:
+        b = _business(s, request)
+        if not weekly_review.check(s, b, conversation_id, utcnow(), question if teach else "", answer if teach else "",
+                                   question_ky if teach else ""):
+            raise HTTPException(status_code=404)
+        s.commit()
+    _flash(request, "Ответ добавлен в частые вопросы: следующему клиенту ИИ ответит так." if teach else "Отмечено: здесь ИИ ответил верно.")
+    return _back("/panel/faq#review")
 
 
 @router.post("/panel/faq/example/delete")

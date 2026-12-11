@@ -1,15 +1,15 @@
 """Message.media_ref: where a customer's photo, video, file or voice message lies in its channel (joop/web/media.py)
 
-Revision ID: 0075
-Revises: 0074
+Revision ID: 0076
+Revises: 0075
 """
 
 from alembic import op
 import sqlalchemy as sa
 
 
-revision = "0075"
-down_revision = "0074"
+revision = "0076"
+down_revision = "0075"
 branch_labels = None
 depends_on = None
 
