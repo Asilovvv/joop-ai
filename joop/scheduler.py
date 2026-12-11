@@ -152,6 +152,8 @@ def digest_text(session: Session, business: Business, now_utc: datetime) -> str 
         made = f"броней {pack.stay_noun} через ИИ {stats['stays']} (в нерабочее время {stats['off_hours_stays']}), "
     elif pack.orders_first:  # a shop: its results are orders; it has no bookings to count
         made = f"заказов через ИИ {stats['orders']}, "
+    elif not pack.has("booking"):  # a taxi, an event agency: its results are requests, nothing is booked
+        made = f"заявок через ИИ {stats['requests'] + stats['qualified']}, "
     else:
         made = f"записей через ИИ {stats['bookings']} (в нерабочее время {stats['off_hours_bookings']}), "
     lines = [
@@ -217,7 +219,7 @@ def weekly_report_text(session: Session, business: Business, now_utc: datetime) 
         what = f"броней {get_pack(business.niche).stay_noun}"
         parts.append(f"{what} {st['stays']} (ночью и в выходные: {st['off_hours_stays']})")
     if st["requests"]:
-        parts.append(f"заявок на запись {st['requests']}")
+        parts.append(f"заявок на запись {st['requests']}" if get_pack(business.niche).has("booking") else f"заявок {st['requests']}")
     if st["orders"]:
         parts.append(f"заказов {st['orders']}")
     if st["qualified"]:

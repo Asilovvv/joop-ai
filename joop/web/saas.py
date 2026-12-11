@@ -179,7 +179,7 @@ def checklist(s: Session, b: Business, now) -> list[dict[str, Any]]:
     pack = get_pack(b.niche)
     label = pack.catalog_label
     act = ("забронируйте зал на дату" if pack.by_day else "забронируйте машину" if pack.rental
-           else "забронируйте номер" if pack.has("stay")
+           else "забронируйте юрту" if pack.stay_kind == "yurt" else "забронируйте номер" if pack.has("stay")
            else "закажите" if pack.has("order") and not pack.has("booking")
            else "оставьте заявку" if not pack.has("booking") else "запишитесь")
     missing = [w for w, v in (("адрес", b.address), ("телефон", b.phone), ("часы работы", b.hours_text)) if not v]
@@ -190,7 +190,7 @@ def checklist(s: Session, b: Business, now) -> list[dict[str, Any]]:
                 for field, word in (("address", "адрес"), ("phone", "телефон")) if field in example_contacts]
     example_terms = samples.example_terms(b)  # not told to customers and not applied to their orders until then
     if "booking_policy" in example_terms:
-        missing.append(f"порядок записи (сейчас из примера: {b.booking_policy})")
+        missing.append(f"{pack.policy_word} (сейчас из примера: {b.booking_policy})")
     if "order" in example_terms:
         terms = [f"{word} {value} сом" for word, value in (("минимальный заказ", b.min_order), ("доставка", b.delivery_fee),
                                                           ("бесплатная доставка от", b.free_delivery_from)) if value]
