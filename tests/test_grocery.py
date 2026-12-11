@@ -6,11 +6,11 @@ from datetime import timedelta
 from fastapi.testclient import TestClient
 from sqlmodel import select
 
-from joop import db
+from joop import db, reorders
 from joop.agent.engine import handle_incoming
 from joop.agent.llm import AgentReply
 from joop.channels.base import IncomingMessage
-from joop.models import Business, Order, Service
+from joop.models import Business, Order, OrderLine, Service
 from joop.niches import get_pack, picker_packs
 from joop.presets import create_business
 from joop.web.app import MORE, create_app, nav_for, nav_groups, nav_more
@@ -109,3 +109,19 @@ def test_a_new_store_gets_orders_stock_and_the_cart_and_no_booking_sections(sett
         assert f'data-name="{MILK}" data-price="95"' in page and f'data-name="{KEFIR}"' not in page
         assert ">Заказать</a>" in page
         assert "Напишите ваш вопрос: цены, наличие, заказ.</div>" in c.get("/c/market").text
+
+
+def test_a_customer_who_collects_is_not_promised_a_delivery(engine):
+    """Independent review of 9 Dec: the «повторить заказ?» reminder said «оформим на тот же адрес» to a grocery
+    customer who had collected her orders at the counter."""
+    b, items = store()
+    with db.new_session() as s:
+        pickup = Order(id=901, business_id=b.id, mode="pickup", created_at=NOW_UTC)
+        delivered = Order(id=902, business_id=b.id, mode="delivery", address=HOME, created_at=NOW_UTC)
+        line = [OrderLine(order_id=901, item_id=items[BREAD].id, name=BREAD, quantity=1, unit_price=40)]
+        business = s.get(Business, b.id)
+        ru, ky = reorders.text(business, pickup, line, False), reorders.text(business, pickup, line, True)
+        assert "Ответьте «да» — оформим, заберёте сами, как в прошлый раз." in ru and "адрес" not in ru
+        assert "өзүңүз алып кетесиз" in ky and "дарекке" not in ky
+        assert "оформим на тот же адрес" in reorders.text(business, delivered, line, False)  # water and delivery as before
+        assert "ошол эле дарекке жөнөтөбүз" in reorders.text(business, delivered, line, True)
