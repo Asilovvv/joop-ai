@@ -47,7 +47,7 @@ def test_free_plan_with_more_masters_stops_the_ai_instead_of_bending(business, r
         s.add(second)
         s.commit()
         assert not billing.access_ok(s, business.id, NOW_UTC)
-        assert billing.state(billing.get_subscription(s, business.id), NOW_UTC).label == "Бесплатно: один мастер"
+        assert billing.state(billing.get_subscription(s, business.id), NOW_UTC).label == "Бесплатный тариф"
     rt._llm = FakeLLM([AgentReply("Чем помочь?")])
     assert say(business.id, rt, "Привет").skipped == "subscription"
 
@@ -58,7 +58,7 @@ def test_billing_page_explains_why_the_free_plan_waits(business, app_client):
         s.commit()
     login(app_client)
     page = app_client.get("/panel/billing").text
-    assert "На бесплатном тарифе один мастер" in page and "ИИ сейчас не отвечает" in page
+    assert "На бесплатном тарифе в разделе «Врачи» одна строка" in page and "ИИ сейчас не отвечает" in page
 
 
 def test_digest_is_written_later_in_the_week_when_monday_was_missed(engine, rt, saas_settings):
@@ -84,7 +84,7 @@ def test_checklist_counts_the_free_plan_as_settled(business, app_client):
         s.commit()
     login(app_client)
     page = app_client.get("/panel/setup").text
-    assert "Бесплатный тариф: один мастер, без срока" in page
+    assert "Бесплатный тариф: одна строка в «Врачи», без срока" in page
 
 
 def test_telegram_start_greeting_carries_the_free_signature(business, rt):

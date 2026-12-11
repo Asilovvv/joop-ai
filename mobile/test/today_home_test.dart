@@ -37,4 +37,14 @@ void main() {
     expect(find.byKey(const Key('ai-results')), findsOneWidget);
     expect(find.byKey(const Key('new-stay')), findsOneWidget);
   });
+
+  testWidgets('a list that failed to load shows «…», not «0», and pulling down loads it', (tester) async {
+    final cafe = FakeJoop(cafe: true)..ordersFailures = 1;
+    await _signIn(tester, cafe, 'navat', DateTime(2026, 11, 13));
+    expect(find.text('Новых заказов: 0'), findsNothing); // an order waits: «0» would say otherwise
+    expect(find.text('…'), findsOneWidget);
+    await tester.fling(find.byType(ListView).first, const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Новых заказов: 1'), findsOneWidget);
+  });
 }

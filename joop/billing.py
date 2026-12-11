@@ -76,7 +76,7 @@ def state(sub: Subscription, now: datetime) -> State:
     if sub.status == "suspended":
         return State("suspended", False, 0, "Приостановлено")
     if sub.plan == "free":
-        return State("free", True, 0, "Бесплатно: один мастер")
+        return State("free", True, 0, "Бесплатный тариф")
     cancelled = sub.cancelled_at is not None
     if sub.paid_until and now <= sub.paid_until:
         return State("active", True, _days(sub.paid_until - now), "Отменена, работает до конца оплаты" if cancelled else "Оплачено")

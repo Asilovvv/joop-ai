@@ -335,14 +335,17 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                       label: Text(S.current.newStay),
                     )
                   : null,
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: _index,
-            onDestinationSelected: (i) => setState(() => _index = i),
-            destinations: [
-              for (final t in tabs)
-                NavigationDestination(icon: _icon(t, false), selectedIcon: _icon(t, true), label: _navLabel(t)),
-            ],
-          ),
+          // a bar needs two tabs at least (a login with one section left has nothing to switch between)
+          bottomNavigationBar: tabs.length < 2
+              ? null
+              : NavigationBar(
+                  selectedIndex: _index,
+                  onDestinationSelected: (i) => setState(() => _index = i),
+                  destinations: [
+                    for (final t in tabs)
+                      NavigationDestination(icon: _icon(t, false), selectedIcon: _icon(t, true), label: _navLabel(t)),
+                  ],
+                ),
         ),
       ),
     );
