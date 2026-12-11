@@ -1699,8 +1699,7 @@ POLICY_LABEL = {"booking": "Порядок записи (например: ад�
 
 def promise_kind(niche: str) -> str:
     """Which PROMISE a business of this niche prints: order, booking, stay or request (the first outcome it has)."""
-    pack = get_pack(niche)
-    return "order" if pack.has("order") else "booking" if pack.has("booking") else "stay" if pack.has("stay") else "request"
+    return get_pack(niche).promise
 
 
 def _print_target(request: Request, via: str) -> dict:
