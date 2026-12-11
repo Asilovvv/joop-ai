@@ -1704,14 +1704,14 @@ def mobile_ai_switch(request: Request, item_id: int, body: AiSwitchIn):
 def _logins(s: Session, b: Business) -> dict:
     """The business's staff logins and the people a login can be linked to. Not the sign-up example's people: a
     master's login is for a real master. `company` is what staff type as the company login."""
-    from .accounts import MIN_PASSWORD, masters_here
+    from .accounts import MIN_PASSWORD, links_people
 
     users = s.exec(select(PanelUser).where(PanelUser.business_id == b.id).order_by(PanelUser.id)).all()
     people = s.exec(select(Staff).where(Staff.business_id == b.id, Staff.active == True).order_by(Staff.name)).all()  # noqa: E712
     names = {x.id: x.name for x in people}
     example = example_staff_ids(s, b)
     return {"company": b.slug, "min_password": MIN_PASSWORD,
-            "masters": masters_here(b),
+            "masters": links_people(b),
             "people": [{"id": x.id, "name": x.name} for x in people if x.id not in example],
             "users": [{"id": u.id, "name": u.name, "login": u.login, "active": u.active, "staff_id": u.staff_id,
                        "staff_name": names.get(u.staff_id, "") if u.staff_id else "",
