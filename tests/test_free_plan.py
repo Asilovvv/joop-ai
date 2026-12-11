@@ -53,10 +53,10 @@ def test_free_plan_is_for_one_master_never_expires_and_ends_with_a_payment(setti
             sub = s.exec(select(Subscription)).one()
             assert sub.plan == "free"
             st = billing.state(sub, NOW_UTC + timedelta(days=400))
-            assert st.active and st.code == "free" and st.label == "Бесплатно: один мастер"
+            assert st.active and st.code == "free" and st.label == "Бесплатный тариф"
         # a second master needs the paid plan
         r = c.post("/panel/staff", data={"csrf": token, "name": "Второй мастер"})
-        assert "На бесплатном тарифе один мастер" in r.text
+        assert "На бесплатном тарифе в разделе «Врачи» одна строка" in r.text
         with db.new_session() as s:
             assert len(free_plan.active_staff(s, business.id)) == 1
         # paying moves the business to the paid plan: no signature any more
@@ -112,7 +112,7 @@ def test_owner_console_counts_free_businesses(business, app_client):
         s.commit()
     owner_login(app_client)
     page = app_client.get("/owner").text
-    assert "<b>1</b><span>бесплатно</span>" in page and "Бесплатно: один мастер" in page
+    assert "<b>1</b><span>бесплатно</span>" in page and "Бесплатный тариф" in page
 
 
 def test_signature_link_counts_the_visit_and_the_signup_that_follows(business, rt, settings):
@@ -197,7 +197,7 @@ def test_on_the_free_plan_the_example_cannot_quietly_become_a_second_master(sett
         assert "Вы на бесплатном тарифе" in c.post("/panel/billing/free", data={"csrf": token}).text  # a solo owner, example aside
         c.post(f"/panel/staff/{first.id}", data={"csrf": token, "name": "Алина", "role": "мастер"})  # her own: fine
         r = c.post(f"/panel/staff/{second.id}", data={"csrf": token, "name": "Жибек", "role": "мастер"})
-        assert "На бесплатном тарифе один мастер" in r.text
+        assert "На бесплатном тарифе в разделе «Мастера» одна строка" in r.text
         r = c.post("/panel/example/ok", data={"csrf": token})
         assert "в примере их несколько" in r.text
     with db.new_session() as s:

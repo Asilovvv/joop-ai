@@ -23,6 +23,7 @@ from sqlmodel import Session
 from . import billing, free_plan
 from .lang import plural
 from .models import Business, Conversation, Subscription
+from .niches import get_pack
 from .timeutil import utc_to_local
 
 log = logging.getLogger(__name__)
@@ -65,7 +66,7 @@ def _pay_line(session: Session, business: Business, sub: Subscription, base_url:
     som = f"{price:,}".replace(",", " ")
     line = f"Оплатить ({som} сом в месяц): {link}" if price else f"Оплатить: {link}"
     if free_plan.eligible(session, business.id):
-        line += "\nУ вас один мастер — можно перейти на бесплатный тариф, там же."
+        line += f"\nВ разделе «{get_pack(business.niche).resource_label}» у вас одна строка — можно перейти на бесплатный тариф, там же."
     return line
 
 

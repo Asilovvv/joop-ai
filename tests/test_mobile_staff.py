@@ -61,7 +61,7 @@ def test_the_free_plan_keeps_one_master(client, business):
         s.commit()
     h = auth(sign_in(client).json()["token"])
     r = client.post("/api/mobile/staff", headers=h, json={"name": "Второй"})
-    assert r.status_code == 409 and r.json()["error"] == free_plan.TOO_MANY
+    assert r.status_code == 409 and r.json()["error"] == free_plan.too_many("dental")
 
 
 def test_another_business_a_master_altegio_and_rooms_are_refused(client, business):

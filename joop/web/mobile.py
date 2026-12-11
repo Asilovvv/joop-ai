@@ -1262,7 +1262,7 @@ def mobile_staff_add(request: Request, body: StaffIn):
         if not body.name.strip():
             return _fail(422, "Напишите имя.")
         if free_plan.is_free(billing.get_subscription(s, b.id)) and len(free_plan.active_staff(s, b.id)) >= free_plan.MAX_STAFF:
-            return _fail(409, free_plan.TOO_MANY)  # the free plan is for one master
+            return _fail(409, free_plan.too_many(b.niche))  # the free plan is for one master
         s.add(Staff(business_id=b.id, name=body.name.strip()[:120], role=body.role.strip()[:120],
                     handles=body.handles.strip()[:500], capacity=max(0, min(body.capacity, CAPACITY_MAX)),
                     group_size=_group_size(b, body.group_size)))
@@ -1309,7 +1309,7 @@ def mobile_staff_update(request: Request, item_id: int, body: StaffIn):
         # an example person turned into a second real one, by any field: seats and group size count too
         if free_plan.breaks_plan(s, b.id, before):
             s.rollback()
-            return _fail(409, free_plan.TOO_MANY)
+            return _fail(409, free_plan.too_many(b.niche))
         s.commit()
         return _people(s, b)
 
@@ -1704,14 +1704,14 @@ def mobile_ai_switch(request: Request, item_id: int, body: AiSwitchIn):
 def _logins(s: Session, b: Business) -> dict:
     """The business's staff logins and the people a login can be linked to. Not the sign-up example's people: a
     master's login is for a real master. `company` is what staff type as the company login."""
-    from .accounts import MIN_PASSWORD
+    from .accounts import MIN_PASSWORD, masters_here
 
     users = s.exec(select(PanelUser).where(PanelUser.business_id == b.id).order_by(PanelUser.id)).all()
     people = s.exec(select(Staff).where(Staff.business_id == b.id, Staff.active == True).order_by(Staff.name)).all()  # noqa: E712
     names = {x.id: x.name for x in people}
     example = example_staff_ids(s, b)
     return {"company": b.slug, "min_password": MIN_PASSWORD,
-            "masters": get_pack(b.niche).has("booking") and not get_pack(b.niche).has("stay"),
+            "masters": masters_here(b),
             "people": [{"id": x.id, "name": x.name} for x in people if x.id not in example],
             "users": [{"id": u.id, "name": u.name, "login": u.login, "active": u.active, "staff_id": u.staff_id,
                        "staff_name": names.get(u.staff_id, "") if u.staff_id else "",
