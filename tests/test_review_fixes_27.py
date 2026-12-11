@@ -85,7 +85,7 @@ def test_kyrgyz_sentences_name_the_apps_sections_in_kyrgyz():
     assert "саат 12:00 болгуча" in period_ky.kyrgyz(
         "Пробный период закончился 16.11. ИИ отвечает клиентам до 19.11 12:00, потом остановится.")
     assert errors_ky.kyrgyz("Бронируем с 28.11.2026 и не дальше чем на год вперёд.").startswith("28.11.2026 күндөн баштап")
-    assert "«Төлөм»" in errors_ky.kyrgyz(free_plan.TOO_MANY) and "«Төлөм»" in errors_ky.kyrgyz(free_plan.TOO_MANY_EXAMPLE)
+    assert "«Төлөм»" in errors_ky.kyrgyz(free_plan.too_many("dental")) and "«Төлөм»" in errors_ky.kyrgyz(free_plan.too_many_example("dental"))
 
 
 def test_the_place_card_opens_the_pages_in_the_apps_language(client, business):

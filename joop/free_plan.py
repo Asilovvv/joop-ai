@@ -16,6 +16,7 @@ from __future__ import annotations
 from sqlmodel import Session, select
 
 from .models import SignatureClick, Staff, Subscription
+from .niches import get_pack
 
 FREE, PRO = "free", "pro"
 MAX_STAFF = 1
@@ -67,9 +68,17 @@ def clicks(session: Session, business_id: int, since) -> int:
         SignatureClick.business_id == business_id, SignatureClick.created_at >= since)).one() or 0
 
 
-TOO_MANY = "На бесплатном тарифе один мастер. Чтобы добавить второго, перейдите на платный тариф в разделе «Оплата»."
-TOO_MANY_EXAMPLE = ("На бесплатном тарифе один мастер, а в примере их несколько. Удалите лишних в разделе «Мастера» — или"
-                    " перейдите на платный тариф в разделе «Оплата».")
+def too_many(niche: str) -> str:
+    """No second row on the free plan, in the words of the business's own section: «Мастера», «Специалисты»,
+    «Номера» (one master is the plan's idea, but a clinic's section says «Врачи»)."""
+    return (f"На бесплатном тарифе в разделе «{get_pack(niche).resource_label}» одна строка. "
+            "Чтобы добавить вторую, перейдите на платный тариф в разделе «Оплата».")
+
+
+def too_many_example(niche: str) -> str:
+    """The sign-up example has several rows: confirming it as real would break the plan."""
+    return (f"На бесплатном тарифе в разделе «{get_pack(niche).resource_label}» одна строка, а в примере их несколько. "
+            "Удалите лишние — или перейдите на платный тариф в разделе «Оплата».")
 
 
 def breaks_plan(session: Session, business_id: int, before: int) -> bool:

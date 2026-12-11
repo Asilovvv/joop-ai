@@ -28,8 +28,10 @@ def test_every_fixed_refusal_of_the_app_api_has_its_kyrgyz():
     assert len(fixed) > 40
     assert [text for text in fixed if text not in errors_ky.KY_ERRORS] == []
     # the helpers' refusals the app API passes on as they are
-    for text in (free_plan.TOO_MANY, free_plan.TOO_MANY_EXAMPLE, schedule.ALTEGIO):
-        assert text in errors_ky.KY_ERRORS, text
+    assert schedule.ALTEGIO in errors_ky.KY_ERRORS
+    for niche in ("beauty", "dental", "hotel"):  # the free plan's refusals name the niche's own section
+        for text in (free_plan.too_many(niche), free_plan.too_many_example(niche)):
+            assert errors_ky.kyrgyz(text) != text and "«Төлөм»" in errors_ky.kyrgyz(text), text
     for text in ("Запись отменена: переносить нечего.", "Это то же самое время."):
         assert text in errors_ky.KY_ERRORS and text in Path(reschedule.__file__).read_text(encoding="utf-8")
     for text in ("Напишите имя сотрудника.", "Такой логин уже есть.", f"Не больше {accounts.MAX_USERS} входов на компанию.",
