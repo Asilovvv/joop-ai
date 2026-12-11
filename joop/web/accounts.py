@@ -15,6 +15,7 @@ from sqlmodel import Session, select
 
 from ..db import new_session
 from ..models import Business, PanelUser, Staff
+from ..niches import get_pack
 from ..security import hash_password
 from .app import _back, _business, _check_csrf, _flash, _own, _render
 
@@ -24,6 +25,14 @@ MIN_PASSWORD = 8
 MAX_USERS = 20
 
 
+def links_people(b: Business) -> bool:
+    """A login can be tied to one of the business's people only where customers book them for a time (a master, a
+    doctor): such a login sees that person's bookings. A yurt, a car, an event host or a courier has no bookings
+    of their own to see, and a login tied to one would land on an empty «Записи» and nothing else."""
+    pack = get_pack(b.niche)
+    return pack.has("booking") and not pack.has("stay")
+
+
 @router.get("/panel/accounts")
 def accounts_page(request: Request):
     with new_session() as s:
@@ -31,7 +40,8 @@ def accounts_page(request: Request):
         users = s.exec(select(PanelUser).where(PanelUser.business_id == b.id).order_by(PanelUser.id)).all()
         staff = s.exec(select(Staff).where(Staff.business_id == b.id, Staff.active == True).order_by(Staff.name)).all()  # noqa: E712
         names = {x.id: x.name for x in staff}
-        return _render(request, "accounts.html", "accounts", b, users=users, min_password=MIN_PASSWORD, staff=staff, staff_names=names)
+        return _render(request, "accounts.html", "accounts", b, users=users, min_password=MIN_PASSWORD,
+                       staff=staff if links_people(b) else [], staff_names=names)
 
 
 def add_login(s: Session, b: Business, name: str, login: str, password: str, staff_id: str) -> tuple[PanelUser | None, str]:
@@ -51,7 +61,7 @@ def add_login(s: Session, b: Business, name: str, login: str, password: str, sta
     if len(users) >= MAX_USERS:
         return None, f"Не больше {MAX_USERS} входов на компанию."
     master = s.get(Staff, int(staff_id)) if staff_id.isascii() and staff_id.isdigit() else None
-    linked = master.id if master and master.business_id == b.id else None
+    linked = master.id if master and master.business_id == b.id and links_people(b) else None
     user = PanelUser(business_id=b.id, name=name, login=login, password_hash=hash_password(password), staff_id=linked)
     s.add(user)
     return user, ""
