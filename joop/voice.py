@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Protocol
 
 import httpx
 
-from .channels.base import MAX_MEDIA_BYTES, IncomingMessage
+from .channels.base import MAX_MEDIA_BYTES, IncomingMessage, TooLarge
 from .config import Settings
 from .models import Business
 
@@ -75,6 +75,8 @@ def prepare(rt: "Runtime", business: Business, incoming: IncomingMessage) -> Inc
         if not audio or len(audio) > MAX_MEDIA_BYTES:
             return incoming
         text = transcriber.transcribe(audio)
+    except TooLarge:  # a long voice message: staff listen to it themselves
+        return incoming
     except Exception:  # recognition is a bonus: never lose the message because of it
         log.exception("Voice message of %s was not recognised", business.slug)
         return incoming
