@@ -35,6 +35,7 @@ PLACES: dict[str, tuple[str, ...]] = {
     # the airport by its own word: «Манас» alone is also a man's name and the epic
     "Аэропорт Манас": ("аэропорт манас", "манас аэропорт", "аэропорт", "airport"),
 }
+AIRPORT = "Аэропорт Манас"
 # A stem must start a word and may take a case ending: «Оша», «Ошко», «Бишкекке», «Нарынга», «Оштон», «Алма-Аты».
 FROM_ENDINGS = ("тан", "тен", "тон", "төн", "дан", "ден", "дон", "дөн", "нан", "нен", "нон", "нөн")  # Kyrgyz «from»
 TO_ENDINGS = ("ка", "ке", "ко", "кө", "га", "ге", "го", "гө", "а", "е", "о", "ө")  # Kyrgyz «to» (а/е after a vowel-final stem)
@@ -42,6 +43,10 @@ _ENDINGS = "(?:" + "|".join(sorted(set(FROM_ENDINGS + TO_ENDINGS + ("у", "ы", 
                                   key=len, reverse=True)) + ")?"
 # «Ош базар», «Бишкек Парк»: a place inside a city, not the city.
 _INSIDE = re.compile(r"\s+(?:базар\w*|рын(?:ок|ка|ке|ку)\b|парк\w*|молл\w*)", re.IGNORECASE)
+# «аэропорт Алматы», «Ош аэропорту», «ташкентского аэропорта»: an airport word next to another city, or after a city's
+# adjective, is that city's airport; only Bishkek's airport is Manas.
+_CITY_GAP = re.compile(r"\s+(?:г\.\s*|г\s+|города\s+)?", re.IGNORECASE)
+_ADJECTIVE = re.compile(r"(?<!бишкек)ск(?:ий|ого|ому|ом|ой)\s+$", re.IGNORECASE)
 _FROM_WORD = re.compile(r"(?:^|\s)(?:из|с|со|от)\s+$", re.IGNORECASE)
 _TO_WORD = re.compile(r"(?:^|\s)(?:в|во|до|на)\s+$", re.IGNORECASE)
 
@@ -54,6 +59,24 @@ def _pattern(spellings: tuple[str, ...]) -> re.Pattern:
 _PATTERNS = {place: _pattern(spellings) for place, spellings in PLACES.items()}
 
 
+def _another_airport(text: str, m: re.Match) -> bool:
+    """The airport word at `m` names another city's airport: it is not Manas, and that city stands for itself."""
+    if "манас" in m.group(0).lower():  # named: «аэропорт Манас», «Манас аэропорту»
+        return False
+    before, after = text[:m.start()], text[m.end():]
+    if _ADJECTIVE.search(before):
+        return True
+    gap = _CITY_GAP.match(after)
+    for place, pattern in _PATTERNS.items():
+        if place in (AIRPORT, "Бишкек"):
+            continue
+        if gap and pattern.match(after, gap.end()):
+            return True
+        if any(not before[c.end():].strip() for c in pattern.finditer(before)):
+            return True
+    return False
+
+
 def _mentions(text: str) -> list[tuple[int, str, str]]:
     """(position, place, "from" | "to" | "") for each city named in the text, in order; places inside a city skipped."""
     text = text or ""
@@ -61,6 +84,8 @@ def _mentions(text: str) -> list[tuple[int, str, str]]:
     for place, pattern in _PATTERNS.items():
         for m in pattern.finditer(text):
             if _INSIDE.match(text, m.end()):
+                continue
+            if place == AIRPORT and _another_airport(text, m):
                 continue
             word, before = m.group(0).lower(), text[:m.start()]
             if _FROM_WORD.search(before):  # Russian: «из Оша», «с Каракола»

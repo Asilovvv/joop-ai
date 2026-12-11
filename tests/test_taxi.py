@@ -49,6 +49,28 @@ def test_the_airport_is_a_place_and_a_name_is_not():
     assert routes.route_of("Аэропорт Манас — Бишкек, минивэн") == frozenset({"Аэропорт Манас", "Бишкек"})
 
 
+def test_another_citys_airport_is_that_city_not_manas():
+    """Independent review of 9 Dec: «аэропорт» alone was always Manas, so «из аэропорта Алматы в Бишкек» got the
+    Manas–Bishkek tariff as checked by the system."""
+    assert routes.route_in("Сколько стоит трансфер из аэропорта Алматы в Бишкек?") == ("Алматы", "Бишкек")
+    assert routes.route_in("Из аэропорта Ош до Бишкека") == ("Ош", "Бишкек")
+    assert routes.route_in("Из аэропорта г. Ош в Джалал-Абад") == ("Ош", "Джалал-Абад")
+    assert routes.route_in("Алматы аэропорттон Бишкекке канча?") == ("Алматы", "Бишкек")
+    assert routes.route_in("Из ташкентского аэропорта в Бишкек") is None  # a city we do not know: no route, no price
+    # Bishkek's own airport is Manas, by any name
+    assert routes.route_in("Из аэропорта в Бишкек") == ("Аэропорт Манас", "Бишкек")
+    assert routes.route_in("Из бишкекского аэропорта в Каракол") == ("Аэропорт Манас", "Каракол")
+
+
+def test_almaty_airport_gets_the_almaty_tariff(engine):
+    b = service()
+    llm = FakeLLM([AgentReply("8 000 сом седан.")])
+    say(b.id, "Сколько стоит трансфер из аэропорта Алматы в Бишкек?", llm, "t1")
+    system = llm.calls[0]["system"]
+    assert "Маршрут Алматы — Бишкек найден в прайсе (проверено системой):" in system
+    assert "Аэропорт Манас — Бишкек найден" not in system
+
+
 def test_the_route_hint_speaks_of_a_ride(engine):
     b = service()
     llm = FakeLLM([AgentReply("1 200 сом седан, 2 000 минивэн."), AgentReply("Талас уточнит диспетчер."), AgentReply("Откуда и куда?")])
