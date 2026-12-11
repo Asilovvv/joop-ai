@@ -43,11 +43,14 @@ def interval(orders: list[Order], items: dict[int, Service], lines: list[OrderLi
 def text(business: Business, order: Order, lines: list[OrderLine], kyrgyz: bool) -> str:
     when = utc_to_local(order.created_at, business.timezone)
     what = ", ".join(f"{line.quantity} × {line.name}" for line in lines)
+    delivered = order.mode == "delivery"  # a customer who collects at the counter is not promised a delivery
     if kyrgyz:  # проверить носителю
+        how = "ошол эле дарекке жөнөтөбүз" if delivered else "буйрутма беребиз, мурункудай өзүңүз алып кетесиз"
         return (f"Саламатсызбы! Акыркы буйрутмаңыз №{order.id} {when:%d.%m} болгон: {what}. Кайталайлыбы? "
-                "«Ооба» деп жазыңыз — ошол эле дарекке жөнөтөбүз. Эскертме керек болбосо, «стоп» деп жазыңыз.")
-    return (f"Здравствуйте! Ваш прошлый заказ №{order.id} от {when:%d.%m}: {what}. Повторить? Ответьте «да» — оформим "
-            "на тот же адрес. Если напоминания не нужны, напишите «стоп».")
+                f"«Ооба» деп жазыңыз — {how}. Эскертме керек болбосо, «стоп» деп жазыңыз.")
+    how = "оформим на тот же адрес" if delivered else "оформим, заберёте сами, как в прошлый раз"
+    return (f"Здравствуйте! Ваш прошлый заказ №{order.id} от {when:%d.%m}: {what}. Повторить? Ответьте «да» — {how}. "
+            "Если напоминания не нужны, напишите «стоп».")
 
 
 def send_due(session: Session, rt: "Runtime", business: Business, now_utc: datetime) -> dict[str, int]:
