@@ -124,7 +124,7 @@ def test_the_demo_address_and_phone_are_never_published_by_the_confirm_button(se
                 "впишите свои") in home
         assert "Это наши настоящие данные" in home and "(кнопка ниже их не подтвердит, а уберёт)" in home
         settings_page = re.sub(r"\s+", " ", c.get("/panel/settings").text)
-        assert "Ещё из примера: адрес, телефон, описание компании, часы работы, порядок записи, условия заказа." in settings_page
+        assert "Ещё из примера: адрес, телефон, описание компании, часы работы, порядок заказа, условия заказа." in settings_page
         assert "Контакты из примера придуманы — впишите свои." in settings_page and "Часы и правила впишите сами" in settings_page
         page = re.sub(r"\s+", " ", c.post("/panel/example/ok", data={"csrf": csrf_of(home)}).text)
         assert "Адрес, телефон, описание компании из примера убраны — впишите свои в «Настройках»." in page
