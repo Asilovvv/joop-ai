@@ -219,6 +219,9 @@ class Message(SQLModel, table=True):
     created_at: NaiveDatetime = Field(default_factory=utcnow, index=True)
     off_hours: bool = False
     external_id: str = Field(default="", index=True)
+    # A customer's photo, video, file or voice message: where its channel keeps it (Telegram file_id, WhatsApp media id,
+    # Instagram URL). Staff open it from the panel (joop/web/media.py); Joop stores no copy.
+    media_ref: str = ""
     author: str = ""  # who of the staff wrote it, for replies sent from the panel
     # Claude usage for AI replies (thinking tokens count as output)
     input_tokens: int = 0

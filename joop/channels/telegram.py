@@ -29,6 +29,17 @@ MEDIA_LABELS = {
 }
 
 
+# What the customer sent that staff can open from the panel (joop/web/media.py) or the AI can hear (joop/voice.py).
+DOWNLOADABLE = {"voice", "audio", "video_note", "video", "photo", "document"}
+
+
+def _file_id(media: Any) -> str:
+    """Telegram's id of the file: a photo comes in several sizes, the largest last."""
+    if isinstance(media, list):
+        media = media[-1] if media else None
+    return str(media.get("file_id") or "") if isinstance(media, dict) else ""
+
+
 BUSINESS_PREFIX = "bc:"  # chat_id of a chat in the owner's personal account: bc:<business_connection_id>:<chat id>
 ALLOWED_UPDATES = ["message", "business_message", "business_connection"]
 
@@ -86,7 +97,7 @@ def _body(msg: dict[str, Any], chat_id: str, name: str, external_id: str) -> Inc
     for key, label in MEDIA_LABELS.items():
         if key in msg:
             caption = (msg.get("caption") or "").strip()
-            ref = str((msg.get(key) or {}).get("file_id") or "") if key in {"voice", "audio"} and isinstance(msg.get(key), dict) else ""
+            ref = _file_id(msg.get(key)) if key in DOWNLOADABLE else ""
             return IncomingMessage("telegram", chat_id, "media", caption, name, external_id, label, ref)
     return None
 

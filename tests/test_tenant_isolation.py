@@ -617,6 +617,11 @@ PUBLIC = {
 REVIEWED = {
     "GET /m/{slug}/book · slot": "the time is looked up among the business's own free times; another's shows the list again",
     "GET /m/{slug}/book · staff": "a filter of the business's own free times",
+    # The survey's own message has no file, so its own row answers 404 too; tests/test_customer_media.py proves it.
+    "GET /panel/conversations/{conv_id}/media/{message_id} · conv_id": "the dialogue is the business's own (_own), "
+                                                                       "or 404 before any file is fetched",
+    "GET /panel/conversations/{conv_id}/media/{message_id} · message_id": "a customer's message of that very dialogue "
+                                                                          "with a file, or 404 before any file is fetched",
 }
 
 

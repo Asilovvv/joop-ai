@@ -183,7 +183,7 @@ def _answer(rt: Runtime, business_id: int, incoming: IncomingMessage, now_utc: d
     # first) and lasts until the reply is sent: two messages in a row are answered in that order, not the second
     # reply first because the first one's send was slower.
     with chat_turn(business_id, incoming.channel, incoming.chat_id):
-        if incoming.kind == "media" and incoming.media_ref:  # a voice message: recognise it before the engine sees it
+        if incoming.kind == "media" and incoming.media_ref and incoming.media_label in voice.VOICE_LABELS:  # recognise it first
             with new_session() as session:
                 found = session.get(Business, business_id)
                 # Recognition costs money: not for a duplicate webhook delivery, a switched-off bot or a lapsed subscription.
