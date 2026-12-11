@@ -58,6 +58,27 @@
   {% endfor %}
 </section>
 {% endif %}
+{% if review %}
+<section class="card gaps review" id="review">
+  <h2>Разбор недели</h2>
+  <p class="muted small">Диалоги за 7 дней, где ИИ ответил, а клиент ушёл без записи, заказа или заявки. Прочитайте: если ИИ ответил не так, напишите, как надо, — ответ попадёт в частые вопросы, и следующему клиенту ИИ ответит так. Если всё верно, отметьте — диалог уйдёт из списка.</p>
+  {% for r in review %}
+  <div class="gap">
+    <p class="small muted">{{ r.at.strftime('%d.%m %H:%M') }} · {{ channel_names.get(r.channel, r.channel) }}{% if r.customer %} · {{ r.customer }}{% endif %} · <a href="/panel/conversations/{{ r.conversation_id }}">весь диалог</a></p>
+    <div class="dialog">{% for role, text in r.lines %}<p class="small"><b>{{ 'Клиент' if role == 'customer' else 'ИИ' }}:</b> <span{% if role == 'customer' and r.kyrgyz %} lang="ky"{% endif %}>{{ text }}</span></p>{% endfor %}</div>
+    <form class="row c3" method="post" action="/panel/faq/review/{{ r.conversation_id }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input name="question" value="{{ '' if r.kyrgyz else r.question }}" placeholder="Вопрос по-русски" aria-label="Вопрос" required>
+      <input name="question_ky" value="{{ r.question if r.kyrgyz else '' }}" placeholder="По-кыргызски" aria-label="Вопрос по-кыргызски">
+      <input name="answer" placeholder="Как ИИ должен был ответить" aria-label="Как ИИ должен был ответить" required>
+      <div class="row-tail"><button class="btn small" type="submit" name="action" value="teach">В частые вопросы</button>
+        <button class="btn small ghost" type="submit" name="action" value="ok" formnovalidate>Всё верно</button></div>
+    </form>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
 <section class="card" id="add">
   <h2>Добавить вопрос</h2>
   <form class="row c3" method="post" action="/panel/faq">
