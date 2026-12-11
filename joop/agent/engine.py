@@ -53,7 +53,24 @@ def takeover_pause(business: Business) -> timedelta:
 
 # Fixed replies sent without the model: both languages, since we do not know which one the customer reads.
 # The Kyrgyz lines should be checked by a native speaker.
-TEXT_ONLY_REPLY = (
+# A photo, a video, a file or a voice message the AI could not hear, sent without words: a person looks at it, and the
+# AI asks for the request in text, in the words of what this business's customers come for (Pack.promise).
+_HELPS_WITH = {"booking": ("жазылууга", "с записью"), "order": ("буйрутма берүүгө", "с заказом"),
+               "stay": ("брондоого", "с бронью"), "request": ("өтүнмө калтырууга", "с заявкой")}
+
+
+def text_only_reply(promise: str) -> str:
+    ky, ru = _HELPS_WITH[promise]
+    return (f"Азырынча текстти гана окуйм, бул билдирүүнү кызматкерге өткөрдүм. Эмне керек экенин текст менен жазыңыз — "
+            f"дароо {ky} жардам берем.\n"
+            f"Я пока читаю только текст, а это сообщение передал сотруднику. Напишите текстом, что нужно, — и я сразу "
+            f"помогу {ru}.")
+
+
+TEXT_ONLY_REPLIES = frozenset(text_only_reply(promise) for promise in _HELPS_WITH)
+TEXT_ONLY_REPLY = text_only_reply("booking")
+# What every business sent before 12 Dec 2026: still in stored chats, still not an answer (joop/pilot.py).
+OLD_TEXT_ONLY_REPLY = (
     "Азырынча текст билдирүүлөрдү гана түшүнөм. Сураныч, текст менен жазыңыз.\n"
     "Я пока понимаю только текстовые сообщения. Напишите, пожалуйста, текстом — и я сразу помогу с записью."
 )
@@ -308,9 +325,18 @@ def _handle_incoming(
 
     if incoming.kind == "media":
         label = incoming.media_label or "вложение"
+        if text:  # «сделайте кружку с этим фото к пятнице»: the AI answers the words, a person looks at the photo
+            lead = _add_lead(session, business, conv, "media", f"Клиент прислал {label} с подписью. ИИ ответил на подпись, "
+                             f"а {label} не видит: посмотрите в диалоге.", now, off)
+            outcome = _model_reply(session, business, conv, incoming.channel, text, now, get_llm, base_url, get_altegio,
+                                   intake.capture(session, conv, text, now))
+            outcome.admin_notes.insert(0, _lead_note(business, conv, lead, off))
+            outcome.lead_id = outcome.lead_id or lead.id
+            return outcome
         lead = _add_lead(session, business, conv, "media", f"Клиент прислал: {label}. Нужно ответить вручную.", now, off)
-        _add_message(session, business, conv, "ai", TEXT_ONLY_REPLY, now, off)
-        return Outcome(reply=TEXT_ONLY_REPLY, admin_notes=[_lead_note(business, conv, lead, off)], lead_id=lead.id)
+        reply = text_only_reply(get_pack(business.niche).promise)
+        _add_message(session, business, conv, "ai", reply, now, off)
+        return Outcome(reply=reply, admin_notes=[_lead_note(business, conv, lead, off)], lead_id=lead.id)
 
     if not text:
         return Outcome(skipped="empty")
