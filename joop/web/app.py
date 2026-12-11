@@ -252,7 +252,7 @@ def _business(s: Session, request: Request) -> Business:
         if request.url.path.startswith(OWNER_ONLY):
             raise HTTPException(status_code=403, detail="Этот раздел открывает только владелец: войдите паролем компании.")
         path = request.url.path
-        if user.staff_id and path != "/panel" and not path.startswith(MASTER_PATHS):
+        if user.staff_id and get_pack(business.niche).ties_logins and path != "/panel" and not path.startswith(MASTER_PATHS):
             raise HTTPException(status_code=403, detail="Этот раздел мастеру не открыт: здесь данные всей компании.")
     return business
 
@@ -267,7 +267,10 @@ def _staff_scope(s: Session, request: Request) -> int | None:
     if uid is None:
         return None
     user = s.get(PanelUser, uid)
-    return user.staff_id if user and user.staff_id else None
+    if not user or not user.staff_id:
+        return None
+    business = s.get(Business, user.business_id)
+    return user.staff_id if business and get_pack(business.niche).ties_logins else None
 
 
 def _own_booking(s: Session, request: Request, item_id: int, business_id: int) -> Booking:
@@ -664,7 +667,7 @@ def login(request: Request, slug: str = Form(""), password: str = Form(""), user
         request.session["opw"] = owner_mark(business)
         if account is not None:
             request.session["uid"], request.session["who"] = account.id, account.name
-            request.session["master"] = bool(account.staff_id)
+            request.session["master"] = bool(account.staff_id) and get_pack(business.niche).ties_logins
             request.session["pw"] = account.password_hash[-16:]
             account.last_login_at = utcnow()
             s.add(account)

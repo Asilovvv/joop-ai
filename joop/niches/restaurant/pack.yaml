@@ -4,6 +4,7 @@ catalog_label: Меню
 catalog_item: блюдо
 resource_label: Столы
 resource_item: стол
+resources_are_people: false  # customers book a table, not a person
 outcomes: [booking, request, order, handoff]
 party_size: true
 order_modes: [pickup, delivery]

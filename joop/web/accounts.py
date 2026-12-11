@@ -26,11 +26,8 @@ MAX_USERS = 20
 
 
 def links_people(b: Business) -> bool:
-    """A login can be tied to one of the business's people only where customers book them for a time (a master, a
-    doctor): such a login sees that person's bookings. A yurt, a car, an event host or a courier has no bookings
-    of their own to see, and a login tied to one would land on an empty «Записи» and nothing else."""
-    pack = get_pack(b.niche)
-    return pack.has("booking") and not pack.has("stay")
+    """A login can be tied to one of the business's people only where customers book them for a time (Pack.ties_logins)."""
+    return get_pack(b.niche).ties_logins
 
 
 @router.get("/panel/accounts")

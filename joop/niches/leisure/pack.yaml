@@ -4,6 +4,7 @@ catalog_label: Прайс
 catalog_item: услуга
 resource_label: Комнаты и дорожки
 resource_item: комната
+resources_are_people: false  # customers book a room or lane, not a person
 outcomes: [booking, request, handoff]
 party_size: true
 rules:
