@@ -156,10 +156,12 @@ def digest_text(session: Session, business: Business, now_utc: datetime) -> str 
         made = f"заявок через ИИ {stats['requests'] + stats['qualified']}, "
     else:
         made = f"записей через ИИ {stats['bookings']} (в нерабочее время {stats['off_hours_bookings']}), "
+    # A request the AI qualified is counted once: among the AI's results where it is one, as the weekly report does.
+    for_staff = stats["leads"] - stats["qualified"] if made.startswith("заявок") else stats["leads"]
     lines = [
         f"Сводка «{business.name}» на {now_local:%d.%m}",
         f"За сутки: диалогов {stats['conversations']} (в нерабочее время {stats['off_hours_conversations']}), "
-        f"{made}заявок администратору {stats['leads']}.",
+        f"{made}заявок администратору {for_staff}.",
     ]
     still_open = nudges.open_count(session, business, now_utc)
     if still_open:
