@@ -27,6 +27,8 @@ WA_MEDIA_LABELS = {
     "location": "геолокация",
     "contacts": "контакт",
 }
+WA_FILES = {"audio", "image", "video", "document"}  # kept by media id: voice is heard (joop/voice.py), the rest opened by staff
+IG_FILES = {"audio", "image", "video", "file"}  # kept by URL, the same way
 MEDIA_HOSTS = ("fbcdn.net", "fbsbx.com", "cdninstagram.com", "facebook.com", "instagram.com")  # where Meta keeps attachments
 IG_MEDIA_LABELS = {
     "audio": "голосовое сообщение",
@@ -113,7 +115,8 @@ def parse_whatsapp(payload: dict[str, Any]) -> list[tuple[str, IncomingMessage]]
                     ):
                         previous.text += "\n" + text
                         continue
-                    ref = str((m.get("audio") or {}).get("id") or "") if isinstance(m.get("audio"), dict) else ""
+                    media = m.get(m.get("type", "")) if m.get("type") in WA_FILES else None
+                    ref = str(media.get("id") or "") if isinstance(media, dict) else ""
                     out.append(
                         (
                             phone_number_id,
@@ -169,7 +172,7 @@ def parse_instagram(payload: dict[str, Any]) -> list[tuple[str, IncomingMessage]
             if attachments:
                 kind = (attachments[0] or {}).get("type", "")
                 label = IG_MEDIA_LABELS.get(kind, "вложение")
-                url = str(((attachments[0] or {}).get("payload") or {}).get("url") or "") if kind == "audio" else ""
+                url = str(((attachments[0] or {}).get("payload") or {}).get("url") or "") if kind in IG_FILES else ""
                 out.append((target, IncomingMessage("instagram", sender, "media", "", "", external_id, label, url)))
     return out
 

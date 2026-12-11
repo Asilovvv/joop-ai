@@ -268,7 +268,8 @@ def _handle_incoming(
     stored = (voice.STORED_PREFIX + text) if incoming.transcribed else text
     if incoming.kind == "media":
         stored = f"[{incoming.media_label or 'вложение'}]" + (f" {text}" if text else "")
-    _add_message(session, business, conv, "customer", stored, now, off, incoming.external_id)
+    said = _add_message(session, business, conv, "customer", stored, now, off, incoming.external_id)
+    said.media_ref = incoming.media_ref[:2000]  # staff open the photo, file or voice from the panel (joop/web/media.py)
     said_before = conv.last_customer_at  # «стоп» as the first word after what we sent unasked (broadcasts.opt_change)
     conv.last_customer_at = now
     if incoming.user_name and not conv.display_name:

@@ -162,6 +162,15 @@ templates.env.filters["forms"] = plural  # {{ n|forms('диалог', 'диал�
 templates.env.filters["phone"] = display_phone  # +996 777 444 555
 
 
+def _media_link(text: str) -> str:
+    from .media import link_label
+
+    return link_label(text)
+
+
+templates.env.filters["media_link"] = _media_link  # «Открыть фото» under a customer's attachment (joop/web/media.py)
+
+
 def spheres(n: int) -> str:
     """«35 сфер», «41 сфера», «42 сферы»."""
     if n % 10 == 1 and n % 100 != 11:
@@ -2686,6 +2695,9 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None,
     from .accounts import router as accounts_router
 
     app.include_router(accounts_router)
+    from .media import router as media_router
+
+    app.include_router(media_router)
     from .api import router as api_router
 
     app.include_router(api_router)
