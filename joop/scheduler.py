@@ -10,6 +10,7 @@ from sqlmodel import Session, select
 
 from . import altegio, api, billing, broadcasts, cash, confirm, crm, deposits, founder_calls, founder_digest, funnel, health, holds, holidays, missed_calls, nudges, offsite, ops, period_end, recovery, reorders, restock, samples, trust, unfinished
 from . import gaps as empty_slots
+from . import weekly_review
 from .db import free, new_session
 from . import dispatch
 from .dispatch import notify_admins
@@ -255,6 +256,11 @@ def weekly_report_text(session: Session, business: Business, now_utc: datetime) 
         many = "не меньше " if len(gaps) >= GAPS_SHOWN else ""
         lines.append(f"Вопросы клиентов, на которые у ИИ не было ответа: {many}{len(gaps)} (панель, раздел «Вопросы»). "
                      "Ответьте один раз — и дальше ИИ будет отвечать на них сам.")
+    review = weekly_review.pending(session, business, now_utc)
+    if review:
+        many = "не меньше " if len(review) >= weekly_review.SHOWN else ""
+        lines.append(f"Разбор недели: {many}{_ru(len(review), 'диалог', 'диалога', 'диалогов')}, где ИИ ответил, а клиент ушёл "
+                     "без результата (панель, «Вопросы» → «Разбор недели»). Если ИИ ответил не так, напишите, как надо.")
     return "\n".join(lines)
 
 

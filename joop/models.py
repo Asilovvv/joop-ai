@@ -186,6 +186,7 @@ class Conversation(SQLModel, table=True):
     created_at: NaiveDatetime = Field(default_factory=utcnow)
     broadcast_opt_out: bool = False  # the customer answered "стоп" to a broadcast (joop/broadcasts.py)
     reviewed_at: Optional[NaiveDatetime] = None  # a person first opened this dialogue in the panel (joop/retention.py)
+    ai_checked_at: Optional[NaiveDatetime] = None  # the owner read it in «Разбор недели» (joop/weekly_review.py)
     followup_at: Optional[NaiveDatetime] = None  # the one follow-up to a customer who asked and went quiet (joop/unfinished.py)
     invited_at: Optional[NaiveDatetime] = None  # last invitation into an empty slot sent from «Пустые окна» (joop/gaps.py)
     # the business last wrote first with what the customer did not ask for and may refuse: a rating request, an invitation,
