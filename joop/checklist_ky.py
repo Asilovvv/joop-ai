@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import Any
 
 from .models import Business
-from .niches import Pack
+from .niches import Pack, get_pack
 from .web.menu import PEOPLE_KY
 
 CATALOG_KY = {  # pack.catalog_label
@@ -21,7 +21,10 @@ CATALOG_KY = {  # pack.catalog_label
     "Абонементы и услуги": "Абонементтер жана кызматтар", "Номера и цены": "Бөлмөлөр жана баалар",
     "Занятия и абонементы": "Сабактар жана абонементтер", "Группы и цены": "Топтор жана баалар",
     "Анализы и цены": "Анализдер жана баалар", "Объекты": "Объекттер", "Меню": "Меню", "Туры": "Турлар",
+    "Юрты и цены": "Боз үйлөр жана баалар",
 }
+POLICY_KY = {"booking": "жазылуу тартиби", "order": "буйрутма тартиби", "stay": "брондоо тартиби",  # Pack.promise
+             "request": "өтүнмө менен иштөө тартиби"}
 ONLINE_KY = {"QR-меню": "QR-меню", "Каталог онлайн": "Онлайн каталог", "Прайс онлайн": "Онлайн баалар"}  # pack.online_label
 
 WORDS_KY = {"address": "дарек", "phone": "телефон", "hours": "иш убактысы"}
@@ -43,7 +46,7 @@ def _contacts(step: dict, b: Business) -> tuple[str, str]:
         left.append(f"иш убактысы (азыр мисалдан: {b.hours_text})")
     left += [f"{WORDS_KY[f]} (азыр мисалдан: {getattr(b, f)})" for f in ("address", "phone") if f in example]
     if "policy" in example:
-        left.append(f"жазылуу тартиби (азыр мисалдан: {b.booking_policy})")
+        left.append(f"{POLICY_KY[get_pack(b.niche).promise]} (азыр мисалдан: {b.booking_policy})")
     if "order" in example:
         terms = [form.format(value) for form, value in (("минималдуу буйрутма {} сом", b.min_order),
                                                          ("жеткирүү {} сом", b.delivery_fee),
@@ -59,6 +62,8 @@ def _act(pack: Pack) -> str:
         return "залды күнгө брондоңуз"
     if pack.rental:
         return "машина брондоңуз"
+    if pack.stay_kind == "yurt":
+        return "боз үй брондоңуз"
     if pack.has("stay"):
         return "бөлмө брондоңуз"
     if pack.has("order") and not pack.has("booking"):
