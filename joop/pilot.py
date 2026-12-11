@@ -20,7 +20,7 @@ from sqlalchemy import func
 from sqlmodel import Session, select
 
 from . import billing
-from .agent.engine import ERROR_REPLY, TEXT_ONLY_REPLY
+from .agent.engine import ERROR_REPLY, OLD_TEXT_ONLY_REPLY, TEXT_ONLY_REPLIES
 from .models import Booking, Business, Lead, Message, Order, Stay, Subscription
 from .niches import get_pack
 from .stats import not_test, real_messages
@@ -99,7 +99,7 @@ def report(session: Session, since_utc: datetime, until_utc: datetime, now_utc: 
 
     asked: dict[int, datetime] = {}  # conversation -> its first customer message in the period
     answered: set[int] = set()
-    not_an_answer = {ERROR_REPLY, TEXT_ONLY_REPLY}  # fallbacks the customer gets when the AI could not answer
+    not_an_answer = {ERROR_REPLY, OLD_TEXT_ONLY_REPLY, *TEXT_ONLY_REPLIES}  # fallbacks when the AI could not answer
     for bid, conv_id, at, off, role, cost, text in session.exec(select(
             Message.business_id, Message.conversation_id, Message.created_at, Message.off_hours, Message.role, Message.cost_usd,
             Message.text,

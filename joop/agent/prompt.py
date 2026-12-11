@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date, datetime
 from typing import Sequence
 
@@ -228,12 +229,25 @@ def build_system_prompt(
     return "\n".join(out)
 
 
+# An attachment as the engine stores it, «[фото] подпись»: the AI cannot see or hear it, a person looks at it, so the
+# model is told so (the panel keeps the short label). A transcribed voice message («[голосовое] …», joop/voice.py) is
+# words the AI reads.
+_ATTACHMENT = re.compile(r"\[(?!голосовое\])([^\]\n]{2,40})\](?:\s|$)")
+
+
+def _readable(text: str) -> str:
+    m = _ATTACHMENT.match(text or "")
+    if not m:
+        return text
+    return f"(клиент прислал: {m.group(1)}; ты это не видишь, его посмотрит сотрудник) {text[m.end():].strip()}".strip()
+
+
 def build_history(messages: Sequence[Message]) -> list[dict]:
     """Map stored messages to Messages API turns: alternate roles, start and end with the customer."""
     turns: list[dict] = []
     for m in messages:
         if m.role == "customer":
-            role, text = "user", m.text
+            role, text = "user", _readable(m.text)
         elif m.role == "ai":
             role, text = "assistant", m.text
         elif m.role == "staff":
