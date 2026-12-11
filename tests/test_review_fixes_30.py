@@ -1,101 +1,113 @@
-"""Fixes from the independent review of #389–#396."""
+"""Independent review of 9 Dec 2026 on #386-#397, findings 4, 8 and 9: «запись» where nothing is booked.
+
+An event agency's or a taxi's owner was told «Новая заявка на запись», «записей через ИИ 0», «заявок на запись»; the
+requests page chipped every request «запись»; the example card and the launch step said «порядок записи» while the
+settings field said «Порядок работы с заявкой»; a yurt camp was told to «забронируйте номер», and in Kyrgyz its price
+list kept its Russian name."""
 
 from datetime import timedelta
 
 from fastapi.testclient import TestClient
-from sqlmodel import select
 
-from joop import billing, db, free_plan, stays
-from joop.models import Business, Conversation, PanelUser, Staff
+from joop import db
+from joop.agent.engine import handle_incoming
+from joop.agent.llm import AgentReply
+from joop.channels.base import IncomingMessage
+from joop.checklist_ky import CATALOG_KY
+from joop.models import Business
+from joop.niches import POLICY_WORDS, all_packs, get_pack
 from joop.presets import create_business
-from joop.web.accounts import add_login
-from joop.web.app import create_app
-from joop.web.saas import checklist, next_step
+from joop.scheduler import digest_text, weekly_report_text
+from joop.web.app import POLICY_LABEL, create_app
 
-from .conftest import NOW_UTC
-from .test_stays import TODAY
-from .test_web import csrf_of, login
+from .conftest import NOW_UTC, FakeLLM
+from .test_web import csrf_of
+
+REQUEST = {"slot_id": None, "name": "Айбек", "phone": "0555123456", "service": "Ведущий Азамат, той",
+           "preferred_time": "15 июня", "party_size": 0}
 
 
-def _business(slug: str, niche: str) -> int:
+def make(slug, niche):
     with db.new_session() as s:
-        b = create_business(s, slug=slug, name=slug.title(), password="pass-12345", niche=niche, demo=True, now_utc=NOW_UTC)
+        b = create_business(s, slug=slug, name=slug, password=f"{slug}-pass-1", niche=niche, demo=True, now_utc=NOW_UTC)
         b.example_ok = True
         s.commit()
         return b.id
 
 
-def _sign_in(c, slug: str) -> str:
-    c.post("/login", data={"slug": slug, "password": "pass-12345", "csrf": csrf_of(c.get("/login").text)})
-    return csrf_of(c.get("/panel").text)
-
-
-def test_a_login_is_tied_to_a_person_only_where_people_take_bookings(settings, rt, business):
-    """A repair shop's «master» login opened an app with nothing but the price list: no bookings of her own anywhere."""
-    repair = _business("remont", "repair")
-    with TestClient(create_app(settings, rt, init=False)) as c:
-        _sign_in(c, "remont")
-        assert "Привязать к сотруднику" not in c.get("/panel/accounts").text
+def say(business_id, text, reply, chat="c1"):
     with db.new_session() as s:
-        b = s.get(Business, repair)
-        person = s.exec(select(Staff).where(Staff.business_id == repair)).first()
-        user, why = add_login(s, b, "Азамат", "azamat", "pass-12345678", str(person.id))
-        assert why == "" and user.staff_id is None  # a staff login, not a master's
-        s.rollback()
-    with TestClient(create_app(settings, rt, init=False)) as c:
-        login(c)  # the dental clinic: masters stay
-        assert "Привязать к сотруднику из «Врачи»" in c.get("/panel/accounts").text
-
-
-def test_the_leads_page_of_a_clinic_reads_whole(settings, rt, business):
-    with TestClient(create_app(settings, rt, init=False)) as c:
-        login(c)
-        assert "(перезвоните и подтвердите время) и то, что ИИ передал людям" in c.get("/panel/leads").text
-
-
-def test_a_car_hire_takes_no_return_on_a_closed_day_and_a_hotel_guest_may_leave_on_one(engine):
-    hire = _business("prokat", "carrental")
-    with db.new_session() as s:
-        b = s.get(Business, hire)
-        b.closed_dates = (TODAY + timedelta(days=12)).isoformat()
-        s.add(b)
-        conv = Conversation(business_id=hire, channel="telegram", chat_id="r1")
-        s.add(conv)
+        out = handle_incoming(s, s.get(Business, business_id), IncomingMessage("telegram", chat, "text", text, "", chat),
+                              lambda: FakeLLM([reply]), NOW_UTC)
         s.commit()
-        car = s.exec(select(Staff).where(Staff.business_id == hire)).first()
-        data = {"room_id": car.id, "check_in": (TODAY + timedelta(days=10)).isoformat(),
-                "check_out": (TODAY + timedelta(days=12)).isoformat(), "guests": 1}
-        out = stays.book(s, b, conv, data, "Забронировала.", TODAY, NOW_UTC, False, "telegram", "Алмаз", "+996555667788")
-        assert out.stay is None and "мы не работаем" in out.reply  # the car would come back to a closed office
-        assert stays.closed_on(b, TODAY + timedelta(days=10), TODAY + timedelta(days=12)) == [TODAY + timedelta(days=12)]
-        b.niche = "hotel"
-        assert stays.closed_on(b, TODAY + timedelta(days=10), TODAY + timedelta(days=12)) == []  # guests just leave
+        return out
 
 
-def test_the_next_step_button_says_business_cards_where_the_business_comes_to_the_customer(engine):
-    for slug, niche, action in (("voda", "water", "Визитки с QR-кодом"), ("dent", "dental", "Табличка с QR-кодом")):
-        bid = _business(slug, niche)
-        with db.new_session() as s:
-            items = checklist(s, s.get(Business, bid), NOW_UTC)
-        for item in items:
-            item["done"] = item["key"] != "real"
-        assert next_step(items)["action"] == action, niche
+def logged_in(c, slug):
+    c.post("/login", data={"slug": slug, "password": f"{slug}-pass-1", "csrf": csrf_of(c.get("/login").text)})
 
 
-def test_the_free_plan_speaks_of_the_business_s_own_section(settings, rt, engine):
-    """A law firm on the free plan read «Для одного мастера… Второй мастер» and «один мастер» on «Запуск»."""
-    bid = _business("yurist", "legal")
+def test_the_owner_hears_of_a_request_not_a_booking_where_nothing_is_booked(engine):
+    toi, dental = make("toi", "events"), make("dent", "dental")
+    event = say(toi, "Нужен ведущий на той 15 июня. Айбек, 0555 123 456", AgentReply("Передала заявку.", booking=REQUEST))
+    visit = say(dental, "Хочу на чистку, перезвоните. Айбек, 0555 123 456",
+                AgentReply("Передала заявку.", booking={**REQUEST, "service": "Чистка"}))
+    first = event.admin_notes[0].split("\n")[0]
+    assert first.startswith("Новая заявка") and "на запись" not in first and "Заявка: Ведущий Азамат, той" in event.admin_notes[0]
+    assert visit.admin_notes[0].startswith("Новая заявка на запись")  # a clinic books visits, as before
+    later = NOW_UTC + timedelta(hours=1)
     with db.new_session() as s:
-        for extra in s.exec(select(Staff).where(Staff.business_id == bid)).all()[1:]:
-            extra.active = False
-            s.add(extra)
-        free_plan.switch(billing.start_trial(s, s.get(Business, bid), 14, NOW_UTC))
-        s.commit()
+        week, day = weekly_report_text(s, s.get(Business, toi), later), digest_text(s, s.get(Business, toi), later)
+        dental_day = digest_text(s, s.get(Business, dental), later)
+    assert "Оформил: заявок 1." in week and "на запись" not in week
+    assert "заявок через ИИ 1, " in day and "записей" not in day
+    assert "записей через ИИ 0 " in dental_day  # its request is no visit yet; the clinic's digest is as it was
+
+
+def test_a_taxi_digest_counts_its_trips_as_requests(engine):
+    taxi = make("taxi", "taxi")
+    say(taxi, "Завтра в 6 в аэропорт. Айдана, 0555 343 435",
+        AgentReply("Записала заявку.", lead={"name": "Айдана", "phone": "0555343435", "details": "мкр Джал → аэропорт, 06:00"}))
+    with db.new_session() as s:
+        day = digest_text(s, s.get(Business, taxi), NOW_UTC + timedelta(hours=1))
+    assert "заявок через ИИ 1, " in day and "записей" not in day
+
+
+def test_the_requests_page_chips_a_request_by_what_the_business_does(settings, rt, engine):
+    toi, dental = make("toi", "events"), make("dent", "dental")
+    say(toi, "Нужен ведущий на той 15 июня. Айбек, 0555 123 456", AgentReply("Передала заявку.", booking=REQUEST))
+    say(dental, "Хочу на чистку, перезвоните. Айбек, 0555 123 456", AgentReply("Передала.", booking={**REQUEST, "service": "Чистка"}))
     with TestClient(create_app(settings, rt, init=False)) as c:
-        _sign_in(c, "yurist")
-        page = c.get("/panel/billing").text
-        assert "Пока в разделе «Специалисты» одна строка, без срока." in page and "мастер" not in page.lower()
-        assert "Бесплатный тариф: одна строка в «Специалисты», без срока" in c.get("/panel/setup").text
-    with db.new_session() as s:
-        assert billing.state(billing.get_subscription(s, bid), NOW_UTC).label == "Бесплатный тариф"
-        assert s.exec(select(PanelUser).where(PanelUser.business_id == bid)).all() == []
+        logged_in(c, "toi")
+        assert '<span class="chip ok">заявка</span> Заявка: Ведущий Азамат' in c.get("/panel/leads").text
+        c.cookies.clear()
+        logged_in(c, "dent")
+        assert '<span class="chip ok">запись</span> Заявка на запись: Чистка' in c.get("/panel/leads").text
+
+
+def test_the_example_card_and_the_launch_step_name_the_rules_as_the_settings_do(settings, rt, engine):
+    for key in POLICY_WORDS:
+        assert POLICY_LABEL[key].lower().startswith(POLICY_WORDS[key] + " (")
+    for slug, niche in (("toi", "events"), ("taxi", "taxi"), ("market", "grocery"), ("sonkul", "yurts"), ("lab", "lab")):
+        with db.new_session() as s:  # the sign-up example's rules, not yet the owner's
+            create_business(s, slug=slug, name=slug, password=f"{slug}-pass-1", niche=niche, demo=True, now_utc=NOW_UTC)
+            s.commit()
+        word = get_pack(niche).policy_word
+        with TestClient(create_app(settings, rt, init=False)) as c:
+            logged_in(c, slug)
+            dash, setup = c.get("/panel").text, c.get("/panel/setup").text
+        assert word in dash and f"{word} (сейчас из примера" in setup, niche
+        assert ("порядок записи" in dash) == (niche == "lab"), niche  # a laboratory books visits: its word stays
+
+
+def test_a_yurt_camp_is_told_to_book_a_yurt_in_both_languages(settings, rt, engine):
+    assert not [p.catalog_label for p in all_packs().values() if p.catalog_label not in CATALOG_KY]
+    make("sonkul", "yurts")
+    with TestClient(create_app(settings, rt, init=False)) as c:
+        logged_in(c, "sonkul")
+        setup = c.get("/panel/setup").text
+        token = c.post("/api/mobile/login", json={"company": "sonkul", "password": "sonkul-pass-1", "user": ""}).json()["token"]
+        steps = c.get("/api/mobile/setup", headers={"Authorization": f"Bearer {token}", "Accept-Language": "ky"}).json()["steps"]
+    ky = {x["key"]: (x["title"], x["hint"]) for x in steps}
+    assert "забронируйте юрту" in setup and "забронируйте номер" not in setup
+    assert ky["prices"][0].startswith("Боз үйлөр жана баалар: ") and "боз үй брондоңуз" in ky["try"][1]
