@@ -10,7 +10,7 @@
   {% if users %}
   <div class="list">{% for u in users %}
     <div class="item"><div class="main">
-      <div><b>{{ u.name }}</b> <span class="mono muted">{{ u.login }}</span>{% if u.staff_id %} <span class="chip ok">{{ pack.resource_item }}: {{ staff_names.get(u.staff_id, '—') }}</span>{% endif %}{% if not u.active %} <span class="chip">выключен</span>{% endif %}</div>
+      <div><b>{{ u.name }}</b> <span class="mono muted">{{ u.login }}</span>{% if u.staff_id and staff %} <span class="chip ok">{{ pack.resource_item }}: {{ staff_names.get(u.staff_id, '—') }}</span>{% endif %}{% if not u.active %} <span class="chip">выключен</span>{% endif %}</div>
       <div class="muted small">{% if u.last_login_at %}последний вход {{ u.last_login_at|local(business.timezone) }}{% else %}ещё не входил(а){% endif %}</div>
     </div>
     <div class="actions">

@@ -85,8 +85,11 @@ def test_jobs_are_not_a_masters_nor_a_niche_without_them(client, business):
         s.commit()
         s.refresh(other)
     hm = auth(sign_in(client, company="clean", user="m1", password="master-pass-1").json()["token"])
-    assert client.get("/api/mobile/me", headers=hm).json()["sections"]["jobs"] is False
-    assert client.get("/api/mobile/jobs", headers=hm).status_code == 403
+    # a repair shop's customers book no person, so a tie saved there means nothing: an ordinary staff login (PR #402);
+    # a master's login where people are booked (a tailor) has no jobs: tests/test_staff_ties_people.py
+    me = client.get("/api/mobile/me", headers=hm).json()
+    assert me["role"] == "staff" and me["sections"]["jobs"] is True
+    assert client.get("/api/mobile/jobs", headers=hm).status_code == 200
     ho = auth(sign_in(client, company="clean", password="clean-pass").json()["token"])
     assert client.post(f"/api/mobile/jobs/{other.id}", headers=ho, json={"status": "ready"}).status_code == 404
     with db.new_session() as s:

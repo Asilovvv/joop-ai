@@ -89,7 +89,8 @@ class Who:
 
     @property
     def master_staff_id(self) -> int | None:
-        return self.user.staff_id if self.user and self.user.staff_id else None
+        tied = self.user and self.user.staff_id and get_pack(self.business.niche).ties_logins
+        return self.user.staff_id if tied else None
 
     def json(self) -> dict:
         b = self.business
