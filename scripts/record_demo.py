@@ -59,7 +59,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from joop.agent.engine import (  # noqa: E402
-    ASK_CONTACTS_REPLY, ERROR_REPLY, EXTERNAL_DOWN_REPLY, HANDED_OVER_REPLY, TEXT_ONLY_REPLY,
+    ASK_CONTACTS_REPLY, ERROR_REPLY, EXTERNAL_DOWN_REPLY, HANDED_OVER_REPLY, TEXT_ONLY_REPLIES,
 )
 from joop.confirmations import clock_times, day_months, named_days, sentences, weekdays  # noqa: E402
 from joop.lang import KY_MESSAGE_MARKERS, RU_MESSAGE_MARKERS, looks_kyrgyz, numbers  # noqa: E402
@@ -214,7 +214,7 @@ def is_fallback(reply: str) -> bool:
 # What the code sends in the model's place. «Это время уже занято» is the start of three sentences of
 # joop/agent/engine.py (_try_booking); tests/test_record_demo.py holds it to the engine's real answer.
 _ENGINE_WORDS = [ASK_CONTACTS_REPLY, EXTERNAL_DOWN_REPLY, "Извините, это время уже занято",
-                 *HANDED_OVER_REPLY.splitlines(), *TEXT_ONLY_REPLY.splitlines()]
+                 *HANDED_OVER_REPLY.splitlines(), *(line for r in sorted(TEXT_ONLY_REPLIES) for line in r.splitlines())]
 
 
 def engine_words(reply: str) -> bool:
