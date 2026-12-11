@@ -701,7 +701,7 @@ def example_ok(request: Request, csrf: str = Form("")):
         s.flush()
         if free_plan.breaks_plan(s, b.id, before):  # the example's masters would become several real ones and the AI would stop
             s.rollback()
-            _flash(request, free_plan.TOO_MANY_EXAMPLE, "error")
+            _flash(request, free_plan.too_many_example(b.niche), "error")
             return _back("/panel")
         s.commit()
     _flash(request, "Готово: эти данные считаются вашими, предупреждение больше не показывается."
@@ -967,7 +967,7 @@ def staff_add(
     with new_session() as s:
         b = _business(s, request)
         if name.strip() and free_plan.is_free(billing.get_subscription(s, b.id)) and len(free_plan.active_staff(s, b.id)) >= free_plan.MAX_STAFF:
-            _flash(request, free_plan.TOO_MANY, "error")  # the free plan is for one master
+            _flash(request, free_plan.too_many(b.niche), "error")  # the free plan is for one master
             return _back("/panel/staff")
         if name.strip():
             s.add(Staff(business_id=b.id, name=name.strip(), role=role.strip(), handles=handles.strip(), capacity=max(0, capacity),
@@ -999,7 +999,7 @@ def staff_update(
             # an example person turned into a second real one, by any field: seats and group size count too
             if free_plan.breaks_plan(s, b.id, before):
                 s.rollback()
-                _flash(request, free_plan.TOO_MANY, "error")
+                _flash(request, free_plan.too_many(b.niche), "error")
                 return _back("/panel/staff")
             s.commit()
             _flash(request, "Сохранено.")

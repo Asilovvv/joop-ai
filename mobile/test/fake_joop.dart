@@ -220,6 +220,9 @@ class FakeJoop {
   ];
   final calls = <String>[];
 
+  /// How many next GET /api/mobile/orders fail, as a dropped connection would.
+  int ordersFailures = 0;
+
   /// The day's times by person, for «Окна».
   final schedule = <Map<String, dynamic>>[
     {
@@ -632,7 +635,13 @@ class FakeJoop {
       b['status'] = 'cancelled';
       return json({'booking': b, 'waitlist_offered': 0});
     }
-    if (path == '/api/mobile/orders') return json({'orders': orders});
+    if (path == '/api/mobile/orders') {
+      if (ordersFailures > 0) {
+        ordersFailures--;
+        return json({'error': 'Сервер недоступен.'}, 503);
+      }
+      return json({'orders': orders});
+    }
     final move = RegExp(r'^/api/mobile/orders/(\d+)/status$').firstMatch(path);
     if (move != null) {
       final o = orders.firstWhere((o) => o['id'] == int.parse(move.group(1)!));

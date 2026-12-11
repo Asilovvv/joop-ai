@@ -35,13 +35,13 @@ def test_a_seats_or_group_change_alone_cannot_make_a_second_real_master_on_the_f
         h, group, business_id = _free_fitness(c)
         row = next(p for p in c.get("/api/mobile/staff", headers=h).json()["staff"] if p["id"] == group)
         r = c.post(f"/api/mobile/staff/{group}", headers=h, json={**row, "group_size": 14})
-        assert r.status_code == 409 and r.json()["error"] == free_plan.TOO_MANY
+        assert r.status_code == 409 and r.json()["error"] == free_plan.too_many("fitness")
         # the panel's form the same way
         c.post("/login", data={"slug": "fitnes-alga", "password": "alga-fit-2026", "csrf": csrf_of(c.get("/login").text)})
         page = c.post(f"/panel/staff/{group}", data={"name": row["name"], "role": row["role"], "handles": row["handles"],
                                                      "capacity": "0", "group_size": "14",
                                                      "csrf": csrf_of(c.get("/panel/staff").text)}, follow_redirects=True)
-        assert free_plan.TOO_MANY in page.text
+        assert free_plan.too_many("fitness") in page.text
     with db.new_session() as s:
         assert s.get(Staff, group).group_size == 12  # nothing changed
         assert billing.access_ok(s, business_id, utcnow())  # the AI still answers

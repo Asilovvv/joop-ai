@@ -239,9 +239,11 @@ def _book_date(session: Session, business: Business, conv: Conversation, data: d
 
 
 def closed_on(business: Business, check_in: date, check_out: date) -> list[date]:
-    """The nights of a stay (a hall's one date) that fall on days the business closed (Business.closed_dates)."""
+    """The nights of a stay (a hall's one date) that fall on days the business closed (Business.closed_dates). A car
+    hire also needs its office open on the day the car comes back; a hotel's guests just leave."""
     closed = parse_closed_dates(business.closed_dates)
-    return [n for n in nights(check_in, check_out) if n in closed]
+    days = nights(check_in, check_out) + ([check_out] if get_pack(business.niche).rental else [])
+    return [n for n in days if n in closed]
 
 
 def _claim(session: Session, room: Staff, stay: Stay, units: int) -> bool:

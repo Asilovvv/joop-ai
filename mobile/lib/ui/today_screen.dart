@@ -41,12 +41,18 @@ class TodayScreen extends StatelessWidget {
         if (account != null && account.cash) context.read<CashCubit>().load();
         if (account != null && account.role != 'master') context.read<AiResultsCubit>().load();
         if (account != null && !account.bookings) {
+          // a list that failed to load is loaded again: refresh() only checks a list that is already there
+          Future<void> again<T>(WorkState<T> state, Future<void> Function() load, Future<void> Function() refresh) =>
+              state.status == LoadStatus.success ? refresh() : load();
           if (account.orders) {
-            context.read<OrdersCubit>().refresh();
+            final c = context.read<OrdersCubit>();
+            again(c.state, c.load, c.refresh);
           } else if (account.stays) {
-            context.read<StaysCubit>().refresh();
+            final c = context.read<StaysCubit>();
+            again(c.state, c.load, c.refresh);
           } else if (account.leads) {
-            context.read<LeadsCubit>().refresh();
+            final c = context.read<LeadsCubit>();
+            again(c.state, c.load, c.refresh);
           }
         }
         await context.read<SummaryCubit>().load();
@@ -157,13 +163,15 @@ class _WorkCount extends StatelessWidget {
             const Icon(Icons.chevron_right, color: Colors.white70),
           ]),
         );
+    // «…» until the list is there: a «0» while it loads, or after it failed, would say nothing waits when something may
     if (account.orders) {
       return BlocBuilder<OrdersCubit, WorkState<Order>>(
-          builder: (context, _) =>
-              line(const Key('today-orders'), S.current.newOrders(context.read<OrdersCubit>().newCount)));
+          builder: (context, state) => line(const Key('today-orders'),
+              state.status == LoadStatus.success ? S.current.newOrders(context.read<OrdersCubit>().newCount) : '…'));
     }
     if (account.stays) {
       return BlocBuilder<StaysCubit, WorkState<Stay>>(builder: (context, state) {
+        if (state.status != LoadStatus.success) return line(const Key('today-stays'), '…');
         // a stay is on today from its first day up to the day it ends (a hall's banquet: that one day)
         final n = state.items
             .where((x) =>
@@ -177,8 +185,8 @@ class _WorkCount extends StatelessWidget {
     }
     if (account.leads) {
       return BlocBuilder<LeadsCubit, WorkState<Lead>>(
-          builder: (context, _) =>
-              line(const Key('today-requests'), S.current.newLeads(context.read<LeadsCubit>().newCount)));
+          builder: (context, state) => line(const Key('today-requests'),
+              state.status == LoadStatus.success ? S.current.newLeads(context.read<LeadsCubit>().newCount) : '…'));
     }
     return const SizedBox.shrink();
   }

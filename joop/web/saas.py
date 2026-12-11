@@ -222,11 +222,12 @@ def checklist(s: Session, b: Business, now) -> list[dict[str, Any]]:
                  if admin_link(b) else "Сначала подключите бота: потом здесь будет кнопка, которая привяжет ваш Telegram."},
         {"done": real > 0, "title": "Первый настоящий клиент", "key": "real",
          "href": "/panel/cards" if pack.comes_to_client else "/panel/card",  # no counter: the QR goes on business cards
+         **({"action": "Визитки с QR-кодом"} if pack.comes_to_client else {}),
          "hint": (f"Ссылка на бота: {bot.removeprefix('https://')} — поставьте её в шапку Instagram и в 2ГИС. " if bot else "")
                  + ("Наклейка с QR-кодом на машине и визитке — самый быстрый первый клиент." if pack.comes_to_client
                     else "Табличка с QR-кодом на стойке — самый быстрый первый клиент.")},
-        {"done": paid or free, "free": free, "title": "Бесплатный тариф: один мастер, без срока" if free else "Оплата", "href": "/panel/billing", "key": "pay",
-         "hint": "Второй мастер и ответы без подписи Joop — на платном тарифе." if free else "После пробного периода ИИ работает по подписке."},
+        {"done": paid or free, "free": free, "title": f"Бесплатный тариф: одна строка в «{pack.resource_label}», без срока" if free else "Оплата", "href": "/panel/billing", "key": "pay",
+         "hint": f"Вторая строка в «{pack.resource_label}» и ответы без подписи Joop — на платном тарифе." if free else "После пробного периода ИИ работает по подписке."},
     ]
 
 
@@ -295,7 +296,7 @@ def next_step(items: list[dict[str, Any]]) -> dict[str, Any] | None:
     if not undone:
         return None
     pick = next((i for i in undone if i["key"] == "try"), undone[0])
-    return {**pick, "action": NEXT_ACTION.get(pick["key"], "Открыть")}
+    return {**pick, "action": pick.get("action") or NEXT_ACTION.get(pick["key"], "Открыть")}
 
 
 TELEGRAM_BACK = ("/panel/setup", "/panel/channels")  # where the Telegram form may send the owner back
@@ -387,7 +388,7 @@ def billing_free(request: Request, csrf: str = Form("")):
         if sub is None:
             raise HTTPException(status_code=404)
         if not free_plan.eligible(s, b.id):
-            _flash(request, free_plan.TOO_MANY, "error")
+            _flash(request, free_plan.too_many(b.niche), "error")
             return _back("/panel/billing")
         if billing.state(sub, utcnow()).code == "active":
             _flash(request, "Сначала доработает оплаченный период: перейти на бесплатный тариф можно после него.", "error")

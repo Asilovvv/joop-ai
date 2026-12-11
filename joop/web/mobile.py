@@ -1262,7 +1262,7 @@ def mobile_staff_add(request: Request, body: StaffIn):
         if not body.name.strip():
             return _fail(422, "Напишите имя.")
         if free_plan.is_free(billing.get_subscription(s, b.id)) and len(free_plan.active_staff(s, b.id)) >= free_plan.MAX_STAFF:
-            return _fail(409, free_plan.TOO_MANY)  # the free plan is for one master
+            return _fail(409, free_plan.too_many(b.niche))  # the free plan is for one master
         s.add(Staff(business_id=b.id, name=body.name.strip()[:120], role=body.role.strip()[:120],
                     handles=body.handles.strip()[:500], capacity=max(0, min(body.capacity, CAPACITY_MAX)),
                     group_size=_group_size(b, body.group_size)))
@@ -1309,7 +1309,7 @@ def mobile_staff_update(request: Request, item_id: int, body: StaffIn):
         # an example person turned into a second real one, by any field: seats and group size count too
         if free_plan.breaks_plan(s, b.id, before):
             s.rollback()
-            return _fail(409, free_plan.TOO_MANY)
+            return _fail(409, free_plan.too_many(b.niche))
         s.commit()
         return _people(s, b)
 

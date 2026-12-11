@@ -110,7 +110,7 @@ def test_a_business_over_the_free_limit_can_still_edit_its_people(business, rt, 
     with TestClient(create_app(settings, rt, init=False)) as c:
         token = login(c)
         r = c.post(f"/panel/staff/{first.id}", data={"csrf": token, "name": first.name, "role": first.role, "capacity": "3"})
-        assert "На бесплатном тарифе один мастер" not in r.text
+        assert "На бесплатном тарифе в разделе" not in r.text
     with db.new_session() as s:
         assert s.get(Staff, first.id).capacity == 3
 
