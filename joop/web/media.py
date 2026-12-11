@@ -11,6 +11,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
 
+from ..channels.base import MAX_VIEW_BYTES, TooLarge
 from ..db import new_session
 from ..models import Conversation, Message
 from .app import _business, _own, _rt
@@ -18,9 +19,16 @@ from .app import _business, _own, _rt
 router = APIRouter()
 
 GONE = "Мессенджер больше не отдаёт этот файл. Попросите клиента прислать его ещё раз."
+TOO_BIG = (f"Файл больше {MAX_VIEW_BYTES // (1024 * 1024)} МБ: здесь такие не открываются, и прислать его ещё раз не поможет. "
+           "Попросите клиента прислать ссылку на файл или файл поменьше.")
 # The first bytes of what a browser may show (type, extension); anything else is downloaded.
 _SHOWN = ((b"\xff\xd8\xff", "image/jpeg", "jpg"), (b"\x89PNG\r\n\x1a\n", "image/png", "png"), (b"GIF8", "image/gif", "gif"),
-          (b"OggS", "audio/ogg", "ogg"))
+          (b"OggS", "audio/ogg", "ogg"), (b"ID3", "audio/mpeg", "mp3"), (b"#!AMR", "audio/amr", "amr"))
+# ISO media (bytes 4-8 «ftyp»): the brand at 8-12 tells a video from a sound or an iPhone photo
+_VIDEO_BRANDS = {b"isom", b"iso2", b"iso4", b"iso5", b"iso6", b"mp41", b"mp42", b"avc1", b"M4V ", b"M4VH", b"M4VP", b"dash",
+                 b"qt  ", b"3gp4", b"3gp5", b"3gp6", b"3g2a", b"msnv"}
+_AUDIO_BRANDS = {b"M4A ", b"M4B "}
+_PHOTO_BRANDS = {b"heic", b"heix", b"heim", b"heis", b"hevc", b"hevx", b"mif1", b"msf1", b"avif"}
 
 
 def kind_of(data: bytes) -> tuple[str, str, bool]:
@@ -31,7 +39,18 @@ def kind_of(data: bytes) -> tuple[str, str, bool]:
     if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
         return "image/webp", "webp", True
     if data[4:8] == b"ftyp":
-        return "video/mp4", "mp4", True
+        brand = data[8:12]
+        if brand in _AUDIO_BRANDS:
+            return "audio/mp4", "m4a", True
+        if brand in _PHOTO_BRANDS:  # most browsers cannot show HEIC: downloaded, the computer opens it
+            return ("image/avif", "avif", True) if brand == b"avif" else ("image/heic", "heic", False)
+        if brand in _VIDEO_BRANDS:
+            return "video/mp4", "mp4", True
+        return "application/octet-stream", "bin", False
+    if len(data) > 1 and data[0] == 0xFF and data[1] & 0xF6 == 0xF0:  # ADTS: AAC without a container
+        return "audio/aac", "aac", True
+    if len(data) > 1 and data[0] == 0xFF and data[1] & 0xE0 == 0xE0:  # an MPEG audio frame: MP3 without ID3
+        return "audio/mpeg", "mp3", True
     if data.startswith(b"%PDF"):
         return "application/pdf", "pdf", False
     return "application/octet-stream", "bin", False
@@ -58,7 +77,10 @@ def customer_media(request: Request, conv_id: int, message_id: int):
         if msg is None or msg.conversation_id != conv.id or msg.role != "customer" or not msg.media_ref:
             raise HTTPException(status_code=404)
         client, ref = _rt(request).channel_client(b, conv.channel), msg.media_ref
-    data = client.download(ref) if client is not None and hasattr(client, "download") else None
+    try:
+        data = client.download(ref, limit=MAX_VIEW_BYTES) if client is not None and hasattr(client, "download") else None
+    except TooLarge:
+        raise HTTPException(status_code=413, detail=TOO_BIG) from None
     if not data:  # the bot was changed, or WhatsApp and Instagram no longer keep it
         raise HTTPException(status_code=404, detail=GONE)
     ctype, ext, shown = kind_of(data)

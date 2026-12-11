@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from .base import INSTAGRAM_MAX_BYTES, MAX_MEDIA_BYTES, WHATSAPP_MAX, IncomingMessage, clip, clip_bytes
+from .base import INSTAGRAM_MAX_BYTES, MAX_MEDIA_BYTES, WHATSAPP_MAX, IncomingMessage, TooLarge, clip, clip_bytes
 
 log = logging.getLogger(__name__)
 
@@ -215,15 +215,17 @@ class _GraphClient:
         return True
 
 
-    def _get(self, url: str, auth: bool) -> httpx.Response | None:
+    def _get(self, url: str, auth: bool, limit: int = MAX_MEDIA_BYTES) -> httpx.Response | None:
         try:
             response = self.http.get(url, headers=self._headers if auth else None, timeout=30.0)
         except httpx.HTTPError as exc:
             log.warning("Media download failed: %s", type(exc).__name__)
             return None
-        if response.status_code >= 400 or len(response.content) > MAX_MEDIA_BYTES:
+        if response.status_code >= 400:
             log.warning("Media download failed: HTTP %s", response.status_code)
             return None
+        if len(response.content) > limit:
+            raise TooLarge
         return response
 
 
@@ -254,16 +256,19 @@ class WhatsAppClient(_GraphClient):
         payload = {"messaging_product": "whatsapp", **_addressee(to), "type": "template", "template": template}
         return self._post(payload, "WhatsApp template")
 
-    def download(self, media_id: str) -> bytes | None:
-        """A voice message: the media id gives a short-lived URL, which needs the same token."""
+    def download(self, media_id: str, limit: int = MAX_MEDIA_BYTES) -> bytes | None:
+        """A file the customer sent, at most `limit` bytes (TooLarge above it): the media id gives a short-lived URL,
+        which needs the same token."""
         info = self._get(f"{self._base}/{self._version}/{media_id}", auth=True)
         try:
             data = info.json() if info is not None else {}
         except ValueError:
             return None
-        if not data.get("url") or int(data.get("file_size") or 0) > MAX_MEDIA_BYTES:
+        if not data.get("url"):
             return None
-        response = self._get(str(data["url"]), auth=True)
+        if int(data.get("file_size") or 0) > limit:
+            raise TooLarge
+        response = self._get(str(data["url"]), auth=True, limit=limit)
         return response.content if response is not None else None
 
 
@@ -291,12 +296,12 @@ class InstagramClient(_GraphClient):
             return False
         return True
 
-    def download(self, url: str) -> bytes | None:
-        """An audio attachment: Instagram gives a direct CDN link."""
+    def download(self, url: str, limit: int = MAX_MEDIA_BYTES) -> bytes | None:
+        """An attachment: Instagram gives a direct CDN link. At most `limit` bytes (TooLarge above it)."""
         host = (urlsplit(url).hostname or "").lower()
         if not url.startswith("https://") or not any(host == h or host.endswith("." + h) for h in MEDIA_HOSTS):
             return None
-        response = self._get(url, auth=False)
+        response = self._get(url, auth=False, limit=limit)
         return response.content if response is not None else None
 
     def get_me(self) -> dict[str, Any]:
