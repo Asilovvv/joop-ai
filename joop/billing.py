@@ -149,7 +149,8 @@ def mrr(session: Session, now: datetime, default_price: int) -> int:
 
 def fp_sign(script: str, params: dict, secret_key: str) -> str:
     values = [str(params[k]) for k in sorted(params) if k != "pg_sig"]
-    return hashlib.md5(";".join([script, *values, secret_key]).encode("utf-8")).hexdigest()
+    # MD5 is FreedomPay's own signature scheme (its merchant API), not a choice made here.
+    return hashlib.md5(";".join([script, *values, secret_key]).encode("utf-8")).hexdigest()  # nosec B324
 
 
 def fp_verify(script: str, params: dict, secret_key: str) -> bool:
@@ -177,9 +178,12 @@ def fp_init_params(*, merchant_id: str, secret_key: str, payment: Payment, descr
 
 
 def fp_parse_response(text: str) -> dict:
-    """FreedomPay answers in XML; returns the child elements as a flat dict."""
+    """FreedomPay answers in XML; returns the child elements as a flat dict. An answer that declares a DTD or
+    entities is not read at all: FreedomPay's answers have none, and entity expansion is how an XML parser is abused."""
+    if "<!DOCTYPE" in text.upper() or "<!ENTITY" in text.upper():
+        return {}
     try:
-        root = ET.fromstring(text)
+        root = ET.fromstring(text)  # nosec B314 # no DTD and no entities reach the parser (the check above)
     except ET.ParseError:
         return {}
     return {child.tag: (child.text or "") for child in root}
