@@ -30,7 +30,7 @@ class Telegram:
     def send_text(self, chat_id, text, ask_contact=False, drop_contact=False):
         return self.sender.send_text(chat_id, text, ask_contact=ask_contact, drop_contact=drop_contact)
 
-    def download(self, file_id):
+    def download(self, file_id, limit=None):
         self.asked.append(file_id)
         return self.files.get(file_id)
 

@@ -25,6 +25,13 @@ class IncomingMessage:
 CHANNEL_NAMES = {"telegram": "Telegram", "whatsapp": "WhatsApp", "instagram": "Instagram"}  # in notes to staff
 
 MAX_MEDIA_BYTES = 10 * 1024 * 1024  # larger voice files are not downloaded: staff answer them by hand
+# What staff can open from the panel (joop/web/media.py): Telegram gives bots no file larger than 20 MB.
+MAX_VIEW_BYTES = 20 * 1024 * 1024
+
+
+class TooLarge(Exception):
+    """The channel keeps the file, but it is larger than the limit asked for: unlike a file that is gone, sending it
+    again would not help."""
 
 
 TELEGRAM_MAX = 4000
