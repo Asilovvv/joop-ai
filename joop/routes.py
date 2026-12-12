@@ -46,7 +46,7 @@ _INSIDE = re.compile(r"\s+(?:базар\w*|рын(?:ок|ка|ке|ку)\b|па�
 # «аэропорт Алматы», «Ош аэропорту», «ташкентского аэропорта»: an airport word next to another city, or after a city's
 # adjective, is that city's airport; only Bishkek's airport is Manas.
 _CITY_GAP = re.compile(r"\s+(?:г\.\s*|г\s+|города\s+)?", re.IGNORECASE)
-_ADJECTIVE = re.compile(r"(?<!бишкек)ск(?:ий|ого|ому|ом|ой)\s+$", re.IGNORECASE)
+_ADJECTIVE = re.compile(r"(?<!бишкек)(?<!манас)ск(?:ий|ого|ому|ом|ой)\s+$", re.IGNORECASE)
 _FROM_WORD = re.compile(r"(?:^|\s)(?:из|с|со|от)\s+$", re.IGNORECASE)
 _TO_WORD = re.compile(r"(?:^|\s)(?:в|во|до|на)\s+$", re.IGNORECASE)
 
@@ -67,14 +67,31 @@ def _another_airport(text: str, m: re.Match) -> bool:
     if _ADJECTIVE.search(before):
         return True
     gap = _CITY_GAP.match(after)
+    # «Аэропорттон Караколго», «Караколдон аэропортко»: a word with a Kyrgyz «from»/«to» ending is a stop of its own,
+    # so a city next to it is the other end of the trip, not the airport's city.
+    airport_moves = _directed(m.group(0), PLACES[AIRPORT])
     for place, pattern in _PATTERNS.items():
         if place in (AIRPORT, "Бишкек"):
             continue
-        if gap and pattern.match(after, gap.end()):
-            return True
-        if any(not before[c.end():].strip() for c in pattern.finditer(before)):
+        if gap and not airport_moves:
+            c = pattern.match(after, gap.end())
+            if c and not _directed(c.group(0), PLACES[place]):
+                return True
+        if any(not before[c.end():].strip() and not _directed(c.group(0), PLACES[place]) for c in pattern.finditer(before)):
             return True
     return False
+
+
+def _directed(word: str, spellings: tuple[str, ...]) -> bool:
+    """The word is a stem with a Kyrgyz «from» or «to» ending («Оштон», «Караколго», «аэропортко»); Russian genitive
+    «Оша», «аэропорта» is not."""
+    word = word.lower()
+    return word not in spellings and word.endswith(FROM_ENDINGS + TO_ENDINGS[:8])
+
+
+def _other_airports(text: str) -> bool:
+    """The text names an airport that is not Manas («ташкентского аэропорта», «аэропорт Алматы»)."""
+    return any(_another_airport(text or "", m) for m in _PATTERNS[AIRPORT].finditer(text or ""))
 
 
 def _mentions(text: str) -> list[tuple[int, str, str]]:
@@ -162,6 +179,13 @@ def prompt_hint(session: Session, conv: Conversation, services: list[Service], t
             break
     if not named:
         return ""
+    # An older route speaks for this message only when this message names no place outside it: after «из Бишкека в
+    # Каракол», «а в Ош?» or «а из ташкентского аэропорта?» is a new trip, and the old route's price would be wrong.
+    if named != route_in(text):
+        here = set(places_in(text))
+        if _other_airports(text) or not here <= set(named):
+            return (f"\nМаршрут в последнем сообщении не ясен (проверено системой). Уточни, {words['where']}; "
+                    "цену пока не называй и прошлую цену не повторяй.")
     want = frozenset(named)
     matches = [s for s, r in routed if r == want]
     route = f"{named[0]} — {named[1]}"
