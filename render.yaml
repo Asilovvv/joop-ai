@@ -28,6 +28,14 @@ services:
         value: sqlite:///./joop.db
       - key: OWNER_PASSWORD  # the founder console at /owner: Render makes a strong one; read or change it under Environment
         generateValue: true
+      # The free instance starts on an empty database every time, so it makes example companies of these spheres
+      # itself (joop/demo_companies.py): the founder console shows them by sphere, each has a panel, a customer page
+      # /m/<login> and a chat /c/<login>. Logins: demo-restaurant, demo-restaurant-2, demo-dental, ... The panel and
+      # the app open with DEMO_PASSWORD (read or change it under Environment). Remove both for real customers.
+      - key: DEMO_COMPANIES
+        value: restaurant, restaurant, restaurant, dental, dental, beauty, beauty, hotel, taxi, customgoods, education, auto
+      - key: DEMO_PASSWORD
+        generateValue: true
     # The model key (ANTHROPIC_API_KEY) is added in the dashboard, Environment: without it the site and the panel
     # work, and the AI does not answer.
     #
@@ -37,4 +45,5 @@ services:
     #     name: joop-data
     #     mountPath: /var/data
     #     sizeGB: 1
-    # with DATABASE_URL sqlite:////var/data/joop.db and BACKUP_DIR /var/data/backups.
+    # with DATABASE_URL sqlite:////var/data/joop.db and BACKUP_DIR /var/data/backups, and without DEMO_COMPANIES and
+    # DEMO_PASSWORD: a server real businesses sign up on has no example companies.
