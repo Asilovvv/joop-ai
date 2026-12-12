@@ -246,8 +246,10 @@ service, so there is nothing to configure by hand.
 4. For the AI to answer, add the model key in the service's **Environment** tab (`ANTHROPIC_API_KEY`) and save.
    Without it the site, the sign-up and the panel work, and the AI does not answer.
 5. In GitHub, **Settings → Secrets and variables → Actions → Variables**, set `JOOP_URL` to that address. The
-   `uptime` workflow then opens `/health` every 10 minutes, and `mobile-release` builds the owner's app for this
-   server (section 10).
+   `uptime` workflow then checks `/health` from outside whenever GitHub starts it, and `mobile-release` builds the
+   owner's app for this server (section 10). Its schedule says every 10 minutes, but GitHub starts scheduled runs
+   when it has capacity: on this repository, 8–12 December 2026, that was once or twice a day. It reports an outage;
+   it does not keep a free instance awake.
 
 **CI/CD.** Every push runs the workflows in `.github/workflows` (tests on Python 3.11 and 3.12, the container image,
 the mobile app, the security checks). `autoDeployTrigger: checksPass` in `render.yaml` makes Render deploy a commit on
@@ -260,7 +262,12 @@ the mobile app, the security checks). `autoDeployTrigger: checksPass` in `render
 - it sleeps after 15 minutes without incoming traffic and takes about a minute to wake;
 - its files are lost on every restart, deploy and sleep, and a free service cannot have a disk. The database is a
   SQLite file, so **every sign-up, price list and dialogue is gone after the next deploy**;
-- while it sleeps, nothing is sent: reminders, summaries and reports wait for the next visit.
+- while it sleeps, nothing is sent: reminders, summaries and reports wait for the next visit;
+- a workspace's free services share 750 instance hours a month, so one kept awake around the clock (744 hours in a
+  31-day month) leaves nothing for the others.
+
+Before showing it to somebody, open the site a minute earlier, and sign the example business up then: what was
+there before the last sleep is gone.
 
 So the free instance is for showing the product, not for customers. To keep the data, use a paid instance with a
 disk (the commented lines at the end of `render.yaml`) or your own server (sections 1–9).
