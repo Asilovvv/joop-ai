@@ -1,0 +1,97 @@
+"""Example companies of a demo server (DEMO_COMPANIES).
+
+A demo on a free PaaS instance (render.yaml) loses its database on every restart and every deploy: the founder console
+opened empty, with no companies by sphere, no panel to open and no customer page to show. With DEMO_COMPANIES set, a
+server that starts on a database without a single company makes the listed examples itself, one per sphere key (a key
+named twice gives two companies of that sphere):
+
+- the sphere's fictional example (joop/niches/<key>/demo.yaml), named «Демо …», login `demo-<key>`;
+- shown to customers as the company's own (presets.showcase): the page /m/<login> has the price list, the chat
+  /c/<login> answers with it, and the example's fictional address and phone are not kept;
+- a trial, as after a sign-up, so the console shows them by sphere with a status;
+- the panel and the app open with the login and DEMO_PASSWORD; without one every example gets a random password and
+  opens only from the founder console («Открыть панель»).
+
+A server that already has a company is left alone, so a restart makes nothing twice and a server with real customers
+never gets examples. Examples count as companies on a trial in the console's numbers and are marked «пример» there;
+the founder is not told to call them (founder_calls). This is for showing the product: do not set DEMO_COMPANIES on a
+server real businesses sign up on.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+import secrets
+from datetime import datetime
+
+from sqlalchemy import func
+from sqlmodel import Session, select
+
+from . import billing
+from .config import Settings
+from .models import Business, Subscription
+from .niches import all_packs, get_pack
+from .presets import create_business, showcase
+from .profile import load_profile
+
+log = logging.getLogger(__name__)
+
+SOURCE = "example"  # Subscription.source of an example: how the console and the call list tell it from a sign-up
+MAX = 30  # companies one list may make: each is a price list, a week of free times and a password hash at start
+MIN_PASSWORD = 8  # as a sign-up asks (joop/signup.py)
+SITE_DEMO = "site-demo-"  # the live demo of the public site (joop/web/demo.py) is not a company
+
+
+def wanted(text: str) -> list[str]:
+    """The sphere keys of DEMO_COMPANIES, in order, repeats kept; a word that is not a sphere is skipped."""
+    packs = all_packs()
+    keys = []
+    for word in re.split(r"[,;\s]+", text.strip().lower()):
+        if not word:
+            continue
+        if word not in packs:
+            log.warning("DEMO_COMPANIES: «%s» is not a sphere (joop/niches), skipped", word)
+            continue
+        keys.append(word)
+    return keys[:MAX]
+
+
+def is_example(sub: Subscription | None) -> bool:
+    return sub is not None and sub.source == SOURCE
+
+
+def count(session: Session) -> int:
+    return session.exec(select(func.count()).select_from(Subscription).where(Subscription.source == SOURCE)).one()
+
+
+def _name(key: str, n: int) -> str:
+    name = str(load_profile(get_pack(key).demo_file).get("name") or get_pack(key).label).strip()
+    if "демо" not in name.lower():
+        name = f"Демо {name}"  # whoever reads the name, on the page or in the console, sees it is not a real company
+    return name if n == 1 else f"{name} {n}"
+
+
+def seed(session: Session, settings: Settings, now: datetime) -> list[Business]:
+    """Make the examples DEMO_COMPANIES lists, when the database has no company yet. Commits; returns what it made."""
+    keys = wanted(settings.demo_companies)
+    if not keys:
+        return []
+    if session.exec(select(Business.id).where(Business.slug.not_like(f"{SITE_DEMO}%"))).first() is not None:
+        return []
+    shared = settings.demo_password if len(settings.demo_password) >= MIN_PASSWORD else ""
+    if settings.demo_password and not shared:
+        log.warning("DEMO_PASSWORD is shorter than %d characters and is not used", MIN_PASSWORD)
+    made: list[Business] = []
+    seen: dict[str, int] = {}
+    for key in keys:
+        seen[key] = n = seen.get(key, 0) + 1
+        slug = f"demo-{key.replace('_', '-')}" + ("" if n == 1 else f"-{n}")
+        business = create_business(session, slug=slug, name=_name(key, n), password=shared or secrets.token_urlsafe(24),
+                                   niche=key, demo=True, now_utc=now)
+        showcase(session, business)
+        billing.start_trial(session, business, settings.trial_days, now, SOURCE)
+        made.append(business)
+    session.commit()
+    log.info("Demo server: made %d example companies (%s)", len(made), ", ".join(b.slug for b in made))
+    return made

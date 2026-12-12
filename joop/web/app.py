@@ -2610,6 +2610,20 @@ def _answer_chat(rt: Runtime, business_id: int, messages: list[IncomingMessage])
 # --- app factory ----------------------------------------------------------------------------------------
 
 
+def _demo_companies(settings: Settings) -> None:
+    """A demo server that starts on an empty database makes its example companies (DEMO_COMPANIES). A failure here
+    must not keep the server from starting: it is then a demo without examples, and the log says why."""
+    if not settings.demo_companies:
+        return
+    from .. import demo_companies
+
+    try:
+        with new_session() as s:
+            demo_companies.seed(s, settings, utcnow())
+    except Exception:
+        log.exception("DEMO_COMPANIES: the example companies were not made")
+
+
 def create_app(settings: Settings | None = None, runtime: Runtime | None = None, init: bool = True) -> FastAPI:
     settings = settings or get_settings()
     rt = runtime or Runtime(settings)
@@ -2618,6 +2632,7 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None,
     async def lifespan(_app: FastAPI):
         if init:
             init_db()
+            _demo_companies(settings)
         scheduler = Scheduler(rt, settings.scheduler_interval) if settings.scheduler_enabled else None
         if scheduler:
             scheduler.start()

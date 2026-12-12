@@ -108,6 +108,7 @@
     {% endfor %}
   </table></div>
   <p class="muted small">Результаты — записи, заказы и заявки через ИИ. Нажмите сферу, чтобы увидеть только её компании.</p>
+  {% if examples %}<p class="muted small">{% if examples == companies %}Все компании здесь — примеры{% elif examples == 1 %}1 из них — пример{% else %}{{ examples }} из них — примеры{% endif %}: сервер создал их сам при пустой базе (настройка <code>DEMO_COMPANIES</code>), чтобы было что показать. Они вымышлены, в цифрах этой страницы считаются как компании на пробном периоде, в «Позвонить сегодня» не попадают. Войти в панель или приложение примера: его логин (под названием) и пароль <code>DEMO_PASSWORD</code>, заданный при создании, или кнопка «Открыть панель».</p>{% endif %}
   {% else %}
   <p class="muted">Компаний пока нет: первая появится здесь после регистрации на сайте.</p>
   {% endif %}
@@ -118,7 +119,7 @@
     <tr><th>Компания</th><th>Статус</th><th>Сообщений / результатов за 30 дн.</th><th>ИИ, $</th><th>Цена, сом</th><th>Действия</th></tr>
     {% for r in rows %}
     <tr>
-      <td><b>{{ r.b.name }}</b><br><span class="muted small">{{ r.b.slug }} · {{ r.pack }}{% if r.sub and r.sub.contact_phone %} · {{ r.sub.contact_name }} {{ r.sub.contact_phone }}{% endif %}</span>{% if r.sub and r.sub.note %}<br><span class="small">{{ r.sub.note }}</span>{% endif %}</td>
+      <td><b>{{ r.b.name }}</b>{% if r.example %} <span class="chip">пример</span>{% endif %}<br><span class="muted small">{{ r.b.slug }} · {{ r.pack }}{% if r.sub and r.sub.contact_phone %} · {{ r.sub.contact_name }} {{ r.sub.contact_phone }}{% endif %}</span>{% if r.sub and r.sub.note %}<br><span class="small">{{ r.sub.note }}</span>{% endif %}</td>
       <td>{% if r.st %}<span class="chip {{ 'ok' if r.st.code in ('active', 'trial', 'free') else 'warn' }}">{{ r.st.label }}{% if r.st.active and r.st.code != 'free' %} · {{ r.st.days_left }} дн.{% endif %}</span>{% else %}<span class="chip">вручную</span>{% endif %}</td>
       <td class="mono">{{ r.msgs }} / {{ r.results }}</td>
       <td class="mono">{{ '%.2f' | format(r.cost) }}</td>
