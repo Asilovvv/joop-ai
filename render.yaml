@@ -26,8 +26,8 @@ services:
         value: "1"
       - key: DATABASE_URL
         value: sqlite:///./joop.db
-      - key: OWNER_PASSWORD  # the founder console at /owner: Render asks for it once, when the Blueprint is created
-        sync: false
+      - key: OWNER_PASSWORD  # the founder console at /owner: Render makes a strong one; read or change it under Environment
+        generateValue: true
     # The model key (ANTHROPIC_API_KEY) is added in the dashboard, Environment: without it the site and the panel
     # work, and the AI does not answer.
     #
