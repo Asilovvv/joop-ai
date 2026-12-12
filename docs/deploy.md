@@ -226,8 +226,9 @@ over the old one, and nobody signs in again.
 
 If the keystore is lost for good, make a new one and run the workflow with **new_key** ticked: the release notes
 then tell everyone to remove the app before installing. To try the app before any of this, take the APK from the
-latest **Actions → mobile** run (`mobile/README.md`): on its sign-in screen «Другой сервер» takes the address by
-hand, but that build is signed with a one-run key and cannot be updated. iOS needs an Apple developer account and
+latest **Actions → mobile** run (`mobile/README.md`): with `JOOP_URL` set it opens your server by itself, otherwise
+«Другой сервер» on its sign-in screen takes the address by hand. That build is signed with a one-run key and cannot
+be updated. iOS needs an Apple developer account and
 is not built here.
 
 ## 11. Render: a demo with CI/CD, no server

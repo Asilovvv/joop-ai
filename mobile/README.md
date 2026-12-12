@@ -78,6 +78,10 @@ flutter run --dart-define=API_URL=https://your-joop-server
 Without `API_URL` the app uses `http://localhost:8000` (`http://10.0.2.2:8000` in the Android emulator). The sign-in
 screen has «Другой сервер» to change it on the device.
 
+The APK that CI builds on every change to the app (**Actions → mobile**, artifact `joop-mobile-apk`) takes the
+repository variable `JOOP_URL` as its `API_URL` when the variable is set (`docs/deploy.md`), so that build opens the
+deployed server by itself.
+
 Plain `http://` works only for this device and the same Wi-Fi (localhost, `10.x`, `172.16–31.x`, `192.168.x`,
 `*.local`); any other address must be `https://` — the app refuses it before sending anything, so a password never
 crosses the internet unencrypted. An address typed without a scheme gets `http://` on the local network and

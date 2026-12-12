@@ -43,7 +43,12 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build apk --release  # no key: this machine's debug key, as on a developer's laptop
+      # With the repository variable JOOP_URL set (the deployed server, docs/deploy.md) the app of this build opens
+      # that server by itself; without it the app starts at the emulator's address and «Другой сервер» on the
+      # sign-in screen takes one by hand. The address comes through the environment, never pasted into the script.
+      - run: flutter build apk --release ${API_URL:+"--dart-define=API_URL=$API_URL"}  # no key: this machine's debug key
+        env:
+          API_URL: ${{ vars.JOOP_URL }}
       # mobile-release signs with the owner's keystore from the repository secrets. The same three steps run here
       # with a keystore made on the spot, so a change that breaks signing fails this check and not the first real
       # release. The password below is not a secret: the key is made in this run and dies with the runner.
@@ -60,7 +65,8 @@ jobs:
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/one-run.jks  # read by android/app/build.gradle.kts
           ANDROID_KEYSTORE_PASSWORD: made-for-this-run-only
-        run: flutter build apk --release
+          API_URL: ${{ vars.JOOP_URL }}
+        run: flutter build apk --release ${API_URL:+"--dart-define=API_URL=$API_URL"}
       - name: The APK carries that key's certificate
         env:
           EXPECTED_CERT: ${{ steps.key.outputs.cert }}
