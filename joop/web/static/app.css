@@ -246,6 +246,7 @@ details summary { cursor: pointer; color: var(--accent); }
 .head h1 + p, .head .muted { margin-top: 2px; }
 .item { padding: 12px 0; }
 .table tr:hover td { background: color-mix(in srgb, var(--accent-soft) 35%, transparent); }
+.table tr.on td { background: var(--accent-soft); font-weight: 600; }  /* the sphere whose companies are shown (/owner) */
 .chip.ok::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-right: 6px; vertical-align: 1px; }
 @media (prefers-reduced-motion: no-preference) {
   .wrap > * { animation: rise .35s ease both; }
