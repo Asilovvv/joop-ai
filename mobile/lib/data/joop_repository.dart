@@ -258,9 +258,13 @@ class JoopRepository {
     return (data['note'] as String, [for (final t in data['tags'] as List) t as String]);
   }
 
-  Future<List<SchedulePerson>> schedule(DateTime day) async {
+  /// The day's times by person, and `why` when nobody has a time on any day: see [freeSlots].
+  Future<(List<SchedulePerson>, String)> schedule(DateTime day) async {
     final data = await _api.get('/api/mobile/schedule', query: {'day': isoDay(day)}) as Map<String, dynamic>;
-    return [for (final p in data['staff'] as List) SchedulePerson.fromJson(p as Map<String, dynamic>)];
+    return (
+      [for (final p in data['staff'] as List) SchedulePerson.fromJson(p as Map<String, dynamic>)],
+      (data['why'] as String?) ?? '',
+    );
   }
 
   /// Closes one time, or opens a closed or busy one.
@@ -271,9 +275,15 @@ class JoopRepository {
   Future<ScheduleChange> setDayOpen(int staffId, DateTime day, bool open) async => ScheduleChange.fromJson(await _api
       .post('/api/mobile/schedule/day', {'staff_id': staffId, 'day': isoDay(day), 'open': open}) as Map<String, dynamic>);
 
-  Future<List<FreeSlot>> freeSlots(DateTime day) async {
+  /// The day's free times, and `why` when there is none on any day: `example` (the only people are the sign-up
+  /// example, to whom nobody is booked), `nobody` (no people), `no_times` (theirs have no free time ahead).
+  /// Empty when the day is simply full or off; an older server sends no reason at all.
+  Future<(List<FreeSlot>, String)> freeSlots(DateTime day) async {
     final data = await _api.get('/api/mobile/slots', query: {'day': isoDay(day)}) as Map<String, dynamic>;
-    return [for (final row in data['slots'] as List) FreeSlot.fromJson(row as Map<String, dynamic>)];
+    return (
+      [for (final row in data['slots'] as List) FreeSlot.fromJson(row as Map<String, dynamic>)],
+      (data['why'] as String?) ?? '',
+    );
   }
 
   /// A customer who phoned or walked in, booked into a free time by staff.
