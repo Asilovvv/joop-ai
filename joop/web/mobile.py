@@ -38,10 +38,11 @@ from .. import signup as signup_limit
 from ..signup import Refused, register
 from ..catalog import parse_price
 from .. import billing, conflicts, free_plan, holidays, samples, page_booking, period_end, telegram_setup, try_chat
+from .. import weekly_review
 from ..slots import (CLOSED, MAX_GENERATE_DAYS, claim_slot, close_dates, free_on_day, generate_slots, release_slot, resize_group,
                      seats_left, seats_needed)
 from ..stats import TEST_CHANNEL, activity, not_test, real_conversation, test_conversations
-from ..timeutil import local_now, parse_days_off, parse_hhmm, read_closed_dates, show_closed_dates, utc_to_local, utcnow
+from ..timeutil import local_now, local_to_utc, parse_days_off, parse_hhmm, read_closed_dates, show_closed_dates, utc_to_local, utcnow
 from .app import (_base_url, _by_phone, _delete_service, _login_fails, _retire_staff, _rt, _settings, ai_state, cancel_booking, client_ip,
                   known_entry, known_keys, known_token, login_key, move_order, record_failure, throttled)
 from .saas import checklist, unique_slug
@@ -628,6 +629,53 @@ def _period_line(s: Session, request: Request, who: Who) -> dict | None:
 
 
 RESULT_DAYS = 14
+
+
+class ReviewIn(BaseModel):
+    action: str = "teach"  # teach: the answer becomes a frequent question; ok: the AI answered well
+    question: str = ""
+    question_ky: str = ""
+    answer: str = ""
+
+
+def _review(s: Session, business: Business) -> list[dict]:
+    """The week's dialogues to read (joop/weekly_review.py), as the panel's «Вопросы» → «Разбор недели» lists them."""
+    return [{"id": i.conversation_id, "at": local_to_utc(i.at, business.timezone).isoformat() + "Z", "channel": i.channel,
+             "customer": i.customer, "question": i.question, "kyrgyz": i.kyrgyz,
+             "lines": [{"role": role, "text": text} for role, text in i.lines]}
+            for i in weekly_review.pending(s, business, utcnow())]
+
+
+@router.get("/api/mobile/review")
+def mobile_review(request: Request):
+    """«Разбор недели»: the dialogues of the last 7 days where the AI answered and the customer left with nothing.
+    The whole business's dialogues, so not for a master."""
+    with new_session() as s:
+        who, denied = _staff_only(s, request)
+        if denied:
+            return denied
+        return {"items": _review(s, who.business)}
+
+
+@router.post("/api/mobile/review/{conversation_id}")
+def mobile_review_check(request: Request, conversation_id: int, body: ReviewIn):
+    """The owner or staff read one dialogue: «teach» saves how the AI should have answered as a frequent question,
+    «ok» marks the AI's answer as fine. Either way the dialogue leaves the list, which is sent back."""
+    with new_session() as s:
+        who, denied = _staff_only(s, request)  # who is asking comes first: nobody learns anything without a sign-in
+        if denied:
+            return denied
+        if _conversation(s, who, conversation_id) is None:  # then whose dialogue it is, before what was sent
+            return _fail(404, "Диалог не найден.")
+        if body.action not in ("teach", "ok"):
+            return _fail(422, "Неизвестное действие.")
+        teach = body.action == "teach"
+        if teach and not (body.question.strip() and body.answer.strip()):
+            return _fail(422, "Напишите вопрос и ответ — или нажмите «Всё верно».")
+        weekly_review.check(s, who.business, conversation_id, utcnow(), body.question if teach else "",
+                            body.answer if teach else "", body.question_ky if teach else "")
+        s.commit()
+        return {"items": _review(s, who.business), "saved": teach}
 
 
 @router.get("/api/mobile/ai-results")

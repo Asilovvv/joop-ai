@@ -6,6 +6,7 @@ import '../bloc/ai_results_cubit.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/cash_cubit.dart';
 import '../bloc/load_status.dart';
+import '../bloc/review_cubit.dart';
 import '../bloc/summary_cubit.dart';
 import '../bloc/work_cubits.dart';
 import '../core/browser.dart';
@@ -16,6 +17,7 @@ import 'booking_tile.dart';
 import 'contacts_screen.dart';
 import 'customer_screen.dart';
 import 'deposit.dart';
+import 'review_screen.dart';
 import 'theme.dart';
 
 /// Home: how many bookings today, tomorrow and this week, and who comes next.
@@ -39,7 +41,10 @@ class TodayScreen extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: () async {
         if (account != null && account.cash) context.read<CashCubit>().load();
-        if (account != null && account.role != 'master') context.read<AiResultsCubit>().load();
+        if (account != null && account.role != 'master') {
+          context.read<AiResultsCubit>().load();
+          context.read<ReviewCubit>().load();
+        }
         if (account != null && !account.bookings) {
           // a list that failed to load is loaded again: refresh() only checks a list that is already there
           Future<void> again<T>(WorkState<T> state, Future<void> Function() load, Future<void> Function() refresh) =>
@@ -131,7 +136,7 @@ class TodayScreen extends StatelessWidget {
                   showDay: true,
                   onOpen: summary.next!.customerKey.isEmpty ? null : () => openCustomer(context, summary.next!),
                 ),
-              if (account != null && account.role != 'master') const _AiCard(),
+              if (account != null && account.role != 'master') ...[const _AiCard(), const _ReviewHint()],
             ],
           );
         },
@@ -284,6 +289,54 @@ class _AiCard extends StatelessWidget {
                   ),
                 ),
               ]),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// «Разбор недели»: how many of the week's dialogues the AI answered and lost wait to be read, and the way to them.
+/// Nothing while there are none.
+class _ReviewHint extends StatelessWidget {
+  const _ReviewHint();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.current;
+    final theme = Theme.of(context);
+    return BlocBuilder<ReviewCubit, List<ReviewItem>?>(
+      builder: (context, items) {
+        if (items == null || items.isEmpty) return const SizedBox.shrink();
+        final cubit = context.read<ReviewCubit>(); // the screen is pushed above this shell: it gets the same cubit
+        return Card(
+          key: const Key('review-hint'),
+          margin: const EdgeInsets.only(top: 12),
+          elevation: 0,
+          color: cardColor(theme.colorScheme),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 8, 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s.reviewTitle, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Text(s.reviewLine(items.length), style: theme.textTheme.bodySmall),
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    key: const Key('review-open'),
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => BlocProvider.value(value: cubit, child: const ReviewScreen()))),
+                    child: Text(s.reviewOpen),
+                  ),
+                ),
+              ],
             ),
           ),
         );
