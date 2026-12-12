@@ -537,10 +537,13 @@ All settings are environment variables; see [.env.example](.env.example).
 ## Development
 
 ```bash
-python -m pytest          # 1604 tests: engine, niches, orders, migrations, channels, panel, webhooks, evaluation
+python -m pytest          # 1608 tests: engine, niches, orders, migrations, channels, panel, webhooks, evaluation
 ```
 
 The tests use a fake model and fake channels, so they need no keys or network.
+
+Security checks run on every push too (`.github/workflows/security.yml`): known vulnerabilities in the pinned
+packages, dangerous code patterns, committed secrets. What protects the data, layer by layer: [docs/security.md](docs/security.md).
 
 ## Evaluation with the real model
 

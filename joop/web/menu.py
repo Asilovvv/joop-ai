@@ -313,7 +313,7 @@ def menu_page(request: Request):
         page_times = len(page_booking.free_times(s, b, local_now(b.timezone).replace(tzinfo=None))) \
             if get_pack(b.niche).has("booking") else 0
     url = menu_url(_base_url(request), b.slug)
-    return _render(request, "menu.html", "menu", b, url=url, qr=Markup(qr_svg(url)), count=count,
+    return _render(request, "menu.html", "menu", b, url=url, qr=Markup(qr_svg(url)), count=count,  # nosec B704 # segno escapes it
                    example_items=len(left.services), example_people=len(left.staff), empty_hint=empty_hint(b, _base_url(request)),
                    page_why=page_why, page_times=page_times, book_link=book_url(_base_url(request), b, "ru"))
 
@@ -348,8 +348,8 @@ def menu_print(request: Request, tables: int = 0):
     if not b.menu_enabled:
         _flash(request, "Сначала включите онлайн-страницу.", "error")
         return _back("/panel/menu")
-    cards = [(None, Markup(qr_svg(menu_url(base, b.slug))))]
-    cards += [(n, Markup(qr_svg(menu_url(base, b.slug, n)))) for n in range(1, tables + 1)]
+    cards = [(None, Markup(qr_svg(menu_url(base, b.slug))))]  # nosec B704 # segno escapes the address in the SVG
+    cards += [(n, Markup(qr_svg(menu_url(base, b.slug, n)))) for n in range(1, tables + 1)]  # nosec B704
     from .app import PROMISE, promise_kind
 
     return templates.TemplateResponse(request, "menu_print.html", {
