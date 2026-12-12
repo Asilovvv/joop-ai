@@ -28,7 +28,7 @@ def test_the_blueprint_starts_the_server_ci_tests_and_deploys_only_green_commits
     known = set(re.findall(r"^#?\s*([A-Z][A-Z0-9_]+)=", (ROOT / ".env.example").read_text(), re.M))
     assert set(env) - {"PYTHON_VERSION"} <= known  # every setting it names is one the server reads
     assert env["SESSION_SECRET"] == {"key": "SESSION_SECRET", "generateValue": True}
-    assert env["OWNER_PASSWORD"] == {"key": "OWNER_PASSWORD", "sync": False}  # typed by the founder, never in the file
+    assert env["OWNER_PASSWORD"] == {"key": "OWNER_PASSWORD", "generateValue": True}  # made by Render, never in the file
     tested = re.findall(r'python-version: \[(.*?)\]', (ROOT / ".github/workflows/tests.yml").read_text())[0]
     assert env["PYTHON_VERSION"]["value"].rsplit(".", 1)[0] in tested  # the Python that CI runs the tests on
 
