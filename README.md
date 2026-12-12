@@ -533,7 +533,7 @@ All settings are environment variables; see [.env.example](.env.example).
 ## Development
 
 ```bash
-python -m pytest          # 1602 tests: engine, niches, orders, migrations, channels, panel, webhooks, evaluation
+python -m pytest          # 1603 tests: engine, niches, orders, migrations, channels, panel, webhooks, evaluation
 ```
 
 The tests use a fake model and fake channels, so they need no keys or network.
