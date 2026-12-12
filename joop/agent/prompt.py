@@ -7,6 +7,8 @@ from datetime import date, datetime
 from typing import Sequence
 
 from .. import deposits, samples, selfservice
+from ..channels.meta import IG_MEDIA_LABELS, WA_MEDIA_LABELS
+from ..channels.telegram import MEDIA_LABELS
 from ..models import Booking, Business, Conversation, Faq, Message, Service, Slot, Staff
 from ..niches import Pack, get_pack
 from ..timeutil import WEEKDAYS_FULL, fmt_slot, is_off_hours, show_closed_dates
@@ -230,9 +232,11 @@ def build_system_prompt(
 
 
 # An attachment as the engine stores it, «[фото] подпись»: the AI cannot see or hear it, a person looks at it, so the
-# model is told so (the panel keeps the short label). A transcribed voice message («[голосовое] …», joop/voice.py) is
+# model is told so (the panel keeps the short label). Only the channels' own labels count: a customer who types
+# «[Срочно] Сколько стоит…» sent words, not a file. A transcribed voice message («[голосовое] …», joop/voice.py) is
 # words the AI reads.
-_ATTACHMENT = re.compile(r"\[(?!голосовое\])([^\]\n]{2,40})\](?:\s|$)")
+_LABELS = sorted({*MEDIA_LABELS.values(), *WA_MEDIA_LABELS.values(), *IG_MEDIA_LABELS.values(), "вложение"}, key=len, reverse=True)
+_ATTACHMENT = re.compile(r"\[(" + "|".join(map(re.escape, _LABELS)) + r")\](?:\s|$)")
 
 
 def _readable(text: str) -> str:
