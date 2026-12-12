@@ -1033,7 +1033,8 @@ def faq_page(request: Request):
         rows = s.exec(select(Faq).where(Faq.business_id == b.id).order_by(Faq.id)).all()
         gaps = open_gaps(s, b, utcnow())
         return _render(request, "faq.html", "faq", b, rows=rows, gaps=gaps, example=samples.hidden_from_customers(s, b, "panel").faq,
-                       review=weekly_review.pending(s, b, utcnow()), channel_names=CHANNEL_NAMES)
+                       review=weekly_review.pending(s, b, utcnow()), channel_names=CHANNEL_NAMES,
+                       review_left_without=weekly_review.left_without(get_pack(b.niche)))
 
 
 @router.post("/panel/faq/review/{conversation_id}")
