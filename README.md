@@ -159,7 +159,8 @@ You need a small Linux server (2 GB RAM is enough for several businesses), a dom
 to it, and Docker.
 
 No server yet? `render.yaml` deploys a demo to [Render](https://render.com) in about 10 minutes and redeploys
-every commit that passed CI; the free instance does not keep its data. Steps and limits:
+every commit that passed CI; the free instance does not keep its data, so it starts with example companies of
+several spheres (`DEMO_COMPANIES`). Steps and limits:
 [docs/deploy.md](docs/deploy.md#11-render-a-demo-with-cicd-no-server).
 
 | Server | Price / month | RAM | Pays from Kyrgyzstan |
@@ -537,7 +538,7 @@ All settings are environment variables; see [.env.example](.env.example).
 ## Development
 
 ```bash
-python -m pytest          # 1618 tests: engine, niches, orders, migrations, channels, panel, webhooks, evaluation
+python -m pytest          # 1629 tests: engine, niches, orders, migrations, channels, panel, webhooks, evaluation
 ```
 
 The tests use a fake model and fake channels, so they need no keys or network.

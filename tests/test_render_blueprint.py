@@ -29,6 +29,12 @@ def test_the_blueprint_starts_the_server_ci_tests_and_deploys_only_green_commits
     assert set(env) - {"PYTHON_VERSION"} <= known  # every setting it names is one the server reads
     assert env["SESSION_SECRET"] == {"key": "SESSION_SECRET", "generateValue": True}
     assert env["OWNER_PASSWORD"] == {"key": "OWNER_PASSWORD", "generateValue": True}  # made by Render, never in the file
+    # the free instance starts empty every time: it makes its own example companies, of spheres that exist
+    from joop import demo_companies
+
+    listed = [k.strip() for k in env["DEMO_COMPANIES"]["value"].split(",")]
+    assert demo_companies.wanted(env["DEMO_COMPANIES"]["value"]) == listed and len(set(listed)) >= 5
+    assert env["DEMO_PASSWORD"] == {"key": "DEMO_PASSWORD", "generateValue": True}  # the examples' login, never in the file
     tested = re.findall(r'python-version: \[(.*?)\]', (ROOT / ".github/workflows/tests.yml").read_text())[0]
     assert env["PYTHON_VERSION"]["value"].rsplit(".", 1)[0] in tested  # the Python that CI runs the tests on
 

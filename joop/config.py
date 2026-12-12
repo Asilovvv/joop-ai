@@ -76,6 +76,8 @@ class Settings:
     partner_percent: int = 20  # share of a referred business's payments named on /partnery; a partner's own is Partner.percent
     annual_months: int = 0  # a year for the price of this many months, offered at the end of the second paid month; 0 = no offer text
     owner_password: str = ""  # founder console password; empty = console disabled
+    demo_companies: str = ""  # sphere keys of the example companies a demo server makes on an empty database (joop/demo_companies.py)
+    demo_password: str = ""  # the examples' panel and app password; empty = random, they open from the console only
     # The model provider: "anthropic" (default) or "openai" — any OpenAI-compatible API (joop/agent/openai_compat.py).
     llm_provider: str = "anthropic"
     llm_base_url: str = ""
@@ -174,6 +176,8 @@ def settings_from_env() -> Settings:
         partner_percent=max(0, min(_int(env.get("PARTNER_PERCENT"), 20), 50)),
         annual_months=max(0, min(_int(env.get("ANNUAL_MONTHS"), 0), 12)),
         owner_password=env.get("OWNER_PASSWORD", "").strip(),
+        demo_companies=env.get("DEMO_COMPANIES", "").strip(),
+        demo_password=env.get("DEMO_PASSWORD", "").strip(),
         site_demo_daily_limit=_int(env.get("SITE_DEMO_DAILY_LIMIT"), 300),
         founder_bot_token=env.get("FOUNDER_BOT_TOKEN", "").strip(),
         founder_chat_id=env.get("FOUNDER_CHAT_ID", "").strip(),

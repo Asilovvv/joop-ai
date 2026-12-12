@@ -12,7 +12,8 @@ name and phone from the sign-up form:
   setup), naming the step they stopped at;
 - «stopped»: the AI stopped for payment in the last 14 days (not cancelled) — win them back with the results.
 
-The site's demo businesses, cancelled, suspended and free-plan subscriptions are not listed.
+The site's demo businesses, a demo server's example companies (joop/demo_companies.py: nobody signed them up, there is
+nobody to call), cancelled, suspended and free-plan subscriptions are not listed.
 """
 
 from __future__ import annotations
@@ -24,7 +25,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import func
 from sqlmodel import Session, select
 
-from . import billing, health
+from . import billing, demo_companies, health
 from .models import Booking, Business, Conversation, FounderCallList, Lead, Order, Subscription
 from .pilot import DEMO_PREFIX
 from .stats import not_test, real_conversation
@@ -74,7 +75,7 @@ def calls(s: Session, now: datetime) -> list[Call]:
                   .where(Business.slug.not_like(f"{DEMO_PREFIX}%"))).all()
     out: list[Call] = []
     for b, sub in rows:
-        if sub.status == "suspended" or sub.plan == "free" or sub.cancelled_at is not None:
+        if sub.status == "suspended" or sub.plan == "free" or sub.cancelled_at is not None or demo_companies.is_example(sub):
             continue
         st = billing.state(sub, now)
         phone = (sub.contact_phone or b.phone).replace(" ", "\u00a0")  # a number is not broken across lines
