@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../bloc/auth_bloc.dart';
 import '../bloc/ai_results_cubit.dart';
+import '../bloc/review_cubit.dart';
 import '../bloc/bookings_bloc.dart';
 import '../bloc/cash_cubit.dart';
 import '../bloc/services_cubit.dart';
@@ -61,6 +62,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   late final StaysCubit _stays = StaysCubit(_repository, widget.account.stayKind);
   late final CashCubit _cash = CashCubit(_repository, widget.today);
   late final AiResultsCubit _aiResults = AiResultsCubit(_repository);
+  late final ReviewCubit _review = ReviewCubit(_repository);
   late final ServicesCubit _services = ServicesCubit(_repository)..load();
 
   Account get _account => widget.account;
@@ -71,7 +73,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _summary.load(); // also the line about the end of the trial or paid month, shown above every tab
     if (_account.bookings) _bookings.add(BookingsDayChanged(widget.today));
     if (_account.cash) _cash.load();
-    if (_account.role != 'master') _aiResults.load();
+    if (_account.role != 'master') {
+      _aiResults.load();
+      _review.load(); // «Разбор недели»: the whole business's dialogues, like the AI's figures
+    }
     if (_account.stays) _stays.load();
     if (_account.orders) _orders.load();
     if (_account.leads) _leads.load();
@@ -108,7 +113,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
-    for (final c in [_summary, _orders, _leads, _stays, _services, _cash, _aiResults]) {
+    for (final c in [_summary, _orders, _leads, _stays, _services, _cash, _aiResults, _review]) {
       c.close();
     }
     _bookings.close();
@@ -230,6 +235,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         BlocProvider.value(value: _services),
         BlocProvider.value(value: _cash),
         BlocProvider.value(value: _aiResults),
+        BlocProvider.value(value: _review),
       ],
       child: Builder(
         builder: (context) => Scaffold(

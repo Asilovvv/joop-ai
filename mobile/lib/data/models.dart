@@ -551,6 +551,51 @@ class Order extends Equatable {
 }
 
 /// A request: a question the AI handed to staff, a booking without a free slot, or a qualified lead.
+/// One dialogue of «Разбор недели»: the AI answered, and the customer left with no booking, order or request
+/// (joop/weekly_review.py). The owner writes how the AI should have answered, or marks the answer as fine.
+class ReviewItem extends Equatable {
+  const ReviewItem({
+    required this.id,
+    required this.at,
+    required this.channel,
+    required this.customer,
+    required this.question,
+    required this.kyrgyz,
+    required this.lines,
+  });
+
+  factory ReviewItem.fromJson(Map<String, dynamic> json) => ReviewItem(
+        id: json['id'] as int,
+        at: DateTime.parse(json['at'] as String).toLocal(),
+        channel: (json['channel'] as String?) ?? '',
+        customer: (json['customer'] as String?) ?? '',
+        question: (json['question'] as String?) ?? '',
+        kyrgyz: (json['kyrgyz'] as bool?) ?? false,
+        lines: [
+          for (final l in (json['lines'] as List?) ?? const [])
+            (((l as Map)['role'] as String?) ?? '', (l['text'] as String?) ?? ''),
+        ],
+      );
+
+  /// The conversation's id: «Весь диалог» opens it.
+  final int id;
+
+  /// When the AI last answered.
+  final DateTime at;
+  final String channel;
+  final String customer;
+
+  /// The question the customer came with; in Kyrgyz when [kyrgyz].
+  final String question;
+  final bool kyrgyz;
+
+  /// The last messages, oldest first: (customer | ai, text).
+  final List<(String, String)> lines;
+
+  @override
+  List<Object?> get props => [id, at, channel, customer, question, kyrgyz, lines];
+}
+
 class Lead extends Equatable {
   const Lead({
     required this.id,
