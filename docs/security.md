@@ -1,0 +1,54 @@
+# Security
+
+What protects a business's data and its customers' data in Joop AI, layer by layer, and where each protection lives
+in the code. Every line below names code that exists; none of it is a plan.
+
+## Who may see what
+
+| Protection | Where |
+|---|---|
+| Passwords are stored as `scrypt` hashes with a random salt (n = 2^14, r = 8, p = 1), compared in constant time; at least 8 characters | `joop/security.py`, `joop/web/accounts.py` |
+| Login throttle: 5 failures lock a name from an address for 15 minutes; caps of 30 failures per address and 50 per name bound guessing spread over many names or addresses | `joop/web/app.py` (`throttled`, `record_failure`), `tests/test_login_lockout.py`, `tests/test_login_security.py` |
+| Sessions are signed cookies (`SESSION_SECRET`), `SameSite=Lax`, HTTPS-only when `SECURE_COOKIES=1`, 14 days | `joop/web/app.py` (`SessionMiddleware`) |
+| Every form carries a CSRF token compared in constant time | `joop/web/app.py` (`_check_csrf`) |
+| One business never reads or changes another's rows: every route that takes a row id is tried with another business's row | `tests/test_tenant_isolation.py` |
+| Roles: the owner, staff logins without the owner's sections, a login tied to one person who sees only their own bookings | `joop/web/accounts.py`, `joop/web/app.py` (`OWNER_ONLY`) |
+| The founder console is a separate login (`OWNER_PASSWORD`); with no password set it does not exist (404) | `joop/web/saas.py` |
+| API keys are stored as SHA-256 hashes and shown once | `joop/models.py` (`api_key_hash`), `joop/api.py` |
+
+## What comes in from outside
+
+| Protection | Where |
+|---|---|
+| WhatsApp and Instagram webhooks are accepted only with a valid `X-Hub-Signature-256` | `joop/channels/meta.py` (`verify_signature`) |
+| A Telegram webhook is accepted only with the business's own secret token | `joop/web/app.py` (`telegram_webhook`) |
+| The model only proposes: prices come from the price list, a time is claimed atomically, every booking, order and request is checked by code | `joop/agent/engine.py`; a `prompt_injection` dialogue in every niche's `cases.yaml` |
+| A link pasted by an owner is fetched only from public addresses, with the connection pinned to the address checked, redirects checked again and a size limit | `joop/sitefetch.py` |
+| A customer's file opens in the browser only if it is a picture, a video or a sound by its own first bytes; anything else is downloaded | `joop/web/media.py` |
+| A payment answer that declares a DTD or entities is not parsed | `joop/billing.py` (`fp_parse_response`) |
+| Browser headers: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options` and `frame-ancestors` (only the site chat may be framed), HSTS over HTTPS | `joop/web/app.py` (`security_headers`) |
+
+## What is stored
+
+| Protection | Where |
+|---|---|
+| Channel and integration tokens are encrypted at rest (Fernet) when `TOKEN_ENCRYPTION_KEY` is set | `joop/crypto.py` |
+| A daily backup; its off-site copy is sent only encrypted | `joop/ops.py`, `joop/offsite.py` |
+| The container runs as a user without root rights | `Dockerfile` |
+| Secrets live in the environment (`.env`), never in the repository | `.env.example`, `.gitignore` |
+
+## What CI checks on every push
+
+`.github/workflows/security.yml`, also once a week:
+
+- **dependencies**: `pip-audit` fails when a pinned package in `requirements.txt` has a known vulnerability;
+- **code**: `bandit` fails on a dangerous pattern of medium or high severity. A finding read and found safe is marked
+  `# nosec <id> # reason` in the code, and `tests/test_security_checks.py` proves the reason;
+- **secrets**: `scripts/check_secrets.py` (detect-secrets) fails when a file carries a string that looks like a key, a
+  token or a password and is not recorded in `.secrets.baseline`.
+
+## Not there yet
+
+- A second factor (a code from an authenticator app) for the founder console and for owners.
+- A full Content-Security-Policy for scripts: the pages still use inline scripts.
+- Login counters are kept in memory, so they start again when the server restarts.
