@@ -46,7 +46,7 @@
 (function () {  /* the cart: pick how many of each, the button sends the list as a ready message. Without scripts the page is as before. */
   var main = document.querySelector(".bar a"), rows = document.querySelectorAll('.qty');
   if (!main || !rows.length) return;
-  var plain = main.href, label = main.textContent, to = {{ cart_url | tojson }}, table = {{ (tx.table ~ ' ' ~ table ~ ': ' if table else '') | tojson }},
+  var plain = main.href, plainLabel = main.textContent, label = {{ cart_label | tojson }}, to = {{ cart_url | tojson }}, table = {{ (tx.table ~ ' ' ~ table ~ ': ' if table else '') | tojson }},
       hello = {{ tx.cart_hello | tojson }}, total = {{ tx.cart_total | tojson }}, som = {{ tx.som | tojson }}, pcs = {{ tx.pcs | tojson }};
   function money(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, ' '); }
   function sync() {
@@ -58,7 +58,7 @@
       count += n; lines.push('— ' + row.dataset.name + ' × ' + n);
       if (row.dataset.price) sum += n * +row.dataset.price; else priced = false;
     });
-    if (!count) { main.href = plain; main.textContent = label; return; }
+    if (!count) { main.href = plain; main.textContent = plainLabel; return; }
     var text = table + hello + '\n' + lines.join('\n') + (priced ? '\n' + total + ': ' + money(sum) + ' ' + som : '');
     main.href = to + '?text=' + encodeURIComponent(text);
     main.textContent = label + ' · ' + count + ' ' + pcs + (priced ? ' · ' + money(sum) + ' ' + som : '');

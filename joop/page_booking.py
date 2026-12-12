@@ -184,14 +184,19 @@ def refused(session: Session, business: Business, phone: str, now_local: datetim
     return "busy" if today >= PER_BUSINESS_DAY else ""
 
 
-def staff_note(booking: Booking) -> str:
+def staff_note(booking: Booking, place: bool = False) -> str:
     """For the staff's alerts chat: nobody chatted with this customer, so the phone is how to reach them. A booking
-    staff made from the panel's browser says so: the customer did not book by themselves."""
-    return (f"Новая запись со страницы: {booking.customer_name}, {display_phone(booking.customer_phone)}"
+    staff made from the panel's browser says so: the customer did not book by themselves. `place`: a table or a room
+    was reserved (pack.books_places), and the note says «бронь» as the page did."""
+    new, by_staff, by_customer = (
+        ("Новая бронь со страницы", "Забронировал сотрудник на странице брони.", "Клиент забронировал сам, без переписки.")
+        if place else
+        ("Новая запись со страницы", "Записал сотрудник на странице записи.", "Клиент записался сам, без переписки."))
+    return (f"{new}: {booking.customer_name}, {display_phone(booking.customer_phone)}"
             + (f", {booking.service}" if booking.service else "")
             + (f", гостей: {booking.party_size}" if booking.party_size > 1 else "")
             + f" — {fmt_slot(booking.start)}, {booking.staff_name}. "
-            + ("Записал сотрудник на странице записи." if booking.by_staff else "Клиент записался сам, без переписки."))
+            + (by_staff if booking.by_staff else by_customer))
 
 
 # --- calendar file -------------------------------------------------------------------------------------
@@ -216,12 +221,14 @@ def _fold(line: str) -> list[str]:
     return [out[0]] + [" " + part for part in out[1:]]
 
 
-def ics(business: Business, booking: Booking, minutes: int, address: str, phone: str, now_utc: datetime) -> str:
+def ics(business: Business, booking: Booking, minutes: int, address: str, phone: str, now_utc: datetime,
+        noun: str = "Запись") -> str:
     """One event with an alarm two hours before: the customer's phone reminds them, as no chat will.
-    `address` and `phone` as customers may read them (samples.customer_contact: never the sign-up example's)."""
+    `address` and `phone` as customers may read them (samples.customer_contact: never the sign-up example's).
+    `noun` names the event when no service was chosen: «Бронь» where a place is reserved (pack.books_places)."""
     start = local_to_utc(booking.start, business.timezone)
     end = start + timedelta(minutes=minutes if minutes > 0 else 60)
-    title = f"{booking.service or 'Запись'} — {business.name}"
+    title = f"{booking.service or noun} — {business.name}"
     details = ", ".join(x for x in (booking.staff_name, display_phone(phone) if phone else "") if x)
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Joop AI//booking page//RU", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
              "BEGIN:VEVENT", f"UID:booking-{booking.id}-{booking.business_id}@joop", f"DTSTAMP:{now_utc:%Y%m%dT%H%M%SZ}",

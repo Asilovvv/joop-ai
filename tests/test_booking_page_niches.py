@@ -29,7 +29,9 @@ def test_a_customer_books_on_the_page(niche, engine, settings, rt):
     pack = get_pack(niche)
     with TestClient(create_app(settings, rt, init=False)) as c:
         menu = c.get(f"/m/page-{niche}").text
-        assert "Записаться онлайн" in menu and menu.count(f"/m/page-{niche}/book?slot=") == 3, niche
+        # a table or a karaoke room is reserved, a person's time is signed up for (tests/test_place_pages.py)
+        button, done_title = ("Забронировать онлайн", "Забронировано") if pack.books_places else ("Записаться онлайн", "Вы записаны")
+        assert button in menu and menu.count(f"/m/page-{niche}/book?slot=") == 3, niche
         page = c.get(f"/m/page-{niche}/book").text
         assert f"<h2>{pack.resource_label}</h2>" in page or "?staff=" not in page, niche
         slot_id = int(re.search(r'href="\?slot=(\d+)"', page).group(1))
@@ -44,7 +46,7 @@ def test_a_customer_books_on_the_page(niche, engine, settings, rt):
         done = c.post(f"/m/page-{niche}/book", data={**fields, "name": "Айбек", "phone": "0555123456",
                                                       "party": str(min(2, member.capacity or 1))}, follow_redirects=False)
         assert done.status_code == 303, (niche, done.text[:300])
-        assert "Вы записаны" in c.get(done.headers["location"]).text, niche
+        assert done_title in c.get(done.headers["location"]).text, niche
     with db.new_session() as s:
         x = s.exec(select(Booking).where(Booking.business_id == bid)).one()
         assert (x.source, x.slot_id, x.status) == ("page", slot_id, "booked"), niche
