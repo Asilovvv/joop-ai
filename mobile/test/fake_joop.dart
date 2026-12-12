@@ -181,6 +181,13 @@ class FakeJoop {
       'next': [{'status': 'accepted', 'label': 'Принять'}, {'status': 'cancelled', 'label': 'Отменить'}],
     },
   ];
+  /// «Разбор недели»: the dialogues the AI answered and lost, as joop/web/mobile.py `_review` sends them. Empty
+  /// unless a test fills it: «Сегодня» then shows no card, as for a business with nothing to read.
+  final review = <Map<String, dynamic>>[];
+
+  /// What the app sent for each dialogue it read: {'id', 'action', 'question', 'question_ky', 'answer'}.
+  final reviewed = <Map<String, dynamic>>[];
+
   final leads = <Map<String, dynamic>>[
     {
       'id': 9, 'created_at': '2026-11-13T06:00:00Z', 'kind': 'handoff', 'summary': 'Можно банкет на 40 человек?',
@@ -735,6 +742,23 @@ class FakeJoop {
         'changed': changed, 'offered': open ? 2 : 0,
         'bookings': open ? [] : [bookings.first],
       });
+    }
+    if (path == '/api/mobile/review') {
+      if (role == 'master') return json({'error': 'Этот раздел мастеру не открыт.'}, 403);
+      return json({'items': review});
+    }
+    if (path.startsWith('/api/mobile/review/')) {
+      if (role == 'master') return json({'error': 'Этот раздел мастеру не открыт.'}, 403);
+      final id = int.parse(path.split('/').last);
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      final teach = body['action'] == 'teach';
+      if (teach && ('${body['question'] ?? ''}'.trim().isEmpty || '${body['answer'] ?? ''}'.trim().isEmpty)) {
+        return json({'error': 'Напишите вопрос и ответ — или нажмите «Всё верно».'}, 422);
+      }
+      if (!review.any((r) => r['id'] == id)) return json({'error': 'Диалог не найден.'}, 404);
+      review.removeWhere((r) => r['id'] == id);
+      reviewed.add({'id': id, ...body});
+      return json({'items': review, 'saved': teach});
     }
     if (path == '/api/mobile/ai-results') {
       if (role == 'master') return json({'error': 'Нет доступа.'}, 403);

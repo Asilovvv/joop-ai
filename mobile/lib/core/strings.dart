@@ -38,6 +38,21 @@ class S {
     required this.holidayLineStays,
     required this.holidayLineOther,
     required this.holidayClose,
+    required this.reviewTitle,
+    required this.reviewLine,
+    required this.reviewOpen,
+    required this.reviewIntro,
+    required this.reviewWholeChat,
+    required this.reviewQuestion,
+    required this.reviewQuestionRu,
+    required this.reviewQuestionKy,
+    required this.reviewAnswer,
+    required this.reviewTeach,
+    required this.reviewOk,
+    required this.reviewNeedBoth,
+    required this.reviewSaved,
+    required this.reviewMarked,
+    required this.reviewEmpty,
     required this.closedDatesHint,
     required this.closedDatesHelp,
     required this.closedDatesBooked,
@@ -437,6 +452,25 @@ class S {
   /// The same where nothing is booked: the AI only tells customers the business is closed.
   final String holidayLineOther;
   final String holidayClose;
+
+  /// «Разбор недели»: the week's dialogues where the AI answered and the customer left with nothing.
+  final String reviewTitle;
+  final String Function(int n) reviewLine;
+  final String reviewOpen;
+  final String reviewIntro;
+  final String reviewWholeChat;
+  final String reviewQuestion;
+
+  /// The Russian wording of a question the customer asked in Kyrgyz.
+  final String reviewQuestionRu;
+  final String reviewQuestionKy;
+  final String reviewAnswer;
+  final String reviewTeach;
+  final String reviewOk;
+  final String reviewNeedBoth;
+  final String reviewSaved;
+  final String reviewMarked;
+  final String reviewEmpty;
   final String closedDatesHint;
   final String closedDatesHelp;
 
@@ -882,6 +916,21 @@ class S {
     holidayLineStays: 'Если вы не работаете в эти дни, закройте их: ИИ не забронирует эти даты и скажет клиентам, что вы не работаете.',
     holidayLineOther: 'Если вы не работаете в эти дни, закройте их: ИИ скажет клиентам, что вы не работаете.',
     holidayClose: 'Закрыть эти дни',
+    reviewTitle: 'Разбор недели',
+    reviewLine: _ruReviewLine,
+    reviewOpen: 'Разобрать',
+    reviewIntro: 'Диалоги за 7 дней, где ИИ ответил, а клиент ушёл без результата. Если ИИ ответил не так, напишите, как надо: ответ попадёт в частые вопросы, и следующему клиенту ИИ ответит так. Если всё верно, отметьте, и диалог уйдёт из списка.',
+    reviewWholeChat: 'Весь диалог',
+    reviewQuestion: 'Вопрос',
+    reviewQuestionRu: 'Вопрос по-русски',
+    reviewQuestionKy: 'По-кыргызски',
+    reviewAnswer: 'Как ИИ должен был ответить',
+    reviewTeach: 'В частые вопросы',
+    reviewOk: 'Всё верно',
+    reviewNeedBoth: 'Напишите вопрос и ответ — или нажмите «Всё верно».',
+    reviewSaved: 'Ответ добавлен в частые вопросы: следующему клиенту ИИ ответит так.',
+    reviewMarked: 'Отмечено: здесь ИИ ответил верно.',
+    reviewEmpty: 'Все диалоги недели разобраны.',
     closedDatesHint: '31.12–02.01, 08.03',
     closedDatesHelp: 'В эти дни ИИ не предлагает запись и говорит клиентам, что вы не работаете. Дата (08.03) или промежуток (31.12–02.01).',
     closedDatesBooked: _ruClosedBooked,
@@ -1286,6 +1335,21 @@ class S {
     holidayLineStays: 'Бул күндөрү иштебесеңиз, аларды жабыңыз: ИИ бул күндөргө брондобойт жана кардарларга иштебей турганыңызды айтат.', // check with a native speaker
     holidayLineOther: 'Бул күндөрү иштебесеңиз, аларды жабыңыз: ИИ кардарларга иштебей турганыңызды айтат.', // check with a native speaker
     holidayClose: 'Бул күндөрдү жабуу', // check with a native speaker
+    reviewTitle: 'Жуманын талдоосу', // check with a native speaker
+    reviewLine: _kyReviewLine,
+    reviewOpen: 'Талдоо', // check with a native speaker
+    reviewIntro: '7 күндүн диалогдору: ИИ жооп берди, бирок кардар натыйжасыз кетти. ИИ туура эмес жооп берсе, кандай жооп бериш керек экенин жазыңыз: жооп көп берилүүчү суроолорго кошулат, кийинки кардарга ИИ ушундай жооп берет. Баары туура болсо, белгилеңиз, диалог тизмеден чыгат.', // check with a native speaker
+    reviewWholeChat: 'Бүт диалог', // check with a native speaker
+    reviewQuestion: 'Суроо',
+    reviewQuestionRu: 'Суроо орусча', // check with a native speaker
+    reviewQuestionKy: 'Кыргызча',
+    reviewAnswer: 'ИИ кандай жооп бериши керек эле', // check with a native speaker
+    reviewTeach: 'Көп берилүүчү суроолорго', // check with a native speaker
+    reviewOk: 'Баары туура', // check with a native speaker
+    reviewNeedBoth: 'Суроону жана жоопту жазыңыз — же «Баары туура» баскычын басыңыз.', // check with a native speaker
+    reviewSaved: 'Жооп көп берилүүчү суроолорго кошулду: кийинки кардарга ИИ ушундай жооп берет.', // check with a native speaker
+    reviewMarked: 'Белгиленди: бул жерде ИИ туура жооп берген.', // check with a native speaker
+    reviewEmpty: 'Жуманын бардык диалогдору талданды.', // check with a native speaker
     closedDatesHint: '31.12–02.01, 08.03',
     closedDatesHelp: 'Бул күндөрү ИИ жазууну сунуштабайт жана кардарларга иштебей турганыңызды айтат. Дата (08.03) же аралык (31.12–02.01).', // check with a native speaker
     closedDatesBooked: _kyClosedBooked,
@@ -1804,6 +1868,10 @@ String _kyNoStays(String kind) =>
 String _ruNewStays(int n) => n == 1 ? 'Новая бронь' : 'Новых броней: $n';
 String _kyNewStays(int n) => n == 1 ? 'Жаңы брон' : 'Жаңы брондор: $n';
 String _ruStaysToday(int n) => 'Брони на сегодня: $n';
+String _ruReviewLine(int n) =>
+    '$n ${ruForm(n, 'диалог', 'диалога', 'диалогов')}: ИИ ответил, а клиент ушёл без результата. Посмотрите, верно ли он ответил.';
+String _kyReviewLine(int n) =>
+    '$n диалог: ИИ жооп берди, бирок кардар натыйжасыз кетти. Туура жооп бергенин караңыз.'; // check with a native speaker
 String _kyStaysToday(int n) => 'Бүгүнкү брондор: $n'; // check with a native speaker
 String _ruNights(int n) {
   final last = n % 10, lastTwo = n % 100;
