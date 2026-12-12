@@ -346,7 +346,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--csv", default="", help="записать таблицу CSV для носителя (Excel, Google Таблицы)")
     p.set_defaults(func=cmd_ky_phrases)
     p = sub.add_parser("serve", help="запустить сервер (панель и вебхуки)")
-    p.add_argument("--host", default="0.0.0.0")
+    p.add_argument("--host", default="0.0.0.0")  # nosec B104 # a server in a container listens on every interface
     p.add_argument("--port", type=int, default=8000)
     p.set_defaults(func=cmd_serve)
 
