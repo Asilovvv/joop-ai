@@ -37,6 +37,17 @@ in the code. Every line below names code that exists; none of it is a plan.
 | The container runs as a user without root rights | `Dockerfile` |
 | Secrets live in the environment (`.env`), never in the repository | `.env.example`, `.gitignore` |
 
+## The mobile app
+
+| Protection | Where |
+|---|---|
+| The password and the token leave the phone only over HTTPS; plain http is allowed only to this device or the same Wi-Fi (a laptop running the server at a demo), and the check stands in front of every request | `mobile/lib/core/api_client.dart` (`ApiClient.allowed`, `isLocal`) |
+| Sign-in returns a signed token that lives 30 days and names the business and the person; a changed password ends every token issued before it | `joop/web/mobile.py` (`TOKEN_DAYS`, `_signed_in`, `_fingerprint`) |
+| `/api/mobile/login` stands behind the panel's login throttle | `joop/web/mobile.py` (`throttled`) |
+| Without a token every route of the app's staff side answers 401; with one, another business's row is never shown, changed or sent; a master's login is refused the whole business's sections (403) | `joop/web/mobile.py` (`_signed_in`, `_staff_only`, `_owner_only`), `tests/test_tenant_isolation.py` |
+| A token the server no longer accepts is removed from the phone and the sign-in screen opens | `mobile/lib/data/joop_repository.dart` (`restore`) |
+| What the app keeps on the phone (the token, the server's address, a customer's visitor token and chats) is left out of Android's cloud backup and of a move to a new phone | `mobile/android/app/src/main/AndroidManifest.xml`, `mobile/android/app/src/main/res/xml/data_extraction_rules.xml`, `mobile/test/android_backup_test.dart` |
+
 ## What CI checks on every push
 
 `.github/workflows/security.yml`, also once a week:
@@ -52,3 +63,5 @@ in the code. Every line below names code that exists; none of it is a plan.
 - A second factor (a code from an authenticator app) for the founder console and for owners.
 - A full Content-Security-Policy for scripts: the pages still use inline scripts.
 - Login counters are kept in memory, so they start again when the server restarts.
+- The app keeps its token in the app's private storage, not yet in the phone's encrypted key store (Android
+  Keystore, iOS Keychain); on iOS the app's data is still part of the phone's backup.
