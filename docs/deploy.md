@@ -229,3 +229,37 @@ then tell everyone to remove the app before installing. To try the app before an
 latest **Actions → mobile** run (`mobile/README.md`): on its sign-in screen «Другой сервер» takes the address by
 hand, but that build is signed with a one-run key and cannot be updated. iOS needs an Apple developer account and
 is not built here.
+
+## 11. Render: a demo with CI/CD, no server
+
+No server and no domain yet? [Render](https://render.com) runs the service from this repository and gives it an
+address like `https://joop-ai.onrender.com`. The repository's `render.yaml` (a Render Blueprint) describes the
+service, so there is nothing to configure by hand.
+
+**Once (about 10 minutes):**
+
+1. Sign in at render.com with the GitHub account that owns the repository.
+2. **New → Blueprint**, choose `joop-ai`. Render reads `render.yaml` and asks for one value: `OWNER_PASSWORD`, the
+   password of the founder console (`/owner`). **Apply.**
+3. When the first deploy is green, open the address Render shows: the site, `/signup`, `/login`, `/owner`.
+4. For the AI to answer, add the model key in the service's **Environment** tab (`ANTHROPIC_API_KEY`) and save.
+   Without it the site, the sign-up and the panel work, and the AI does not answer.
+5. In GitHub, **Settings → Secrets and variables → Actions → Variables**, set `JOOP_URL` to that address. The
+   `uptime` workflow then opens `/health` every 10 minutes, and `mobile-release` builds the owner's app for this
+   server (section 10).
+
+**CI/CD.** Every push runs the workflows in `.github/workflows` (tests on Python 3.11 and 3.12, the container image,
+the mobile app, the security checks). `autoDeployTrigger: checksPass` in `render.yaml` makes Render deploy a commit on
+`main` only after those checks passed, so a red commit never reaches the server. The schema is migrated on start
+(`python -m joop serve` runs the migrations first).
+
+**What the free instance is not** (Render's own limits, [render.com/docs/free](https://render.com/docs/free), read
+12 December 2026):
+
+- it sleeps after 15 minutes without incoming traffic and takes about a minute to wake;
+- its files are lost on every restart, deploy and sleep, and a free service cannot have a disk. The database is a
+  SQLite file, so **every sign-up, price list and dialogue is gone after the next deploy**;
+- while it sleeps, nothing is sent: reminders, summaries and reports wait for the next visit.
+
+So the free instance is for showing the product, not for customers. To keep the data, use a paid instance with a
+disk (the commented lines at the end of `render.yaml`) or your own server (sections 1–9).
