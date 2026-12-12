@@ -597,8 +597,23 @@ def _counts(s: Session, model: Any, since) -> dict[int, int]:
     return {bid: n for bid, n in rows}
 
 
+def by_niche(rows: list[dict]) -> list[dict]:
+    """The founder's companies by what they do: how many cafés, clinics, shops; how many of them pay or try, and what
+    the AI brought them in 30 days. The largest group first."""
+    groups: dict[str, dict] = {}
+    for r in rows:
+        g = groups.setdefault(r["b"].niche, {"key": r["b"].niche, "label": r["pack"], "companies": 0, "paying": 0,
+                                             "trial": 0, "msgs": 0, "results": 0})
+        g["companies"] += 1
+        g["paying"] += bool(r["st"] and r["st"].code == "active")
+        g["trial"] += bool(r["st"] and r["st"].code == "trial")
+        g["msgs"] += r["msgs"]
+        g["results"] += r["results"]
+    return sorted(groups.values(), key=lambda g: (-g["companies"], g["label"]))
+
+
 @router.get("/owner")
-def owner_home(request: Request):
+def owner_home(request: Request, niche: str = ""):
     _owner(request)
     settings = _settings(request)
     now = utcnow()
@@ -629,6 +644,10 @@ def owner_home(request: Request):
             "cost": cost.get(b.id, 0.0), "price": billing.price_for(sub, settings.price_som),
         })
     names = {b.id: b.name for b in businesses}
+    niches = by_niche(rows)  # of all companies; the list below may show one of them
+    shown = niche if any(g["key"] == niche for g in niches) else ""
+    if shown:
+        rows = [r for r in rows if r["b"].niche == shown]
     from .. import health
     from .demo import funnel, recent_questions
 
@@ -639,7 +658,7 @@ def owner_home(request: Request):
         year = [(c, annual.offer_text(s, c, now)) for c in annual.candidates(s, now, settings.price_som, settings.annual_months)]
         calls = founder_calls.calls(s, now)
     return _owner_render(request, "owner.html", rows=rows, counts=counts, mrr=mrr, paid30=paid30, pending=pending, year=year,
-                         calls=calls,
+                         calls=calls, niches=niches, shown=shown, companies=len(businesses),
                          annual_months=settings.annual_months,
                          names=names, price=settings.price_som, trial_days=settings.trial_days,
                          total_cost=sum(cost.values()), site=site, asked=asked, ai=ai, check_hint=health.check_hint(),
