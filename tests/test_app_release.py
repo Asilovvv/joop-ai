@@ -8,6 +8,7 @@ import base64
 import importlib.util
 import io
 import json
+import os
 import shutil
 import stat
 import subprocess
@@ -304,6 +305,25 @@ def test_every_change_to_the_app_tries_the_signing_path():
     assert "deploy/app_release.py" in workflow[True]["pull_request"]["paths"]  # PyYAML reads the key `on` as True
     runs = "\n".join(step["run"] for step in _steps(workflow["jobs"]["android"]))
     assert "keytool -genkeypair" in runs and "app_release.py keystore" in runs and "app_release.py signed" in runs
+
+
+def test_the_try_on_a_phone_build_opens_the_deployed_server():
+    """The APK of every change is what the owner installs to try the app. With the repository variable JOOP_URL set it
+    opens the deployed server by itself; without it the build is as before and «Другой сервер» takes an address."""
+    android = _workflow("mobile.yml")["jobs"]["android"]
+    builds = [step for step in _steps(android) if step["run"].startswith("flutter build apk")]
+    assert len(builds) == 2  # the plain build, and the one signed with the one-run key: the artifact
+    for step in builds:
+        assert step["env"]["API_URL"] == "${{ vars.JOOP_URL }}" and "vars." not in step["run"]  # through the environment
+
+        def words(address, line=step["run"]):
+            said = subprocess.run(["bash", "-c", line.replace("flutter", "printf '%s\\n'", 1)], capture_output=True, text=True,
+                                  check=True, env={"PATH": os.environ["PATH"], "API_URL": address})
+            return said.stdout.split("\n")[:-1]
+
+        assert words("") == ["build", "apk", "--release"]  # no variable: no empty --dart-define either
+        assert words("https://joop.kg") == ["build", "apk", "--release", "--dart-define=API_URL=https://joop.kg"]
+        assert words("https://joop.kg/a b")[3:] == ["--dart-define=API_URL=https://joop.kg/a b"]  # one word whatever it holds
 
 
 @needs_keytool
