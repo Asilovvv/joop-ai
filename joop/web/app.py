@@ -1774,7 +1774,7 @@ def _print_target(request: Request, via: str) -> dict:
     chosen = via if via in options else ("telegram" if "telegram" in options else "whatsapp" if "whatsapp" in options else "web")
     url, label = options[chosen]
     kind = promise_kind(b.niche)
-    return {"request": request, "b": b, "url": url, "label": label, "chosen": chosen, "qr": Markup(qr_svg(url)), "note": note,
+    return {"request": request, "b": b, "url": url, "label": label, "chosen": chosen, "qr": Markup(qr_svg(url)), "note": note,  # nosec B704 # segno escapes the address in the SVG
             "title": PROMISE[kind][0], "title_ky": PROMISE_KY[kind], "does": PROMISE[kind][1],
             "choices": [("telegram", "Telegram"), ("whatsapp", "WhatsApp"), ("web", "Чат на сайте")]
                        + ([("book", "Запись онлайн")] if booking_why not in ("niche", "altegio") else [])}
