@@ -12,6 +12,7 @@ class NewBookingState extends Equatable {
     required this.day,
     this.status = LoadStatus.initial,
     this.slots = const [],
+    this.why = '',
     this.selected,
     this.saving = false,
     this.error,
@@ -21,6 +22,9 @@ class NewBookingState extends Equatable {
   final DateTime day;
   final LoadStatus status;
   final List<FreeSlot> slots;
+
+  /// Why no day has a free time (`example`, `nobody`, `no_times`); empty when this day is simply full or off.
+  final String why;
   final FreeSlot? selected;
   final bool saving;
   final String? error;
@@ -32,6 +36,7 @@ class NewBookingState extends Equatable {
     DateTime? day,
     LoadStatus? status,
     List<FreeSlot>? slots,
+    String? why,
     FreeSlot? Function()? selected,
     bool? saving,
     String? Function()? error,
@@ -41,6 +46,7 @@ class NewBookingState extends Equatable {
         day: day ?? this.day,
         status: status ?? this.status,
         slots: slots ?? this.slots,
+        why: why ?? this.why,
         selected: selected != null ? selected() : this.selected,
         saving: saving ?? this.saving,
         error: error != null ? error() : this.error,
@@ -48,7 +54,7 @@ class NewBookingState extends Equatable {
       );
 
   @override
-  List<Object?> get props => [day, status, slots, selected, saving, error, booked];
+  List<Object?> get props => [day, status, slots, why, selected, saving, error, booked];
 }
 
 /// Booking a customer who phoned or walked in: a day, one of its free times, the customer's name and phone.
@@ -61,9 +67,9 @@ class NewBookingCubit extends Cubit<NewBookingState> {
     final d = DateTime(day.year, day.month, day.day);
     emit(NewBookingState(day: d, status: LoadStatus.loading));
     try {
-      final slots = await _repository.freeSlots(d);
+      final (slots, why) = await _repository.freeSlots(d);
       if (state.day != d) return; // another day was picked meanwhile
-      emit(state.copyWith(status: LoadStatus.success, slots: slots));
+      emit(state.copyWith(status: LoadStatus.success, slots: slots, why: why));
     } on ApiException catch (e) {
       if (state.day != d) return;
       emit(state.copyWith(status: LoadStatus.failure, error: () => e.message));
