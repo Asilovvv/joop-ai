@@ -8,6 +8,7 @@ import base64
 import importlib.util
 import io
 import json
+import os
 import shutil
 import stat
 import subprocess
@@ -304,6 +305,91 @@ def test_every_change_to_the_app_tries_the_signing_path():
     assert "deploy/app_release.py" in workflow[True]["pull_request"]["paths"]  # PyYAML reads the key `on` as True
     runs = "\n".join(step["run"] for step in _steps(workflow["jobs"]["android"]))
     assert "keytool -genkeypair" in runs and "app_release.py keystore" in runs and "app_release.py signed" in runs
+
+
+BUILD = "python3 ../deploy/app_release.py build"  # `flutter build`, tried again while the package mirror answers 429
+
+FLUTTER = """#!/bin/bash
+# Stands in for flutter: keeps the arguments of each call and does what the plan's next line says.
+n=$(( $(cat "$FAKE/count" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$FAKE/count"
+printf '%s\\n' "$@" > "$FAKE/args.$n"
+case "$(sed -n "${n}p" "$FAKE/plan")" in
+  ok) echo "Built build/app/outputs/flutter-apk/app-release.apk (56.7MB)"; exit 0 ;;
+  429) echo "> Could not GET 'https://repo.maven.apache.org/maven2/a.pom'. Received status code 429 from server: Too Many Requests"
+       echo "Gradle task assembleRelease failed with exit code 1"; exit 1 ;;
+  *) echo "lib/main.dart:7:3: Error: Expected ';' after this."; exit 3 ;;
+esac
+"""
+
+
+@pytest.fixture
+def flutter(tmp_path, monkeypatch):
+    """A flutter on the PATH that follows a plan: one word per call, «ok», «429» or anything else for a broken build."""
+    fake = tmp_path / "fake"
+    fake.mkdir()
+    tool = fake / "flutter"
+    tool.write_text(FLUTTER)
+    tool.chmod(tool.stat().st_mode | stat.S_IEXEC)
+    monkeypatch.setenv("PATH", f"{fake}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv("FAKE", str(fake))
+
+    def build(plan, *args):
+        (fake / "plan").write_text("\n".join(plan) + "\n")
+        (fake / "count").unlink(missing_ok=True)
+        slept = []
+        code = app_release.main(["build", *args], {}, sleep=slept.append)
+        calls = int((fake / "count").read_text())
+        return code, calls, slept, (fake / f"args.{calls}").read_text().split("\n")[:-1]
+
+    return build
+
+
+def test_a_build_the_package_mirror_refused_is_tried_again(flutter, capsys):
+    """Maven Central answered 429 to the runner and the android check of main failed in a minute, 12 Dec 2026: the
+    change was fine, and the server's deploy, which waits for every check, did not happen."""
+    code, calls, slept, args = flutter(["429", "429", "ok"], "apk", "--release", "--dart-define=API_URL=https://joop.kg/a b")
+    assert (code, calls, slept) == (0, 3, [45, 90])
+    assert args == ["build", "apk", "--release", "--dart-define=API_URL=https://joop.kg/a b"]  # passed on as given
+    said = capsys.readouterr().out
+    assert said.count("status code 429") == 2 and "Built build/app" in said  # the build's own lines are passed on
+    assert said.count("::warning::The package mirror refused a download") == 2 and "Build 3 of 4 starts in 90 seconds" in said
+
+
+def test_a_broken_build_is_not_tried_again(flutter, capsys):
+    code, calls, slept, _ = flutter(["broken", "ok"], "apk", "--release")
+    assert (code, calls, slept) == (3, 1, [])  # flutter's own exit code, at once
+    assert "Expected ';'" in capsys.readouterr().out
+
+
+def test_a_mirror_that_keeps_refusing_fails_the_build_in_the_end(flutter, capsys):
+    code, calls, slept, _ = flutter(["429"] * 6, "apk", "--release")
+    assert (code, calls, slept) == (1, 4, [45, 90, 135])
+    assert "Build 5 of" not in capsys.readouterr().out
+
+
+def test_build_needs_something_to_build(tmp_path, capsys):
+    code, _, said = _run("build", {}, tmp_path, capsys)
+    assert code == 2 and "build <flutter build's arguments>" in said
+
+
+def test_the_try_on_a_phone_build_opens_the_deployed_server():
+    """The APK of every change is what the owner installs to try the app. With the repository variable JOOP_URL set it
+    opens the deployed server by itself; without it the build is as before and «Другой сервер» takes an address."""
+    android = _workflow("mobile.yml")["jobs"]["android"]
+    builds = [step for step in _steps(android) if step["run"].startswith(BUILD)]
+    assert len(builds) == 2  # the plain build, and the one signed with the one-run key: the artifact
+    assert not [step for step in _steps(android) if "flutter build" in step["run"]]  # none goes round the retry
+    for step in builds:
+        assert step["env"]["API_URL"] == "${{ vars.JOOP_URL }}" and "vars." not in step["run"]  # through the environment
+
+        def words(address, line=step["run"]):
+            said = subprocess.run(["bash", "-c", line.replace(BUILD, "printf '%s\\n'", 1)], capture_output=True, text=True,
+                                  check=True, env={"PATH": os.environ["PATH"], "API_URL": address})
+            return said.stdout.split("\n")[:-1]
+
+        assert words("") == ["apk", "--release"]  # no variable: no empty --dart-define either
+        assert words("https://joop.kg") == ["apk", "--release", "--dart-define=API_URL=https://joop.kg"]
+        assert words("https://joop.kg/a b")[2:] == ["--dart-define=API_URL=https://joop.kg/a b"]  # one word whatever it holds
 
 
 @needs_keytool

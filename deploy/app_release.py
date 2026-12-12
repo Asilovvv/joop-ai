@@ -11,6 +11,8 @@ its certificate and build number for the next release to be compared with:
   keystore  writes the keystore from its secret to a file and checks the password, the key's name and that it is
             the key of the previous release, before a ten-minute build finds out.
   signed    after the build: the APK carries that key's certificate; writes the release notes.
+  build     `flutter build ...`, tried again while the package mirror refuses a download (HTTP 429): that
+            refusal fails a build in a minute for a reason that has nothing to do with the change.
 
 Standard library and the JDK's keytool only: it runs on a bare GitHub runner. Settings come from the environment,
 results go to $GITHUB_OUTPUT. It never prints a password or the keystore; a certificate's fingerprint is public
@@ -26,6 +28,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -226,6 +229,36 @@ def signed(env, report: str) -> str:
                  bool(previous) and previous != expected)
 
 
+REFUSED = ("status code 429", "Too Many Requests")  # the package mirror asks the runner to slow down
+BUILD_TRIES, BUILD_PAUSE = 4, 45  # at most four builds; 45, 90 and 135 seconds between them
+
+
+def build(args: list[str], sleep=time.sleep, popen=subprocess.Popen) -> int:
+    """`flutter build <args>`, again while the package mirror refuses a download.
+
+    Maven Central answers 429 «Too Many Requests» to GitHub's shared runners now and then, and Gradle gives up at
+    once: the check fails within a minute though nothing is wrong with the change. On main that failed check also
+    holds back the server's deploy, which waits for every check to pass. Only that refusal is tried again; any
+    other failure is the build's own and is reported the first time. The build's lines are passed on as they come."""
+    for attempt in range(1, BUILD_TRIES + 1):
+        refused = False
+        with popen(["flutter", "build", *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                   errors="replace") as process:
+            for line in process.stdout:
+                sys.stdout.write(line)
+                refused = refused or any(mark in line for mark in REFUSED)
+        sys.stdout.flush()
+        if process.returncode == 0:
+            return 0
+        if not refused or attempt == BUILD_TRIES:
+            return process.returncode or 1
+        pause = BUILD_PAUSE * attempt
+        print(f"::warning::The package mirror refused a download (HTTP 429). Build {attempt + 1} of {BUILD_TRIES} "
+              f"starts in {pause} seconds.", flush=True)
+        sleep(pause)
+    return 1
+
+
 def _output(env, values: dict[str, str]) -> None:
     path = env.get("GITHUB_OUTPUT", "")
     if path and values:
@@ -233,9 +266,11 @@ def _output(env, values: dict[str, str]) -> None:
             file.writelines(f"{key}={value}\n" for key, value in values.items())
 
 
-def main(argv=None, env=os.environ, opener=urllib.request.urlopen, run=subprocess.run) -> int:
+def main(argv=None, env=os.environ, opener=urllib.request.urlopen, run=subprocess.run, sleep=time.sleep) -> int:
     argv = sys.argv[1:] if argv is None else argv
     command = argv[0] if argv else ""
+    if command == "build" and len(argv) > 1:
+        return build(argv[1:], sleep)
     try:
         if command == "plan":
             result = plan(env, opener)
@@ -253,7 +288,7 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen, run=subproces
             result = {}
             print(text, end="")
         else:
-            print("usage: app_release.py plan | keystore | signed <apksigner's report>")
+            print("usage: app_release.py plan | keystore | signed <apksigner's report> | build <flutter build's arguments>")
             return 2
     except Stop as stop:
         print("::error::" + str(stop).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"))
