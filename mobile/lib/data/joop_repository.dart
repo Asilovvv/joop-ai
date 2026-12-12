@@ -342,6 +342,24 @@ class JoopRepository {
     return Stay.fromJson(data['stay'] as Map<String, dynamic>);
   }
 
+  /// «Разбор недели»: the week's dialogues where the AI answered and the customer left with nothing.
+  Future<List<ReviewItem>> review() async => _review(await _api.get('/api/mobile/review'));
+
+  /// How the AI should have answered becomes a frequent question; what is left to read comes back.
+  Future<List<ReviewItem>> reviewTeach(int id,
+          {required String question, String questionKy = '', required String answer}) async =>
+      _review(await _api.post('/api/mobile/review/$id',
+          {'action': 'teach', 'question': question, 'question_ky': questionKy, 'answer': answer}));
+
+  /// The AI answered this one well; what is left to read comes back.
+  Future<List<ReviewItem>> reviewOk(int id) async =>
+      _review(await _api.post('/api/mobile/review/$id', {'action': 'ok'}));
+
+  List<ReviewItem> _review(dynamic data) => [
+        for (final i in ((data as Map<String, dynamic>)['items'] as List?) ?? const [])
+          ReviewItem.fromJson(i as Map<String, dynamic>),
+      ];
+
   Future<AiResults> aiResults() async =>
       AiResults.fromJson(await _api.get('/api/mobile/ai-results') as Map<String, dynamic>);
 
