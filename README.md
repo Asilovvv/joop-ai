@@ -158,6 +158,10 @@ Chats are stored as `bc:<connection>:<chat id>` (`joop/channels/telegram.py`).
 You need a small Linux server (2 GB RAM is enough for several businesses), a domain name pointing
 to it, and Docker.
 
+No server yet? `render.yaml` deploys a demo to [Render](https://render.com) in about 10 minutes and redeploys
+every commit that passed CI; the free instance does not keep its data. Steps and limits:
+[docs/deploy.md](docs/deploy.md#11-render-a-demo-with-cicd-no-server).
+
 | Server | Price / month | RAM | Pays from Kyrgyzstan |
 |---|---|---|---|
 | [MyHost.kg](https://www.myhost.kg/en/) VDS-KVM-2G | 1,600 som | 2 GB | Yes: Elkart, MBank, O!Dengi, QR ([payment page](https://www.myhost.kg/oplata.html)) |
@@ -533,7 +537,7 @@ All settings are environment variables; see [.env.example](.env.example).
 ## Development
 
 ```bash
-python -m pytest          # 1606 tests: engine, niches, orders, migrations, channels, panel, webhooks, evaluation
+python -m pytest          # 1608 tests: engine, niches, orders, migrations, channels, panel, webhooks, evaluation
 ```
 
 The tests use a fake model and fake channels, so they need no keys or network.

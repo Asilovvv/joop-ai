@@ -1,0 +1,40 @@
+# Render Blueprint: deploys Joop AI to render.com, and after that every commit on main that passed CI (CI/CD).
+# Dashboard -> New -> Blueprint -> this repository. Step by step: docs/deploy.md, «Render: a demo with CI/CD».
+#
+# As written this is the FREE instance, for a demo: it sleeps after 15 minutes without visitors, and its files are
+# lost on every restart and deploy, so the database starts empty each time. For real customers use a paid instance
+# with a disk (the commented lines at the end) or your own server (deploy/setup.sh).
+services:
+  - type: web
+    name: joop-ai
+    runtime: python
+    plan: free
+    region: frankfurt
+    branch: main
+    autoDeployTrigger: checksPass  # a commit is deployed only after GitHub Actions passed on it
+    buildCommand: pip install -r requirements.txt
+    # Render gives the port in PORT and the service's own address in RENDER_EXTERNAL_URL; a PUBLIC_BASE_URL set in
+    # the dashboard (your own domain) wins.
+    startCommand: PUBLIC_BASE_URL=${PUBLIC_BASE_URL:-$RENDER_EXTERNAL_URL} python -m joop serve --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION  # the version CI tests; Render's default is newer
+        value: 3.12.8
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: SECURE_COOKIES
+        value: "1"
+      - key: DATABASE_URL
+        value: sqlite:///./joop.db
+      - key: OWNER_PASSWORD  # the founder console at /owner: Render asks for it once, when the Blueprint is created
+        sync: false
+    # The model key (ANTHROPIC_API_KEY) is added in the dashboard, Environment: without it the site and the panel
+    # work, and the AI does not answer.
+    #
+    # A paid instance that keeps its data: instead of «plan: free» and the DATABASE_URL above,
+    #   plan: 0.5c-512mb
+    #   disk:
+    #     name: joop-data
+    #     mountPath: /var/data
+    #     sizeGB: 1
+    # with DATABASE_URL sqlite:////var/data/joop.db and BACKUP_DIR /var/data/backups.
