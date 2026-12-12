@@ -55,12 +55,22 @@ class Pack:
     comes_to_client: bool = False  # the work happens at the customer's place (cleaning, water, cargo): no counter for a QR sign
     hold_days: int = 0  # pickup orders not collected by the end of «placed + hold_days» are released (joop/holds.py)
     job_overrides: tuple[tuple[str, str], ...] = ()  # pack.yaml «job_words»: the «Заказы в работе» page's own words
+    resources_are_people: bool = True  # False: customers book tables, boxes, posts or rooms, not a person
 
     def has(self, outcome: str) -> bool:
         return outcome in self.outcomes
 
     def offers(self, feature: str) -> bool:
         return feature in self.features
+
+    @property
+    def ties_logins(self) -> bool:
+        """A staff login can be tied to one of the business's people only where customers book a person for a time
+        (a master, a doctor): such a login sees that person's bookings. A yurt, a car, a table, a car-wash box or an
+        event host has no bookings of a person to see, and a login tied to one would be shut out of everything else.
+        The panel, the owner's app and the checks on every request (joop/web/app.py) go by this one rule, so a login
+        tied before the rule changed is an ordinary staff login."""
+        return self.has("booking") and not self.has("stay") and self.resources_are_people
 
     @property
     def job_words(self) -> dict[str, str]:
@@ -188,6 +198,7 @@ def _load(name: str) -> Pack:
         hidden=bool(data.get("hidden", False)),
         comes_to_client=bool(data.get("comes_to_client", False)),
         job_overrides=_job_words(name, data.get("job_words") or {}),
+        resources_are_people=bool(data.get("resources_are_people", True)),
     )
 
 
