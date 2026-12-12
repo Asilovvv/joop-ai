@@ -121,7 +121,7 @@ def mark(text: str) -> str:
     out = escape(text)
     out = _RED.sub(lambda m: f'<i class="r">{m.group(1)}</i>', out)
     out = _WHITE.sub(lambda m: f'<i class="w">{m.group(1)}</i>', out)
-    return Markup(out)
+    return Markup(out)  # nosec B704 # the text is escaped first; only the two tags above are added
 
 
 def all_slides() -> list[dict[str, Any]]:
