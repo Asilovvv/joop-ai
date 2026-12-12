@@ -40,6 +40,8 @@ class S {
     required this.holidayClose,
     required this.reviewTitle,
     required this.reviewLine,
+    required this.nothingToBook,
+    required this.openSection,
     required this.reviewOpen,
     required this.reviewIntro,
     required this.reviewWholeChat,
@@ -456,6 +458,11 @@ class S {
   /// «Разбор недели»: the week's dialogues where the AI answered and the customer left with nothing.
   final String reviewTitle;
   final String Function(int n) reviewLine;
+
+  /// Why no day has a time to book into (`why`: example, nobody, no_times) and where times are opened; `label` is the
+  /// business's section of people (Врачи, Мастера, Столы), empty for a master, who cannot open it.
+  final String Function(String why, String label) nothingToBook;
+  final String Function(String label) openSection;
   final String reviewOpen;
   final String reviewIntro;
   final String reviewWholeChat;
@@ -918,6 +925,8 @@ class S {
     holidayClose: 'Закрыть эти дни',
     reviewTitle: 'Разбор недели',
     reviewLine: _ruReviewLine,
+    nothingToBook: _ruNothingToBook,
+    openSection: _ruOpenSection,
     reviewOpen: 'Разобрать',
     reviewIntro: 'Диалоги за 7 дней, где ИИ ответил, а клиент ушёл без результата. Если ИИ ответил не так, напишите, как надо: ответ попадёт в частые вопросы, и следующему клиенту ИИ ответит так. Если всё верно, отметьте, и диалог уйдёт из списка.',
     reviewWholeChat: 'Весь диалог',
@@ -1337,6 +1346,8 @@ class S {
     holidayClose: 'Бул күндөрдү жабуу', // check with a native speaker
     reviewTitle: 'Жуманын талдоосу', // check with a native speaker
     reviewLine: _kyReviewLine,
+    nothingToBook: _kyNothingToBook,
+    openSection: _kyOpenSection,
     reviewOpen: 'Талдоо', // check with a native speaker
     reviewIntro: '7 күндүн диалогдору: ИИ жооп берди, бирок кардар натыйжасыз кетти. ИИ туура эмес жооп берсе, кандай жооп бериш керек экенин жазыңыз: жооп көп берилүүчү суроолорго кошулат, кийинки кардарга ИИ ушундай жооп берет. Баары туура болсо, белгилеңиз, диалог тизмеден чыгат.', // check with a native speaker
     reviewWholeChat: 'Бүт диалог', // check with a native speaker
@@ -1872,6 +1883,23 @@ String _ruReviewLine(int n) =>
     '$n ${ruForm(n, 'диалог', 'диалога', 'диалогов')}: ИИ ответил, а клиент ушёл без результата. Посмотрите, верно ли он ответил.';
 String _kyReviewLine(int n) =>
     '$n диалог: ИИ жооп берди, бирок кардар натыйжасыз кетти. Туура жооп бергенин караңыз.'; // check with a native speaker
+String _ruNothingToBook(String why, String label) => switch ((why, label.isEmpty)) {
+      (_, true) => 'Впереди нет ни одного свободного времени.',
+      ('example', _) => 'Записывать пока некуда: в разделе «$label» только пример из вашей сферы, а на пример не записывают. '
+          'Замените его своими данными и откройте время.',
+      ('nobody', _) => 'Записывать пока некуда: раздел «$label» пуст. Заполните его и откройте время.',
+      _ => 'Впереди нет ни одного свободного времени. Откройте время в разделе «$label».',
+    };
+String _ruOpenSection(String label) => 'Открыть «$label»';
+String _kyNothingToBook(String why, String label) => switch ((why, label.isEmpty)) {
+      (_, true) => 'Алдыда бир да бош убакыт жок.', // check with a native speaker
+      ('example', _) => 'Азырынча жаза турган жер жок: «$label» бөлүмүндө тармагыңыздан мисал гана бар, ал эми мисалга '
+          'жазылбайт. Аны өз маалыматыңыз менен алмаштырып, убакыт ачыңыз.', // check with a native speaker
+      ('nobody', _) =>
+        'Азырынча жаза турган жер жок: «$label» бөлүмү бош. Аны толтуруп, убакыт ачыңыз.', // check with a native speaker
+      _ => 'Алдыда бир да бош убакыт жок. «$label» бөлүмүнөн убакыт ачыңыз.', // check with a native speaker
+    };
+String _kyOpenSection(String label) => '«$label» бөлүмүн ачуу'; // check with a native speaker
 String _kyStaysToday(int n) => 'Бүгүнкү брондор: $n'; // check with a native speaker
 String _ruNights(int n) {
   final last = n % 10, lastTwo = n % 100;

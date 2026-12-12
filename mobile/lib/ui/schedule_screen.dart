@@ -7,6 +7,7 @@ import '../core/format.dart';
 import '../core/strings.dart';
 import '../data/joop_repository.dart';
 import '../data/models.dart';
+import 'nothing_to_book.dart';
 import 'theme.dart';
 
 /// The day's times by person: close an ill doctor's day, or one time, and open them again (the panel's «Окна»).
@@ -95,9 +96,16 @@ class _Schedule extends StatelessWidget {
                   child: switch (state.status) {
                     LoadStatus.initial || LoadStatus.loading => const CircularProgressIndicator(),
                     LoadStatus.failure => TextButton(onPressed: () => cubit.showDay(state.day), child: Text(s.retry)),
+                    _ when state.why.isNotEmpty => NothingToBook(why: state.why, onReturn: () => cubit.showDay(state.day)),
                     _ => Text(s.noTimes),
                   },
                 ),
+              )
+            else if (state.why.isNotEmpty)
+              // the people are listed, and none of them has a time on any day: where times are opened
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: NothingToBook(why: state.why, onReturn: () => cubit.showDay(state.day)),
               ),
             for (final p in state.people) _Person(person: p, working: state.working),
           ],

@@ -7,6 +7,7 @@ import '../core/format.dart';
 import '../core/strings.dart';
 import '../data/joop_repository.dart';
 import '../data/models.dart';
+import 'nothing_to_book.dart';
 
 /// Booking a customer who phoned or walked in, or, with [moving], moving a booking to another free time.
 /// Closes with the new or moved [Booking].
@@ -103,8 +104,12 @@ class _NewBookingState extends State<_NewBooking> {
                     Text(state.error ?? s.loadFailed),
                     TextButton(onPressed: () => cubit.showDay(state.day), child: Text(s.retry)),
                   ]),
-                _ when state.slots.isEmpty =>
-                  Padding(padding: const EdgeInsets.symmetric(vertical: 16), child: Text(s.noFreeTimes)),
+                _ when state.slots.isEmpty => Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    // no day has a time: say why and where times are opened, not «no free time on this day»
+                    child: state.why.isEmpty
+                        ? Text(s.noFreeTimes)
+                        : NothingToBook(why: state.why, onReturn: () => cubit.showDay(state.day))),
                 _ => _Times(slots: state.slots, selected: state.selected, onChoose: cubit.choose),
               },
               if (widget.moving != null) ...[

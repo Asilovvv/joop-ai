@@ -271,6 +271,9 @@ class FakeJoop {
   String? refuseEdits;
 
   /// Free times staff can book a customer into; booking one takes it, as on the server.
+  /// Why no day has a time, sent when [freeSlots] or [schedule] holds nothing: `example`, `nobody` or `no_times`.
+  String nothingAhead = '';
+
   final freeSlots = <Map<String, dynamic>>[
     {'id': 31, 'start_local': '2026-11-13T12:00:00', 'staff_id': 1, 'staff': 'Др. Асанова', 'seats_left': 1, 'seats': 1},
     {'id': 32, 'start_local': '2026-11-13T17:00:00', 'staff_id': 2, 'staff': 'Др. Бекова', 'seats_left': 1, 'seats': 1},
@@ -613,7 +616,8 @@ class FakeJoop {
     }
     if (path == '/api/mobile/slots') {
       final day = request.url.queryParameters['day']!;
-      return json({'day': day, 'slots': freeSlots.where((x) => (x['start_local'] as String).startsWith(day)).toList()});
+      final found = freeSlots.where((x) => (x['start_local'] as String).startsWith(day)).toList();
+      return json({'day': day, 'why': found.isEmpty && freeSlots.isEmpty ? nothingAhead : '', 'slots': found});
     }
     if (path == '/api/mobile/bookings' && request.method == 'POST') {
       final body = jsonDecode(request.body) as Map<String, dynamic>;
@@ -711,8 +715,10 @@ class FakeJoop {
     }
     if (path == '/api/mobile/schedule') {
       final day = request.url.queryParameters['day']!;
+      final any = schedule.any((p) => (p['slots'] as List).isNotEmpty);
       return json({
         'day': day,
+        'why': any ? '' : nothingAhead,
         'staff': [
           for (final p in schedule)
             {...p, 'slots': (p['slots'] as List).where((x) => (x['start_local'] as String).startsWith(day)).toList()},

@@ -164,6 +164,29 @@ def free_on_day(session: Session, business_id: int, day: date, now_local: dateti
     return _open_days(session, business_id, list(session.exec(query.order_by(Slot.start, Staff.name)).all()))
 
 
+def why_nothing_ahead(session: Session, business_id: int, now_local: datetime, staff_id: int | None = None,
+                      exclude_staff: frozenset[int] | set[int] = frozenset(), any_time: bool = False) -> str:
+    """Why the pickers of free_on_day are empty on every day, so they can say more than «no free time on this day»:
+
+    «example»   the only people are the sign-up example, and nobody is booked to an example;
+    «nobody»    there are no people at all (for a master: her own person is gone);
+    «no_times»  the people are real, and none of them has a free time ahead (`any_time`: a time of any kind);
+    ""          there is such a time on another day.
+
+    A business straight after sign-up is the first case: without this word «Записать» says «no free time» for every
+    day and looks broken, though all it takes is the owner's own people with their times opened."""
+    people = select(Staff.id).where(Staff.business_id == business_id, Staff.active == True)  # noqa: E712
+    if staff_id is not None:
+        people = people.where(Staff.id == staff_id)
+    ids = [i for i in session.exec(people).all() if i not in exclude_staff]
+    if not ids:
+        return "example" if exclude_staff and staff_id is None else "nobody"
+    ahead = select(Slot.id).where(Slot.business_id == business_id, Slot.staff_id.in_(ids), Slot.start > now_local)
+    if not any_time:
+        ahead = ahead.where(Slot.status == "free")
+    return "" if session.exec(ahead.limit(1)).first() is not None else "no_times"
+
+
 def claim_slot(session: Session, slot_id: int, count: int = 1) -> bool:
     """Atomically take `count` seats of a free slot. False if someone took them first.
     The slot turns "booked" when it is full (always, for a one-seat slot)."""
