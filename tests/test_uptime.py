@@ -46,6 +46,31 @@ def test_down_is_reported_once_per_outage():
     assert uptime.main({**ENV, "PREVIOUS": "failure"}, again) == 1 and again.sent == []  # already told
 
 
+class Waking(Net):
+    """A cloud instance that slept: silent for the first `silent` requests, then it answers."""
+
+    def __init__(self, silent, wrapped=False):
+        super().__init__({"ok": True})
+        self.silent, self.wrapped = silent, wrapped
+
+    def __call__(self, url, data=None, timeout=None):
+        if "api.telegram.org" not in url and self.calls < self.silent:
+            self.calls += 1
+            raise urllib.error.URLError(TimeoutError()) if self.wrapped else TimeoutError()
+        return super().__call__(url, data, timeout)
+
+
+def test_a_server_that_was_asleep_is_not_reported_as_down():
+    """Render's free instance sleeps after 15 minutes without visitors and takes about a minute to wake: two tries of
+    20 seconds called that an outage."""
+    for wrapped in (False, True):
+        net = Waking(silent=3, wrapped=wrapped)
+        assert uptime.main({**ENV, "PREVIOUS": "success"}, net) == 0 and net.calls == 4 and net.sent == []
+    gone = Net(TimeoutError())  # silent through all four tries: that is an outage
+    assert uptime.main({**ENV, "PREVIOUS": "success"}, gone) == 1 and gone.calls == 4 and len(gone.sent) == 1
+    assert uptime.SLOW_TRIES * uptime.TIMEOUT == 80
+
+
 def test_back_up_is_reported():
     net = Net({"ok": True})
     assert uptime.main({**ENV, "PREVIOUS": "failure"}, net) == 0 and len(net.sent) == 1
@@ -54,7 +79,7 @@ def test_back_up_is_reported():
 def test_reasons_in_plain_words():
     assert uptime.probe(URL, Net(urllib.error.HTTPError(URL, 502, "", {}, None))) == "сервер ответил ошибкой 502"
     assert uptime.probe(URL, Net(urllib.error.URLError(ssl.SSLError()))) == "сертификат HTTPS не принят"
-    assert uptime.probe(URL, Net(TimeoutError())) == "сервер не ответил за 20 секунд"
+    assert uptime.probe(URL, Net(TimeoutError())) == "сервер не ответил за 80 секунд"
     assert uptime.probe(URL, Net({"ok": False})) == "сервер отвечает, но /health не ok"
 
 

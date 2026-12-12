@@ -21,12 +21,15 @@ import urllib.request
 
 TIMEOUT = 20
 TRIES = 2  # one slow answer is not an outage
+# A cloud instance that sleeps without visitors (Render's free plan) takes about a minute to wake, and the first
+# requests only wake it. So a server that is silent, not refusing, is asked until SLOW_TRIES * TIMEOUT have passed.
+SLOW_TRIES = 4
 
 
 def probe(url: str, opener=urllib.request.urlopen) -> str:
     """'' when /health answers {"ok": true}; otherwise what went wrong, in words for the founder."""
-    problem = ""
-    for _ in range(TRIES):
+    problem, silent = "", f"сервер не ответил за {SLOW_TRIES * TIMEOUT} секунд"
+    for attempt in range(SLOW_TRIES):
         try:
             with opener(url.rstrip("/") + "/health", timeout=TIMEOUT) as response:
                 body = json.loads(response.read(4096) or b"{}")
@@ -41,12 +44,16 @@ def probe(url: str, opener=urllib.request.urlopen) -> str:
             reason = exc.reason
             if isinstance(reason, ssl.SSLError):
                 problem = "сертификат HTTPS не принят"
+            elif isinstance(reason, TimeoutError):
+                problem = silent
             else:
                 problem = "сервер не отвечает (нет соединения или домен не найден)"
         except (TimeoutError, OSError):
-            problem = "сервер не ответил за 20 секунд"
+            problem = silent
         except ValueError:
             problem = "сервер отвечает, но /health не ok"
+        if attempt + 1 >= TRIES and problem != silent:
+            break  # it answered or refused: two tries are enough; only silence is waited out
     return problem
 
 
