@@ -20,6 +20,10 @@ COMMANDS = ("/today", "/week", "/gaps", "/help")
 HELP = ("Команды для владельца:\n/today — сводка на сегодня: записи, кто не подтвердил, свободные окна\n"
         "/week — последние 7 дней в цифрах\n/gaps — свободные окна на неделю и кого пора пригласить\n"
         "Остальное — в панели: записи, диалоги, прайс.")
+# Where customers book no time (a shop, a taxi, a hotel), there are no visits to confirm and no windows to fill.
+HELP_NO_SLOTS = ("Команды для владельца:\n/today — сводка за сутки\n/week — последние 7 дней в цифрах\n"
+                 "Остальное — в панели: диалоги, заявки, прайс.")
+NO_SLOTS = "Свободные окна считаются там, где клиенты записываются на время. Цифры за 7 дней — /week."
 
 
 def is_admin_chat(business: Business, channel: str, chat_id: str) -> bool:
@@ -34,12 +38,14 @@ def answer(session: Session, business: Business, text: str, now_utc: datetime) -
     from . import gaps, scheduler
     from .timeutil import utc_to_local
 
+    slots = get_pack(business.niche).has("booking")
     if command == "/help":
-        return HELP
+        return HELP if slots else HELP_NO_SLOTS
     now_local = utc_to_local(now_utc, business.timezone)
     if command == "/today":
-        text_ = scheduler.digest_text(session, business, now_utc) or f"Сводка «{business.name}» на {now_local:%d.%m}: за сутки никто не писал, записей на сегодня нет."
-        if not get_pack(business.niche).has("booking"):  # rooms, halls, cars or orders: there are no windows to count
+        quiet = "за сутки никто не писал, записей на сегодня нет." if slots else "за сутки никто не писал."
+        text_ = scheduler.digest_text(session, business, now_utc) or f"Сводка «{business.name}» на {now_local:%d.%m}: {quiet}"
+        if not slots:  # rooms, halls, cars or orders: there are no windows to count
             return text_
         days = gaps.week(session, business, now_local)
         free_today = next((d.free for d in days if d.date.date() == now_local.date()), 0)
@@ -50,6 +56,8 @@ def answer(session: Session, business: Business, text: str, now_utc: datetime) -
         if weekly:
             return weekly.replace(f"Итоги недели «{business.name}»: ИИ-администратор", f"За 7 дней «{business.name}»: ИИ-администратор", 1)
         return f"За 7 дней «{business.name}»: клиенты не писали."
+    if not slots:
+        return NO_SLOTS
     days = gaps.week(session, business, now_local)
     rows = gaps.candidates(session, business, now_local)
     lines = [f"Свободных окон на 7 дней: {sum(d.free for d in days)} из {sum(d.total for d in days)}."]
