@@ -94,8 +94,26 @@
 </section>
 {% endif %}
 
-<section class="card">
-  <h2>Компании ({{ rows | length }})</h2>
+<section class="card" id="niches">
+  <h2>Компании по сферам ({{ companies }})</h2>
+  {% if niches %}
+  <div class="scroll"><table class="table">
+    <tr><th>Сфера</th><th>Компаний</th><th>Платят</th><th>На пробном</th><th>Сообщений / результатов за 30 дн.</th></tr>
+    {% for g in niches %}
+    <tr{% if g.key == shown %} class="on"{% endif %}>
+      <td><a href="/owner?niche={{ g.key }}#companies">{{ g.label }}</a></td>
+      <td class="mono">{{ g.companies }}</td><td class="mono">{{ g.paying }}</td><td class="mono">{{ g.trial }}</td>
+      <td class="mono">{{ g.msgs }} / {{ g.results }}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  <p class="muted small">Результаты — записи, заказы и заявки через ИИ. Нажмите сферу, чтобы увидеть только её компании.</p>
+  {% else %}
+  <p class="muted">Компаний пока нет: первая появится здесь после регистрации на сайте.</p>
+  {% endif %}
+</section>
+<section class="card" id="companies">
+  <h2>{% if shown %}{{ rows[0].pack }}: компаний {{ rows | length }} <a class="small" href="/owner#companies">показать все {{ companies }}</a>{% else %}Компании ({{ rows | length }}){% endif %}</h2>
   <div class="scroll"><table class="table">
     <tr><th>Компания</th><th>Статус</th><th>Сообщений / результатов за 30 дн.</th><th>ИИ, $</th><th>Цена, сом</th><th>Действия</th></tr>
     {% for r in rows %}
