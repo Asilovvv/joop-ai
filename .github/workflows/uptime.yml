@@ -2,8 +2,9 @@
 # Telegram once when it stops answering and once when it is back (deploy/uptime.py).
 # Off until the repository variable JOOP_URL is set (Settings -> Secrets and variables -> Actions -> Variables),
 # e.g. https://joop.kg. Messages need the secrets FOUNDER_BOT_TOKEN and FOUNDER_CHAT_ID (the same as in .env).
-# Free on a public repository. GitHub may start a scheduled run a few minutes late, and pauses schedules
-# after 60 days without commits: then Actions -> uptime -> Enable workflow.
+# Free on a public repository. GitHub starts a scheduled run when it has capacity, not on the minute: on this
+# repository, 8-12 December 2026, that was once or twice a day. It pauses schedules after 60 days without commits:
+# then Actions -> uptime -> Enable workflow.
 name: uptime
 
 on:
