@@ -40,7 +40,7 @@ from ..catalog import parse_price
 from .. import billing, conflicts, free_plan, holidays, samples, page_booking, period_end, telegram_setup, try_chat
 from .. import weekly_review
 from ..slots import (CLOSED, MAX_GENERATE_DAYS, claim_slot, close_dates, free_on_day, generate_slots, release_slot, resize_group,
-                     seats_left, seats_needed)
+                     seats_left, seats_needed, why_nothing_ahead)
 from ..stats import TEST_CHANNEL, activity, not_test, real_conversation, test_conversations
 from ..timeutil import local_now, local_to_utc, parse_days_off, parse_hhmm, read_closed_dates, show_closed_dates, utc_to_local, utcnow
 from .app import (_base_url, _by_phone, _delete_service, _login_fails, _retire_staff, _rt, _settings, ai_state, cancel_booking, client_ip,
@@ -887,7 +887,9 @@ def mobile_schedule(request: Request, day: str = ""):
                                    "seats": x.seats, "taken": x.taken,
                                    "customer": booked[x.id].customer_name if x.id in booked and x.seats == 1 else ""}
                                   for x in slots]})
-        return {"day": chosen.isoformat(), "staff": out}
+        # nobody has a time on this day: is there one ahead at all? If not, the app says why («Окна» after sign-up)
+        why = "" if any(row["slots"] for row in out) else why_nothing_ahead(s, b.id, now, exclude_staff=hidden, any_time=True)
+        return {"day": chosen.isoformat(), "why": why, "staff": out}
 
 
 class OpenIn(BaseModel):
@@ -1019,10 +1021,15 @@ def mobile_slots(request: Request, day: str = ""):
         first = _day(day, now.date())
         if first is None or abs((first - now.date()).days) > MAX_SPAN_DAYS:
             return _fail(400, "day: нужна дата в виде 2026-11-20, не дальше трёх лет от сегодня.")
-        return {"day": first.isoformat(), "slots": [
+        now_local = now.replace(tzinfo=None)
+        found = _free(s, who, first, now_local)
+        # nothing on this day: is there anything on another one? If not, the app says why and where times are opened
+        why = "" if found else why_nothing_ahead(s, who.business.id, now_local, staff_id=who.master_staff_id,
+                                                  exclude_staff=example_staff_ids(s, who.business))
+        return {"day": first.isoformat(), "why": why, "slots": [
             {"id": slot.id, "start_local": slot.start.isoformat(timespec="seconds"), "staff_id": member.id,
              "staff": member.name, "seats_left": seats_left(slot), "seats": slot.seats}
-            for slot, member in _free(s, who, first, now.replace(tzinfo=None))]}
+            for slot, member in found]}
 
 
 class NewBookingIn(BaseModel):
