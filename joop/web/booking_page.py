@@ -82,6 +82,49 @@ TEXT = {
            }},
 }
 
+# Where customers reserve a place that seats guests (a café table, a karaoke room: pack.books_places), the same page
+# speaks of a reservation: «Запись онлайн», «Вы записаны» are a clinic's words, not a café's.
+PLACE_TEXT = {
+    "ru": {"title": "Бронь онлайн", "submit": "Забронировать",
+           "consent": "Нажимая «Забронировать», вы соглашаетесь на обработку имени и телефона для брони.",
+           "staff": "Вы вошли в панель этой компании: бронь будет настоящей и займёт время. Если это проверка — отмените её "
+                    "в «Записях».",
+           "done": "Забронировано", "remind_hint": "Напомним накануне — подтвердите бронь одним словом «да».",
+           "again": "Забронировать ещё",
+           "cancelled": "Эта бронь отменена. Выберите другое время или свяжитесь с нами.",
+           "errors": {
+               "phone": f"На этот номер уже есть {pb.PER_PHONE_AHEAD} брони вперёд. Чтобы забронировать ещё, напишите или "
+                        "позвоните нам.",
+               "busy": "Онлайн-бронь на сегодня закрыта — позвоните или напишите нам.",
+               "address": "С этого адреса сегодня уже много броней — позвоните или напишите нам.",
+               "again": "Не получилось забронировать. Нажмите «Забронировать» ещё раз — данные на месте.",
+           }},
+    # проверить носителем: every Kyrgyz line below
+    "ky": {"title": "Онлайн брондоо", "submit": "Брондоо",
+           "consent": "«Брондоо» баскычын басып, брондоо үчүн атыңыз жана телефонуңуз иштетилишине макул болосуз.",
+           "staff": "Сиз бул компаниянын панелине кирдиңиз: брондоо чыныгы болот жана убакытты ээлейт. Текшерүү болсо — "
+                    "«Жазылуулар» бөлүмүндө жокко чыгарыңыз.",
+           "done": "Брондолду", "remind_hint": "Бир күн мурун эскертебиз — брондоону «ооба» деп ырастаңыз.",
+           "again": "Дагы брондоо",
+           "cancelled": "Бул брондоо жокко чыгарылды. Башка убакыт тандаңыз же биз менен байланышыңыз.",
+           "errors": {
+               "phone": f"Бул номерге алдыда {pb.PER_PHONE_AHEAD} брондоо бар. Дагы брондоо үчүн бизге жазыңыз же чалыңыз.",
+               "busy": "Бүгүн онлайн брондоо жабык — бизге чалыңыз же жазыңыз.",
+               "address": "Бул даректен бүгүн брондоолор көп — бизге чалыңыз же жазыңыз.",
+               "again": "Брондоо мүмкүн болгон жок. «Брондоо» баскычын кайра басыңыз — маалымат сакталды.",
+           }},
+}
+
+
+def words(pack, lang: str) -> dict:
+    """The booking page's words for this kind of business, in the page's language."""
+    base = TEXT[lang]
+    if not pack.books_places:
+        return base
+    place = PLACE_TEXT[lang]
+    return {**base, **place, "errors": {**base["errors"], **place["errors"]}}
+
+
 
 def _now() -> float:
     """Wall-clock seconds for the form's age (tests move it)."""
@@ -123,7 +166,7 @@ def _page(request: Request, b: Business, lang: str, step: str, status: int = 200
     pack = get_pack(b.niche)
     base = _base_url(request)
     return templates.TemplateResponse(request, "book_public.html", {
-        "request": request, "b": b, "lang": lang, "tx": TEXT[lang], "step": step, "resources": people_title(pack, lang),
+        "request": request, "b": b, "lang": lang, "tx": words(pack, lang), "step": step, "resources": people_title(pack, lang),
         "menu_url": f"/m/{b.slug}" + ("?lang=ky" if lang == "ky" else ""), "book_url": book_url("", b, lang),
         "staff_view": _staff_view(request, b),
         "phone": samples.customer_contact(b, "phone"), "address": samples.customer_contact(b, "address"),
@@ -145,7 +188,7 @@ def _pick(request: Request, b: Business, lang: str, rows: list[tuple[Slot, Staff
     if chosen not in days:
         chosen = min(days) if days else None
     keep = "&".join(x for x in (f"staff={member.id}" if member else "", "lang=ky" if lang == "ky" else "") if x)
-    return _page(request, b, lang, "pick", status, error=TEXT[lang]["errors"].get(error, ""),
+    return _page(request, b, lang, "pick", status, error=words(get_pack(b.niche), lang)["errors"].get(error, ""),
                  masters=masters if len(masters) > 1 else [], member=member, keep=keep,
                  days=[(d, _day_label(d, lang)) for d in sorted(days)], chosen=chosen,
                  times=[(slot.id, f"{slot.start:%H:%M}") for slot, _ in days.get(chosen, [])])
@@ -153,11 +196,13 @@ def _pick(request: Request, b: Business, lang: str, rows: list[tuple[Slot, Staff
 
 def _form(request: Request, s, b: Business, lang: str, slot: Slot, member: Staff, error: str = "", status: int = 200,
           values: dict | None = None) -> Response:
+    pack = get_pack(b.niche)
     hidden = samples.hidden_from_customers(s, b, "web").services  # the sign-up example's prices are not real
-    services = [x for x in s.exec(select(Service).where(Service.business_id == b.id, Service.available == True)  # noqa: E712
-                                  .order_by(Service.sort, Service.id)).all() if x.id not in hidden]
+    services = [] if pack.serves_tables else [  # a café's price list is its menu: a table is not booked «for» a dish
+        x for x in s.exec(select(Service).where(Service.business_id == b.id, Service.available == True)  # noqa: E712
+                          .order_by(Service.sort, Service.id)).all() if x.id not in hidden]
     token = pb.form_token(_settings(request).session_secret, b.id, slot.id, int(_now()))
-    return _page(request, b, lang, "form", status, error=TEXT[lang]["errors"].get(error, ""), slot=slot, who=_who(member),
+    return _page(request, b, lang, "form", status, error=words(pack, lang)["errors"].get(error, ""), slot=slot, who=_who(member),
                  when=f"{_date_long(slot.start, lang)} · {slot.start:%H:%M}", services=services, price=price_label,
                  party_max=pb.party_limit(slot, member), token=token, values=values or {})
 
@@ -215,6 +260,8 @@ def book_submit(request: Request, background: BackgroundTasks, slug: str, slot: 
         if not 1 <= party <= pb.party_limit(the_slot, member):
             return _form(request, s, b, lang, the_slot, member, "party", 422, values)
         hidden = samples.hidden_from_customers(s, b, "web").services
+        if get_pack(b.niche).serves_tables:
+            service = 0  # the table form offers no dish (see _form); one posted by hand is not written down
         picked = s.get(Service, service) if service > 0 else None  # never free text: staff read it in their alerts
         service_name = picked.name if picked and picked.business_id == b.id and picked.available and picked.id not in hidden else ""
         done = book(s, b, {"slot_id": the_slot.id, "name": clean_name, "phone": clean_phone, "service": service_name,
@@ -230,7 +277,7 @@ def book_submit(request: Request, background: BackgroundTasks, slug: str, slot: 
         s.refresh(done.booking)
         if not staff:
             _by_address[key] = (today, used + 1)
-        background.add_task(notify_admins, _rt(request), b, [pb.staff_note(done.booking)])
+        background.add_task(notify_admins, _rt(request), b, [pb.staff_note(done.booking, get_pack(b.niche).books_places)])
         done_url = f"/m/{b.slug}/book/{pb.done_token(_settings(request).session_secret, done.booking)}"
     return RedirectResponse(done_url + ("?lang=ky" if lang == "ky" else ""), status_code=303)
 
@@ -262,7 +309,7 @@ def booked_calendar(request: Request, slug: str, token: str):
             raise HTTPException(status_code=404)
         slot = s.get(Slot, x.slot_id) if x.slot_id else None
         body = pb.ics(b, x, slot.duration_min if slot else 60, samples.customer_contact(b, "address"),
-                      samples.customer_contact(b, "phone"), utcnow())
+                      samples.customer_contact(b, "phone"), utcnow(), "Бронь" if get_pack(b.niche).books_places else "Запись")
     return Response(body, media_type="text/calendar; charset=utf-8",
                     headers={"Content-Disposition": 'attachment; filename="booking.ics"', "Cache-Control": "no-store"})
 
