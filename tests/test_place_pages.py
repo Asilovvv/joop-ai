@@ -67,7 +67,7 @@ def test_a_place_is_reserved_on_its_pages_not_signed_up_for(niche, engine, setti
         menu = c.get(f"/m/{slug}").text
         seen = visible(menu)
         assert "Забронировать онлайн" in seen and "Написать и забронировать · Чат на сайте" in seen
-        assert "бронирует на свободное время" in seen
+        assert "сам оформляет бронь" in seen
         pick, form, done, calendar = book(c, slug)
         assert "Бронь онлайн" in visible(pick)
         assert ">Забронировать</button>" in form and "Нажимая «Забронировать»" in visible(form)
@@ -124,7 +124,7 @@ def test_without_booking_on_the_page_a_cafe_s_button_orders(engine, settings, rt
         menu = c.get("/m/place-restaurant").text
         assert re.search(r'<div class="bar"><a href="[^"]*"[^>]*>Заказать</a>', menu)
         seen = visible(menu)
-        assert "Написать и забронировать · Чат на сайте" in seen and "бронирует на свободное время" in seen
+        assert "Написать и забронировать · Чат на сайте" in seen and "сам оформляет бронь" in seen
         for word in SIGN_UP:
             assert word not in seen, word
 
