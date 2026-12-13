@@ -39,6 +39,20 @@ TEXT = {
 }
 
 
+# Where customers reserve a place that seats guests (pack.books_places): «бронь», not «запись».
+PLACE_TEXT = {
+    "ru": {"book": "Забронировать", "write": "Написать и забронировать", "online": "Забронировать онлайн",
+           "answers": "Отвечает ИИ-администратор — в любое время, сам оформляет бронь"},
+    "ky": {"book": "Брондоо", "write": "Жазып, брондоо", "online": "Онлайн брондоо",
+           "answers": "ИИ-администратор жооп берет — каалаган убакта, өзү брондойт"},  # проверить носителем
+}
+
+
+def words(pack, lang: str) -> dict:
+    """The public page's words for this kind of business, in the page's language."""
+    return {**TEXT[lang], **PLACE_TEXT[lang]} if pack.books_places else TEXT[lang]
+
+
 # The niche's word for whom or what customers book, in Kyrgyz (pack.resource_label is Russian). проверить носителем
 PEOPLE_KY = {
     "Агенты": "Агенттер", "Боксы": "Бокстор", "Посты": "Посттор", "Боксы и мастера": "Бокстор жана усталар", "Бригады": "Бригадалар",
@@ -114,7 +128,7 @@ def price_label(price: str, lang: str) -> str:
 def action_label(pack, lang: str) -> str:
     """The one thing a customer comes to this kind of business for, as the page's main button says it: order
     goods, book a time, reserve dates (a room, a car, a hall), leave a request; a question when the AI does none."""
-    text = TEXT[lang]
+    text = words(pack, lang)
     if pack.has("order"):
         return text["order"]
     if pack.has("booking"):
@@ -269,16 +283,19 @@ def public_menu(request: Request, slug: str, t: int = 0, lang: str = "ru"):
         from .app import _base_url
 
         extras = booking_extras(s, b, _base_url(request), lang)
-    url, label = main_button(b, extras["links"], lang, table)
-    if extras["page_booking"]:  # the owner turned on booking without a chat: the main button books
-        url, label = book_url(_base_url(request), b, lang), TEXT[lang]["online"]
     pack = get_pack(b.niche)
+    tx = words(pack, lang)
+    url, label = main_button(b, extras["links"], lang, table)
+    cart = cart_url(b, _base_url(request), url)
+    if extras["page_booking"]:  # the owner turned on booking without a chat: the main button books
+        url, label = book_url(_base_url(request), b, lang), tx["online"]
     return templates.TemplateResponse(request, "menu_public.html", {
-        "request": request, "b": b, "groups": _groups(list(items), lang), "lang": lang, "tx": TEXT[lang], "table": table,
+        "request": request, "b": b, "groups": _groups(list(items), lang), "lang": lang, "tx": tx, "table": table,
         "order_url": url, "order_label": label, "price": price_label, "title": get_pack(b.niche).catalog_label,
         "has_ky": any(i.name_ky for i in items), "booking": get_pack(b.niche).has("booking"),
         "resources": people_title(pack, lang), **extras,
-        "cart_url": cart_url(b, _base_url(request), url), "cart_price": cart_price,
+        # the cart sends an order wherever the main button leads: with dishes picked the button orders, and says so
+        "cart_url": cart, "cart_label": tx["order"], "cart_price": cart_price,
         # the sign-up example's address and phone are fictional: not shown to customers (joop/samples.py)
         "address": samples.customer_contact(b, "address"), "phone": samples.customer_contact(b, "phone"),
         "hours": samples.customer_hours(b),

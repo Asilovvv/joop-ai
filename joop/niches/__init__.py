@@ -75,6 +75,13 @@ class Pack:
         return self.has("order") and self.has("booking") and self.party_size
 
     @property
+    def books_places(self) -> bool:
+        """Bookings are of a place that seats guests (a café table, a karaoke room, a bowling lane), not of a person's
+        time: customers reserve it («бронь»), nobody «записывается» to a café (the customer's pages: joop/web/menu.py,
+        joop/web/booking_page.py). A room for nights is a stay, not this."""
+        return self.has("booking") and self.party_size
+
+    @property
     def orders_first(self) -> bool:
         """A shop (florist, wholesale, Instagram shop): orders are its results, not bookings or stays."""
         return self.has("order") and not self.has("booking") and not self.has("stay")
