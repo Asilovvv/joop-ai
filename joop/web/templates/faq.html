@@ -61,7 +61,7 @@
 {% if review %}
 <section class="card gaps review" id="review">
   <h2>Разбор недели</h2>
-  <p class="muted small">Диалоги за 7 дней, где ИИ ответил, а клиент ушёл без записи, заказа или заявки. Прочитайте: если ИИ ответил не так, напишите, как надо, — ответ попадёт в частые вопросы, и следующему клиенту ИИ ответит так. Если всё верно, отметьте — диалог уйдёт из списка.</p>
+  <p class="muted small">Диалоги за 7 дней, где ИИ ответил, а клиент ушёл {{ review_left_without }}. Прочитайте: если ИИ ответил не так, напишите, как надо, — ответ попадёт в частые вопросы, и следующему клиенту ИИ ответит так. Если всё верно, отметьте — диалог уйдёт из списка.</p>
   {% for r in review %}
   <div class="gap">
     <p class="small muted">{{ r.at.strftime('%d.%m %H:%M') }} · {{ channel_names.get(r.channel, r.channel) }}{% if r.customer %} · {{ r.customer }}{% endif %} · <a href="/panel/conversations/{{ r.conversation_id }}">весь диалог</a></p>
