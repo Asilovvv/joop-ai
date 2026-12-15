@@ -287,8 +287,12 @@ free instance always has something to show, from three sides:
   `/c/<login>`, where the AI answers once the model key is set.
 
 The examples are fictional (the spheres' `demo.yaml`), named «Демо …», and start a trial like a sign-up. A server
-that already has a company gets none, and a restart makes nothing twice. Do not set `DEMO_COMPANIES` on a server
-real businesses sign up on: examples count as companies on a trial in the console's numbers.
+that already has a company gets none, and a restart makes nothing twice. On a server that keeps its database the
+examples do not run out: once a day an example still on its trial gets the whole trial again and the days of free
+times that have come are added (one the founder marked paid or paused in the console is left as it is). Do not set
+`DEMO_COMPANIES` on a server real businesses sign up on: examples count as companies on a trial in the console's
+numbers. They are left out of «Позвонить сегодня», the founder's weekly line, retention and the pilot table: nobody
+signed them up.
 
 **The demo's Telegram bot.** A bot connected in an example's panel answers only until the next restart: its token
 and the secret its messages are checked by go with the database. To show the customer's side in a messenger, give
