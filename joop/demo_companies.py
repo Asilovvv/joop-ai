@@ -12,6 +12,9 @@ named twice gives two companies of that sphere):
 - the panel and the app open with the login and DEMO_PASSWORD; without one every example gets a random password and
   opens only from the founder console («Открыть панель»).
 
+The demo's Telegram bot (DEMO_TELEGRAM_TOKEN) is connected to one example at every start (connect_bot): the token and
+the webhook's secret go with the database, so a bot connected in the panel answered only until the first restart.
+
 A server that already has a company is left alone, so a restart makes nothing twice and a server with real customers
 never gets examples. Examples count as companies on a trial in the console's numbers and are marked «пример» there;
 the founder is not told to call them (founder_calls). This is for showing the product: do not set DEMO_COMPANIES on a
@@ -20,6 +23,8 @@ server real businesses sign up on.
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import logging
 import re
 import secrets
@@ -28,7 +33,7 @@ from datetime import datetime
 from sqlalchemy import func
 from sqlmodel import Session, select
 
-from . import billing
+from . import billing, telegram_setup
 from .config import Settings
 from .models import Business, Subscription
 from .niches import all_packs, get_pack
@@ -95,3 +100,57 @@ def seed(session: Session, settings: Settings, now: datetime) -> list[Business]:
     session.commit()
     log.info("Demo server: made %d example companies (%s)", len(made), ", ".join(b.slug for b in made))
     return made
+
+
+# --- the demo's Telegram bot --------------------------------------------------------------------------------
+
+
+def bot_secret(settings: Settings, slug: str) -> str:
+    """The secret Telegram sends with every message of the demo bot (the webhook's secret_token). It depends only on
+    the server's own secret and the company's login, so it is the same after every restart: what Telegram was told
+    once stays right, and a message it was already carrying while the server woke up is accepted."""
+    return hmac.new(settings.session_secret.encode(), f"demo-telegram-bot:{slug}".encode(), hashlib.sha256).hexdigest()
+
+
+def _examples(session: Session) -> list[Business]:
+    return list(session.exec(select(Business).join(Subscription, Subscription.business_id == Business.id)
+                             .where(Subscription.source == SOURCE).order_by(Business.id)).all())
+
+
+def connect_bot(session: Session, rt, settings: Settings) -> str:
+    """Connect the demo's Telegram bot (DEMO_TELEGRAM_TOKEN) to an example company: the one DEMO_TELEGRAM_COMPANY
+    names by its login, or the first example. Called at every start: on a database made anew the bot is connected
+    again, on a kept one Telegram is told this server's address once more. Only an example ever gets this bot: a real
+    company's owner connects their own in the panel. The token is checked with Telegram before it is saved
+    (telegram_setup.connect). Returns the bot's username when it is connected, "" when it is not (the log says why)."""
+    token = settings.demo_telegram_token
+    if not token:
+        return ""
+    examples = _examples(session)
+    login = settings.demo_telegram_company.strip().lower()
+    target = next((b for b in examples if b.slug == login), None) if login else (examples[0] if examples else None)
+    if target is None:
+        log.warning("DEMO_TELEGRAM_TOKEN: %s, the demo bot is not connected",
+                    f"no example company has the login «{login}»" if login else "this server has no example companies")
+        return ""
+    if not telegram_setup.TOKEN.fullmatch(token):
+        log.warning("DEMO_TELEGRAM_TOKEN does not look like a bot token (copy it whole from @BotFather), the demo bot is not connected")
+        return ""
+    for other in examples:  # the bot answered for another example before DEMO_TELEGRAM_COMPANY was changed
+        if other.id != target.id and other.telegram_bot_token == token:
+            other.telegram_bot_token = other.telegram_bot_username = ""
+            session.add(other)
+    target.telegram_secret = bot_secret(settings, target.slug)
+    session.add(target)
+    session.commit()  # before Telegram is asked: the database is not held while a network call is under way
+    result = telegram_setup.connect(session, rt, settings, target, token)
+    problems = [text for text, kind in result.notes if kind == "error"]
+    if not result.ok:
+        log.warning("DEMO_TELEGRAM_TOKEN: the demo bot is not connected to %s: %s", target.slug, " ".join(problems))
+        return ""
+    if problems:
+        log.warning("Demo bot @%s for %s: %s", result.username, target.slug, " ".join(problems))
+    else:
+        log.info("Demo bot @%s answers for %s", result.username, target.slug)
+    return result.username
+
