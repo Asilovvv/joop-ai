@@ -1,9 +1,12 @@
 """What the security scan in CI (.github/workflows/security.yml) relies on: each finding marked as reviewed in the
 code («# nosec») has its reason proven here, and the files the scan reads are in the repository."""
 
+import importlib.util
+import json
 import time
 from pathlib import Path
 
+import pytest
 import yaml
 
 from joop.billing import fp_parse_response
@@ -38,3 +41,79 @@ def test_the_scan_checks_dependencies_code_and_secrets_on_every_push():
     assert "pip-audit -r requirements.txt" in steps and "bandit -r joop -ll" in steps and "scripts/check_secrets.py" in steps
     assert {"push", "pull_request", "schedule"} <= set(flow[True])  # YAML reads the key «on» as True
     assert (ROOT / ".secrets.baseline").exists() and (ROOT / "scripts/check_secrets.py").exists()
+
+
+# --- scripts/check_secrets.py: a provider's key anywhere in the repository -------------------------------------
+# Found by the independent review of 15 Dec: the check never read tests/, so a real key pasted into a test passed CI.
+
+
+def secrets_check():
+    spec = importlib.util.spec_from_file_location("check_secrets", ROOT / "scripts/check_secrets.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+# Put together here, so this file itself holds nothing with the shape of a key.
+SAMPLES = {
+    "Anthropic API key": "sk-" + "ant-api03-" + "aB3_" * 20,
+    "OpenAI-style API key": "sk-" + "proj-" + "aB3d" * 12,
+    "Google API key": "AI" + "za" + "Sy" + "aB3-_" * 6 + "xyz",
+    "Telegram bot token": "1234567890" + ":" + "AAH" + "aB3-_" * 6 + "xy",
+    "Meta access token": "EA" + "AG" + "aB3d" * 20,
+    "GitHub token": "gh" + "p_" + "aB3d" * 9,
+    "Render API key": "rn" + "d_" + "aB3d" * 8,
+    "Private key": "-----BEGIN " + "OPENSSH PRIVATE KEY-----",
+}
+
+
+@pytest.mark.parametrize("kind", sorted(SAMPLES))
+def test_a_key_of_a_service_the_project_uses_is_known_by_its_shape(kind):
+    check = secrets_check()
+    assert set(SAMPLES) == set(check.SHAPES)
+    for text in (f'KEY = "{SAMPLES[kind]}"', f"token: {SAMPLES[kind]}", f"первая строка\n- вставьте {SAMPLES[kind]} сюда\n"):
+        assert [(k, s) for _, k, s in check.shapes_in(text)] == [(kind, SAMPLES[kind])], text
+    assert check.shapes_in(f"x\ny {SAMPLES[kind]}")[0][0] == 2  # the line it is on
+
+
+def test_made_up_passwords_and_ordinary_text_are_not_keys():
+    check = secrets_check()
+    ordinary = [
+        'password="long-password"', "OWNER_PASSWORD=founder-pass-123", 'BOT_TOKEN = "123456789:" + "A" * 35',
+        '"123:TEST"', "sk-ant-", "https://t.me/joop_demo_bot?start=b12_0123456789abcdef", "Пт 06.11 12:00: 2 гостя",
+        "sha256:" + "ab12" * 16, "1234567890:short", "task-" + "a" * 40, "EAAEAA", "rnd_short",
+        "-----BEGIN CERTIFICATE-----", "+996555123456:" + "x" * 10,
+    ]
+    for text in ordinary:
+        assert check.shapes_in(text) == [], text
+
+
+def test_a_key_is_found_in_the_tests_folder_too_and_a_recorded_string_is_not_reported(tmp_path, monkeypatch):
+    check = secrets_check()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "tests/test_new.py").write_text(f'KEY = "{SAMPLES["Anthropic API key"]}"\npassword = "pass-12345"\n', encoding="utf-8")
+    (tmp_path / "docs/setup.md").write_text(f"Токен бота: {SAMPLES['Telegram bot token']}\n", encoding="utf-8")
+    (tmp_path / "picture.png").write_bytes(b"\x89PNG\x00\xff\xfe")  # not text: nothing to read, no failure
+    monkeypatch.setattr(check, "ROOT", tmp_path)
+    monkeypatch.setattr(check, "BASELINE", tmp_path / ".secrets.baseline")
+    found = check.found_shapes(["docs/setup.md", "picture.png", "tests/test_new.py", "gone.txt"])
+    assert {name: [(s["type"], s["line_number"]) for s in items] for name, items in found.items()} == {
+        "docs/setup.md": [("Telegram bot token", 1)], "tests/test_new.py": [("Anthropic API key", 1)]}
+    assert check.known() == set()
+    # the same form detect-secrets writes: one baseline holds both readings
+    (tmp_path / ".secrets.baseline").write_text(json.dumps({"results": {
+        "docs/setup.md": [{"type": s["type"], "hashed_secret": s["hashed_secret"]} for s in found["docs/setup.md"]]}}), encoding="utf-8")
+    new = [(name, s["type"]) for name, items in found.items() for s in items if (name, s["hashed_secret"]) not in check.known()]
+    assert new == [("tests/test_new.py", "Anthropic API key")]
+
+
+def test_no_file_of_the_repository_holds_a_key_of_a_service():
+    """The whole repository, the tests and the docs too, on every run of the tests and not only in the security job."""
+    check = secrets_check()
+    names = check.files()
+    assert "tests/test_security_checks.py" in names and "scripts/check_secrets.py" in names and ".secrets.baseline" not in names
+    unknown = [(name, s["line_number"], s["type"]) for name, items in check.found_shapes(names).items() for s in items
+               if (name, s["hashed_secret"]) not in check.known()]
+    assert unknown == [], "a string with the shape of a real key: take it out, and revoke the key if it was real"
+

@@ -849,11 +849,13 @@ def _tie_page_booking(session: Session, business: Business, conv: Conversation, 
         return None
     if taken.customer_name and not conv.display_name:
         conv.display_name = taken.customer_name[:120]
+    place = get_pack(business.niche).books_places  # a table or a room is a «бронь», as the page said
     if kyrgyz:  # проверить носителем
-        reply = (f"Даяр: бир күн мурун ушул жерге эскертебиз. «{business.name}» жазылууңуз: {confirm.fmt_slot_ky(taken.start)}"
+        reply = (f"Даяр: бир күн мурун ушул жерге эскертебиз. «{business.name}» {'брондооңуз' if place else 'жазылууңуз'}: "
+                 f"{confirm.fmt_slot_ky(taken.start)}"
                  + (f", {taken.staff_name}" if taken.staff_name else "") + ". Суроолорду ушул жерден берсеңиз болот.")
     else:
-        reply = (f"Готово: напомним сюда накануне. Ваша запись в «{business.name}»: {fmt_slot(taken.start)}"
+        reply = (f"Готово: напомним сюда накануне. Ваша {'бронь' if place else 'запись'} в «{business.name}»: {fmt_slot(taken.start)}"
                  + (f", {taken.staff_name}" if taken.staff_name else "") + ". Вопросы можно задать здесь же.")
     _add_message(session, business, conv, "ai", reply, now, off)
     return Outcome(reply=reply)

@@ -116,13 +116,20 @@ PLACE_TEXT = {
 }
 
 
+ROOM_TOO_SMALL = {"ru": "Здесь меньше мест, чем гостей, — выберите другое место или время.",
+                  "ky": "Бул жерде орун аз — башка жерди же убакытты тандаңыз."}  # проверить носителем
+
+
 def words(pack, lang: str) -> dict:
     """The booking page's words for this kind of business, in the page's language."""
     base = TEXT[lang]
     if not pack.books_places:
         return base
     place = PLACE_TEXT[lang]
-    return {**base, **place, "errors": {**base["errors"], **place["errors"]}}
+    errors = {**base["errors"], **place["errors"]}
+    if not pack.serves_tables:  # a karaoke room or a bowling lane is not a «стол»
+        errors["party"] = ROOM_TOO_SMALL[lang]
+    return {**base, **place, "errors": errors}
 
 
 

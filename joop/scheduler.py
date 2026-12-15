@@ -8,7 +8,7 @@ from datetime import datetime, time, timedelta
 
 from sqlmodel import Session, select
 
-from . import altegio, api, billing, broadcasts, cash, confirm, crm, deposits, founder_calls, founder_digest, funnel, health, holds, holidays, missed_calls, nudges, offsite, ops, period_end, recovery, reorders, restock, samples, trust, unfinished
+from . import altegio, api, billing, broadcasts, cash, confirm, crm, demo_companies, deposits, founder_calls, founder_digest, funnel, health, holds, holidays, missed_calls, nudges, offsite, ops, period_end, recovery, reorders, restock, samples, trust, unfinished
 from . import gaps as empty_slots
 from . import weekly_review
 from .db import free, new_session
@@ -34,6 +34,18 @@ def _due(hour_now: int, target: int) -> bool:
 
 
 def reminder_text(business: Business, booking: Booking, kyrgyz: bool = False) -> str:
+    if get_pack(business.niche).books_places:
+        # A table or a room is reserved, nobody «записан» to a café; and what is reserved is not a «специалист».
+        first = (f"Эскертебиз: эртең, {confirm.fmt_slot_ky(booking.start)}, «{business.name}» брондооңуз бар"  # проверить носителем
+                 if kyrgyz else f"Напоминаем: завтра, {fmt_slot(booking.start)}, у вас бронь в «{business.name}»")
+        if booking.service:
+            first += f" ({booking.service})"
+        if booking.staff_name:
+            first += f": {booking.staff_name}"
+        parts = [first]
+        if address := samples.customer_contact(business, "address"):  # not the sign-up example's
+            parts.append(f"{'Дарек' if kyrgyz else 'Адрес'}: {address}")
+        return ". ".join(parts) + ". " + (confirm.ASK_KY if kyrgyz else confirm.ASK_RU)
     if kyrgyz:
         parts = [f"Эскертебиз: эртең, {confirm.fmt_slot_ky(booking.start)}, сиз «{business.name}» жазылгансыз"]
         if booking.service:
@@ -581,6 +593,12 @@ class Scheduler(threading.Thread):
             except Exception:
                 session.rollback()
                 log.exception("Founder call list failed")
+        with new_session() as session:  # a demo server's example companies do not run out of trial or of free times
+            try:
+                demo_companies.keep_fresh(session, self.rt.settings, now_utc or utcnow())
+            except Exception:
+                session.rollback()
+                log.exception("Example companies were not refreshed")
         try:  # one consistent copy of the database a day (joop/ops.py)
             if ops.backup_due(self.rt.settings, now_utc or utcnow()):
                 path = ops.make_backup(self.rt.settings, now_utc or utcnow())
