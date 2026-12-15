@@ -34,6 +34,18 @@ def _due(hour_now: int, target: int) -> bool:
 
 
 def reminder_text(business: Business, booking: Booking, kyrgyz: bool = False) -> str:
+    if get_pack(business.niche).books_places:
+        # A table or a room is reserved, nobody «записан» to a café; and what is reserved is not a «специалист».
+        first = (f"Эскертебиз: эртең, {confirm.fmt_slot_ky(booking.start)}, «{business.name}» брондооңуз бар"  # проверить носителем
+                 if kyrgyz else f"Напоминаем: завтра, {fmt_slot(booking.start)}, у вас бронь в «{business.name}»")
+        if booking.service:
+            first += f" ({booking.service})"
+        if booking.staff_name:
+            first += f": {booking.staff_name}"
+        parts = [first]
+        if address := samples.customer_contact(business, "address"):  # not the sign-up example's
+            parts.append(f"{'Дарек' if kyrgyz else 'Адрес'}: {address}")
+        return ". ".join(parts) + ". " + (confirm.ASK_KY if kyrgyz else confirm.ASK_RU)
     if kyrgyz:
         parts = [f"Эскертебиз: эртең, {confirm.fmt_slot_ky(booking.start)}, сиз «{business.name}» жазылгансыз"]
         if booking.service:
