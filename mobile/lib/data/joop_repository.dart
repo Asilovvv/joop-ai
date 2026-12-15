@@ -320,10 +320,16 @@ class JoopRepository {
     return [for (final row in data['stays'] as List) Stay.fromJson(row as Map<String, dynamic>)];
   }
 
-  Future<List<FreeRoom>> freeRooms(DateTime checkIn, DateTime checkOut) async {
+  /// The room types (cars, halls) with how many are free for all of these dates, and `why` when there is nothing to
+  /// book on any dates: `example` (the only ones are the sign-up example, which nobody is booked into) or `nobody`
+  /// (there are none). Empty when rooms exist, free or taken; an older server sends no reason at all.
+  Future<(List<FreeRoom>, String)> freeRooms(DateTime checkIn, DateTime checkOut) async {
     final data = await _api.get('/api/mobile/stays/rooms',
         query: {'check_in': isoDay(checkIn), 'check_out': isoDay(checkOut)}) as Map<String, dynamic>;
-    return [for (final row in data['rooms'] as List) FreeRoom.fromJson(row as Map<String, dynamic>)];
+    return (
+      [for (final row in data['rooms'] as List) FreeRoom.fromJson(row as Map<String, dynamic>)],
+      (data['why'] as String?) ?? '',
+    );
   }
 
   /// A guest who phoned or walked in, booked by staff with the AI's rules (dates, capacity, a free room each night).
