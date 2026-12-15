@@ -9,12 +9,16 @@ import 'people_screen.dart';
 /// none, or theirs have no time ahead — and leads to the section where times are opened.
 ///
 /// Without it a new owner's first «Записать» read «no free time» for every day, and «Окна» was blank: nobody is
-/// booked to the sign-up example, and nothing said so there.
+/// booked to the sign-up example, and nothing said so there. The same for «Забронировать» of a hotel, a car hire or
+/// a banquet hall ([stays]): its rooms, cars or halls are the example's until the owner writes their own.
 class NothingToBook extends StatelessWidget {
-  const NothingToBook({super.key, required this.why, required this.onReturn});
+  const NothingToBook({super.key, required this.why, required this.onReturn, this.stays = false});
 
   /// `example`, `nobody` or `no_times`, as the server says it.
   final String why;
+
+  /// Rooms, cars or halls booked by dates, not people booked for a time: the words differ.
+  final bool stays;
 
   /// Called when the people's section closes: the times may have been opened there.
   final VoidCallback onReturn;
@@ -25,7 +29,8 @@ class NothingToBook extends StatelessWidget {
     // empty for a master and where people come from Altegio: they cannot open the section, so no button either
     final label = auth is AuthSignedIn ? auth.account.peopleLabel : '';
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(S.current.nothingToBook(why, label), key: const Key('nothing-to-book')),
+      Text(stays ? S.current.nothingToStay(why, label) : S.current.nothingToBook(why, label),
+          key: const Key('nothing-to-book')),
       if (label.isNotEmpty)
         TextButton(
           key: const Key('open-people'),
