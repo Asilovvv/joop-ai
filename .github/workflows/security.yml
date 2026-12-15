@@ -2,7 +2,7 @@
 # No secrets and no model calls. Three questions:
 #   dependencies  does a pinned package in requirements.txt have a known vulnerability?            (pip-audit)
 #   code          does the code use a pattern that is known to be dangerous?                      (bandit)
-#   secrets       did a key, a token or a password get committed?                                 (detect-secrets)
+#   secrets       did a key, a token or a password get committed?           (detect-secrets, and key shapes in every file)
 # A finding that was read and found safe is marked in the code with «# nosec <id> # reason»; tests/test_security_checks.py
 # proves each reason. A string that only looks like a secret is recorded in .secrets.baseline by its file and hash:
 #   python scripts/check_secrets.py --update
