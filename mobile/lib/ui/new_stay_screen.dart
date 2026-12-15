@@ -6,6 +6,7 @@ import '../core/format.dart';
 import '../core/strings.dart';
 import '../data/joop_repository.dart';
 import '../data/models.dart';
+import 'nothing_to_book.dart';
 
 /// «Забронировать»: a guest who phoned or walked in. Dates first, then the free rooms (cars, halls) for all of
 /// them, the guests and the customer. Closes with the new [Stay]; the server keeps the AI's rules.
@@ -27,6 +28,9 @@ class _NewStayScreenState extends State<NewStayScreen> {
   int _nights = 1;
   int _guests = 1;
   List<FreeRoom>? _rooms;
+
+  /// Why there is nothing to book on any dates (`example`, `nobody`); empty when there are rooms, free or taken.
+  String _why = '';
   int? _roomId;
   String? _error;
   bool _saving = false;
@@ -53,15 +57,16 @@ class _NewStayScreenState extends State<NewStayScreen> {
     final asked = ++_asked;
     setState(() => _rooms = null);
     try {
-      final rooms = await context.read<JoopRepository>().freeRooms(_checkIn, _checkOut);
+      final (rooms, why) = await context.read<JoopRepository>().freeRooms(_checkIn, _checkOut);
       if (!mounted || asked != _asked) return;
       setState(() {
         _rooms = rooms;
+        _why = why;
         if (!rooms.any((r) => r.id == _roomId && r.free > 0)) _roomId = null;
         _error = null;
       });
     } on ApiException catch (e) {
-      if (mounted && asked == _asked) setState(() => (_rooms = const [], _error = e.message));
+      if (mounted && asked == _asked) setState(() => (_rooms = const [], _why = '', _error = e.message));
     }
   }
 
@@ -122,6 +127,10 @@ class _NewStayScreenState extends State<NewStayScreen> {
           const SizedBox(height: 8),
           switch (_rooms) {
             null => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+            // no dates would help: the only rooms are the sign-up example, or there are none — say so and lead there
+            _ when _why.isNotEmpty => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: NothingToBook(why: _why, stays: true, onReturn: _load)),
             final rooms when rooms.every((r) => r.free == 0) =>
               Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(s.noRoomsFree)),
             final rooms => Wrap(spacing: 8, runSpacing: 8, children: [
