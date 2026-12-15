@@ -271,6 +271,12 @@ class FakeJoop {
   String? refuseEdits;
 
   /// Free times staff can book a customer into; booking one takes it, as on the server.
+  /// A hotel with nothing to book on any dates and why: `example` (only the sign-up example's rooms) or `nobody`.
+  String noRooms = '';
+
+  /// Every room of the hotel is taken for the dates asked.
+  bool roomsTaken = false;
+
   /// Why no day has a time, sent when [freeSlots] or [schedule] holds nothing: `example`, `nobody` or `no_times`.
   String nothingAhead = '';
 
@@ -677,13 +683,15 @@ class FakeJoop {
       return json({'order': o, 'customer_told': to == 'accepted' || to == 'sent' ? true : null, 'why': ''});
     }
     if (path == '/api/mobile/leads') return json({'leads': leads});
+    if (path == '/api/mobile/stays/rooms' && noRooms.isNotEmpty) return json({'why': noRooms, 'rooms': []});
     if (path == '/api/mobile/stays/rooms') {
       // the family room is taken on the 18th: free only for dates that leave it out
       final checkIn = request.url.queryParameters['check_in']!, checkOut = request.url.queryParameters['check_out']!;
-      final familyFree = checkOut.compareTo('2026-11-18') <= 0 || checkIn.compareTo('2026-11-18') > 0 ? 1 : 0;
+      final familyFree = roomsTaken || !(checkOut.compareTo('2026-11-18') <= 0 || checkIn.compareTo('2026-11-18') > 0) ? 0 : 1;
       return json({
+        'why': '',
         'rooms': [
-          {'id': 1, 'name': 'Стандарт', 'capacity': 2, 'free': 2},
+          {'id': 1, 'name': 'Стандарт', 'capacity': 2, 'free': roomsTaken ? 0 : 2},
           {'id': 2, 'name': 'Семейный номер', 'capacity': 4, 'free': familyFree},
         ]
       });
