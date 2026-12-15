@@ -8,7 +8,7 @@ from datetime import datetime, time, timedelta
 
 from sqlmodel import Session, select
 
-from . import altegio, api, billing, broadcasts, cash, confirm, crm, deposits, founder_calls, founder_digest, funnel, health, holds, holidays, missed_calls, nudges, offsite, ops, period_end, recovery, reorders, restock, samples, trust, unfinished
+from . import altegio, api, billing, broadcasts, cash, confirm, crm, demo_companies, deposits, founder_calls, founder_digest, funnel, health, holds, holidays, missed_calls, nudges, offsite, ops, period_end, recovery, reorders, restock, samples, trust, unfinished
 from . import gaps as empty_slots
 from . import weekly_review
 from .db import free, new_session
@@ -593,6 +593,12 @@ class Scheduler(threading.Thread):
             except Exception:
                 session.rollback()
                 log.exception("Founder call list failed")
+        with new_session() as session:  # a demo server's example companies do not run out of trial or of free times
+            try:
+                demo_companies.keep_fresh(session, self.rt.settings, now_utc or utcnow())
+            except Exception:
+                session.rollback()
+                log.exception("Example companies were not refreshed")
         try:  # one consistent copy of the database a day (joop/ops.py)
             if ops.backup_due(self.rt.settings, now_utc or utcnow()):
                 path = ops.make_backup(self.rt.settings, now_utc or utcnow())

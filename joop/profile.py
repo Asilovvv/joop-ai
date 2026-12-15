@@ -38,6 +38,23 @@ def _text(value: Any) -> str:
     return " ".join(str(value or "").split())
 
 
+def open_times(session: Session, business: Business, plan: Any, now_utc: datetime) -> int:
+    """Free times from a profile's `slots` plan ({days, start, end, step}) for every active resource, from tomorrow
+    on. A time that exists is skipped (generate_slots), so calling it again on a later day adds only the days that
+    have come: this is how a demo server's example companies keep a week of free times (joop/demo_companies.py)."""
+    if not isinstance(plan, dict):
+        return 0
+    start = parse_hhmm(_text(plan.get("start")) or business.work_start)
+    end = parse_hhmm(_text(plan.get("end")) or business.work_end)
+    step = int(plan.get("step") or 60)
+    days = int(plan.get("days") or 7)
+    today = local_now(business.timezone, now_utc).date()
+    made = 0
+    for member in session.exec(select(Staff).where(Staff.business_id == business.id, Staff.active == True)).all():  # noqa: E712
+        made += generate_slots(session, business, member.id, today + timedelta(days=1), today + timedelta(days=days), start, end, step)
+    return made
+
+
 def apply_profile(
     session: Session, business: Business, data: dict[str, Any], replace: bool = True, now_utc: datetime | None = None
 ) -> None:
@@ -120,15 +137,7 @@ def apply_profile(
             existing.add(name)
     session.flush()
 
-    plan = data.get("slots")
-    if isinstance(plan, dict):
-        start = parse_hhmm(_text(plan.get("start")) or business.work_start)
-        end = parse_hhmm(_text(plan.get("end")) or business.work_end)
-        step = int(plan.get("step") or 60)
-        days = int(plan.get("days") or 7)
-        today = local_now(business.timezone, now_utc).date()
-        for member in session.exec(select(Staff).where(Staff.business_id == business.id, Staff.active == True)).all():  # noqa: E712
-            generate_slots(session, business, member.id, today + timedelta(days=1), today + timedelta(days=days), start, end, step)
+    open_times(session, business, data.get("slots"), now_utc)
 
     test = data.get("placement_test")
     if isinstance(test, dict) and _text(test.get("title")):
