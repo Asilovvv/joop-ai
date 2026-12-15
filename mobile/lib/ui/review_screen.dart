@@ -56,12 +56,17 @@ class _ReviewCard extends StatefulWidget {
   State<_ReviewCard> createState() => _ReviewCardState();
 }
 
-class _ReviewCardState extends State<_ReviewCard> {
+class _ReviewCardState extends State<_ReviewCard> with AutomaticKeepAliveClientMixin {
   // a Kyrgyz question goes to its own field, as in the panel: the Russian wording is the owner's to write
   late final _question = TextEditingController(text: widget.item.kyrgyz ? '' : widget.item.question);
   late final _questionKy = TextEditingController(text: widget.item.kyrgyz ? widget.item.question : '');
   final _answer = TextEditingController();
   bool _busy = false;
+
+  /// What the owner typed stays while the card is off screen. The list drops the state of a card scrolled away, and
+  /// an answer written in the first card was gone after a look at the fourth; there are five cards at most.
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void dispose() {
@@ -99,6 +104,7 @@ class _ReviewCardState extends State<_ReviewCard> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context); // AutomaticKeepAliveClientMixin: tells the list to keep this card
     final s = S.current;
     final theme = Theme.of(context);
     final item = widget.item;

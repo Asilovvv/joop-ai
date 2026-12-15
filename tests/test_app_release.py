@@ -12,6 +12,7 @@ import os
 import shutil
 import stat
 import subprocess
+import sys
 import urllib.error
 from pathlib import Path
 
@@ -365,6 +366,36 @@ def test_a_mirror_that_keeps_refusing_fails_the_build_in_the_end(flutter, capsys
     code, calls, slept, _ = flutter(["429"] * 6, "apk", "--release")
     assert (code, calls, slept) == (1, 4, [45, 90, 135])
     assert "Build 5 of" not in capsys.readouterr().out
+
+
+SLOW_FLUTTER = """#!/bin/bash
+# A build that says a line and goes on working: it ends well only if somebody has read that line meanwhile.
+echo "Running Gradle task 'assembleRelease'..."
+for _ in $(seq 150); do
+  [ -e "$FAKE/read" ] && { echo "Built build/app/outputs/flutter-apk/app-release.apk (56.7MB)"; exit 0; }
+  sleep 0.1
+done
+echo "nobody read the first line while the build ran"; exit 7
+"""
+
+
+def test_the_build_s_lines_reach_the_log_while_it_runs(tmp_path):
+    """A runner's log is a pipe, and Python keeps what it prints to a pipe until its buffer fills or it ends. The
+    wrapper held everything flutter said until the build was over, and a build stopped by the runner's time limit
+    or a cancelled run showed nothing at all. Found by the independent review of #422."""
+    fake = tmp_path / "fake"
+    fake.mkdir()
+    tool = fake / "flutter"
+    tool.write_text(SLOW_FLUTTER)
+    tool.chmod(tool.stat().st_mode | stat.S_IEXEC)
+    env = {"PATH": f"{fake}{os.pathsep}{os.environ['PATH']}", "FAKE": str(fake)}  # no PYTHONUNBUFFERED: as on a runner
+    with subprocess.Popen([sys.executable, str(ROOT / "deploy" / "app_release.py"), "build", "apk", "--release"],
+                          stdout=subprocess.PIPE, text=True, env=env) as process:
+        first = process.stdout.readline()  # comes while the build runs, or only when it has given up
+        (fake / "read").write_text("")
+        rest = process.stdout.read()
+    assert "Running Gradle task" in first
+    assert (process.returncode, "Built build/app" in rest, "nobody read" in rest) == (0, True, False)
 
 
 def test_build_needs_something_to_build(tmp_path, capsys):

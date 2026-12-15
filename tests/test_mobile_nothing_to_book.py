@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from sqlmodel import select
 
 from joop import db
-from joop.models import PanelUser, Staff
+from joop.models import Business, PanelUser, Slot, Staff
 from joop.security import hash_password
 from joop.web import mobile as web_mobile
 from joop.web.app import create_app
@@ -84,3 +84,22 @@ def test_every_time_taken_is_said_as_no_free_time_ahead_and_a_master_is_told_abo
         master = auth(sign_in(c, company=slug, password="master-pass-1", user="bakyt").json()["token"])
         assert c.get(f"/api/mobile/slots?day={THURSDAY}", headers=master).json() == {"day": THURSDAY, "why": "no_times", "slots": []}
         assert c.get(f"/api/mobile/schedule?day={THURSDAY}", headers=master).status_code == 403  # «Окна» is not a master's
+
+
+def test_a_salon_on_altegio_is_not_told_there_is_no_time_ahead(business, settings, rt):
+    """Joop holds a week of Altegio's free times (altegio.SYNC_DAYS). When that week is full, or the day asked is
+    beyond it, «Впереди нет ни одного свободного времени» would be said of a salon whose Altegio has times from the
+    eighth day on: the day's own «no free time» is all that is known. Found by the independent review of #424."""
+    with db.new_session() as s:
+        b = s.get(Business, business.id)
+        b.altegio_location_id = 777
+        s.add(b)
+        for slot in s.exec(select(Slot).where(Slot.business_id == b.id)).all():
+            s.delete(slot)  # what a sync of a fully booked week leaves
+        s.commit()
+    with TestClient(create_app(settings, rt, init=False)) as c:
+        h = auth(sign_in(c).json()["token"])
+        assert c.get("/api/mobile/me", headers=h).json()["people_label"] == ""  # the people are Altegio's
+        for day in ("2026-11-05", "2026-11-14"):  # within the week Joop holds, and beyond it
+            assert c.get(f"/api/mobile/slots?day={day}", headers=h).json() == {"day": day, "why": "", "slots": []}
+            assert c.get(f"/api/mobile/schedule?day={day}", headers=h).json()["why"] == ""
