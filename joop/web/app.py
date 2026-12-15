@@ -1033,7 +1033,8 @@ def faq_page(request: Request):
         rows = s.exec(select(Faq).where(Faq.business_id == b.id).order_by(Faq.id)).all()
         gaps = open_gaps(s, b, utcnow())
         return _render(request, "faq.html", "faq", b, rows=rows, gaps=gaps, example=samples.hidden_from_customers(s, b, "panel").faq,
-                       review=weekly_review.pending(s, b, utcnow()), channel_names=CHANNEL_NAMES)
+                       review=weekly_review.pending(s, b, utcnow()), channel_names=CHANNEL_NAMES,
+                       review_left_without=weekly_review.left_without(get_pack(b.niche)))
 
 
 @router.post("/panel/faq/review/{conversation_id}")
@@ -2611,10 +2612,11 @@ def _answer_chat(rt: Runtime, business_id: int, messages: list[IncomingMessage])
 # --- app factory ----------------------------------------------------------------------------------------
 
 
-def _demo_companies(settings: Settings) -> None:
-    """A demo server that starts on an empty database makes its example companies (DEMO_COMPANIES). A failure here
-    must not keep the server from starting: it is then a demo without examples, and the log says why."""
-    if not settings.demo_companies:
+def _demo_companies(settings: Settings, rt: Runtime) -> None:
+    """A demo server that starts on an empty database makes its example companies (DEMO_COMPANIES), and its Telegram
+    bot (DEMO_TELEGRAM_TOKEN) is connected to one of them. A failure here must not keep the server from starting: it
+    is then a demo without examples or without the bot, and the log says why."""
+    if not (settings.demo_companies or settings.demo_telegram_token):
         return
     from .. import demo_companies
 
@@ -2623,6 +2625,11 @@ def _demo_companies(settings: Settings) -> None:
             demo_companies.seed(s, settings, utcnow())
     except Exception:
         log.exception("DEMO_COMPANIES: the example companies were not made")
+    try:
+        with new_session() as s:
+            demo_companies.connect_bot(s, rt, settings)
+    except Exception:
+        log.exception("DEMO_TELEGRAM_TOKEN: the demo bot was not connected")
 
 
 def create_app(settings: Settings | None = None, runtime: Runtime | None = None, init: bool = True) -> FastAPI:
@@ -2633,7 +2640,7 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None,
     async def lifespan(_app: FastAPI):
         if init:
             init_db()
-            _demo_companies(settings)
+            _demo_companies(settings, rt)
         scheduler = Scheduler(rt, settings.scheduler_interval) if settings.scheduler_enabled else None
         if scheduler:
             scheduler.start()
