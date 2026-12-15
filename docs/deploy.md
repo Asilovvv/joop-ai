@@ -290,5 +290,27 @@ The examples are fictional (the spheres' `demo.yaml`), named «Демо …», a
 that already has a company gets none, and a restart makes nothing twice. Do not set `DEMO_COMPANIES` on a server
 real businesses sign up on: examples count as companies on a trial in the console's numbers.
 
+**The demo's Telegram bot.** A bot connected in an example's panel answers only until the next restart: its token
+and the secret its messages are checked by go with the database. To show the customer's side in a messenger, give
+the demo a bot of its own:
+
+1. In Telegram open @BotFather, send `/newbot`, give the bot a name and a username, copy the token it answers with.
+2. In the service's **Environment** tab add `DEMO_TELEGRAM_TOKEN` with that token. The token is a secret: it lives
+   only there, never in the repository or in a chat. Optional: `DEMO_TELEGRAM_COMPANY`, the login of the example the
+   bot answers for (`demo-dental`); without it the bot answers for the first example (`demo-restaurant`).
+3. Saving restarts the service. At every start the server checks the token with Telegram, saves it for that example
+   and points the bot's webhook at itself. The console (`/owner`) then says «Telegram-бот показа @… отвечает за
+   «…»», and that example's page `/m/<login>` sends customers to the bot.
+
+Only an example ever gets this bot; a real company's owner connects their own in the panel. The AI answers in the
+bot once the model key is set, as in the chat on the site; what was written to the bot before the last sleep is
+gone with the rest. If the bot is not connected, the service's log says why («DEMO_TELEGRAM_TOKEN: …»).
+
+A message written to the bot while the free instance sleeps: the request Telegram sends wakes the instance (Render:
+an HTTP request does, in about a minute), Telegram repeats a request that was not answered with success, and the
+webhook's secret is the same after every restart, so the message is accepted when it comes. What Render answers a
+request that is not from a browser while the service starts is not documented, and this path has not been tried end
+to end: before a showing, open the site first.
+
 So the free instance is for showing the product, not for customers. To keep the data, use a paid instance with a
 disk (the commented lines at the end of `render.yaml`) or your own server (sections 1–9).

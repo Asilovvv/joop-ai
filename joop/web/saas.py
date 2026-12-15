@@ -647,6 +647,7 @@ def owner_home(request: Request, niche: str = ""):
     names = {b.id: b.name for b in businesses}
     niches = by_niche(rows)  # of all companies; the list below may show one of them
     examples = sum(r["example"] for r in rows)  # a demo server's own companies (joop/demo_companies.py)
+    demo_bot = next((r["b"] for r in rows if r["example"] and r["b"].telegram_bot_token and r["b"].telegram_bot_username), None)
     shown = niche if any(g["key"] == niche for g in niches) else ""
     if shown:
         rows = [r for r in rows if r["b"].niche == shown]
@@ -661,6 +662,7 @@ def owner_home(request: Request, niche: str = ""):
         calls = founder_calls.calls(s, now)
     return _owner_render(request, "owner.html", rows=rows, counts=counts, mrr=mrr, paid30=paid30, pending=pending, year=year,
                          calls=calls, niches=niches, shown=shown, companies=len(businesses), examples=examples,
+                         demo_bot=demo_bot,
                          annual_months=settings.annual_months,
                          names=names, price=settings.price_som, trial_days=settings.trial_days,
                          total_cost=sum(cost.values()), site=site, asked=asked, ai=ai, check_hint=health.check_hint(),
