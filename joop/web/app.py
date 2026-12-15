@@ -2621,6 +2621,7 @@ def _demo_companies(settings: Settings, rt: Runtime) -> None:
     try:
         with new_session() as s:
             demo_companies.seed(s, settings, utcnow())
+            demo_companies.keep_fresh(s, settings, utcnow())  # a database that was kept: their trial and free times
     except Exception:
         log.exception("DEMO_COMPANIES: the example companies were not made")
     try:

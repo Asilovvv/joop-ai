@@ -63,7 +63,9 @@ def _week_one(session: Session, business: Business, live_at: datetime) -> tuple[
 
 def report(session: Session, now: datetime) -> tuple[list[Row], Summary]:
     """One row per business with a subscription (oldest first), and the totals the strategy asks for."""
-    subs = {s.business_id: s for s in session.exec(select(Subscription)).all()}
+    from .demo_companies import SOURCE as EXAMPLE  # a demo server's example companies never were pilots
+
+    subs = {s.business_id: s for s in session.exec(select(Subscription).where(Subscription.source != EXAMPLE)).all()}
     businesses = session.exec(select(Business).where(Business.slug.not_like(f"{DEMO_PREFIX}%"), Business.id.in_(list(subs) or [0]))
                               .order_by(Business.created_at)).all()
     rows: list[Row] = []
