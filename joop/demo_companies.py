@@ -16,9 +16,11 @@ The demo's Telegram bot (DEMO_TELEGRAM_TOKEN) is connected to one example at eve
 the webhook's secret go with the database, so a bot connected in the panel answered only until the first restart.
 
 A server that already has a company is left alone, so a restart makes nothing twice and a server with real customers
-never gets examples. Examples count as companies on a trial in the console's numbers and are marked «пример» there;
-the founder is not told to call them (founder_calls). This is for showing the product: do not set DEMO_COMPANIES on a
-server real businesses sign up on.
+never gets examples. Examples count as companies on a trial in the console's numbers and are marked «пример» there.
+Nobody signed them up, so they are left out of what the founder sells by: «Позвонить сегодня» (founder_calls), the
+weekly line (founder_digest), retention and the pilot table. On a server that keeps its database they do not run
+out either: their trial and their week of free times are renewed once a day (keep_fresh). This is for showing the
+product: do not set DEMO_COMPANIES on a server real businesses sign up on.
 """
 
 from __future__ import annotations
@@ -28,17 +30,18 @@ import hmac
 import logging
 import re
 import secrets
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import func
 from sqlmodel import Session, select
 
 from . import billing, telegram_setup
 from .config import Settings
-from .models import Business, Subscription
+from .models import Business, Slot, Subscription
 from .niches import all_packs, get_pack
 from .presets import create_business, showcase
-from .profile import load_profile
+from .profile import load_profile, open_times
+from .timeutil import local_now
 
 log = logging.getLogger(__name__)
 
@@ -68,6 +71,11 @@ def is_example(sub: Subscription | None) -> bool:
 
 def count(session: Session) -> int:
     return session.exec(select(func.count()).select_from(Subscription).where(Subscription.source == SOURCE)).one()
+
+
+def ids(session: Session) -> set[int]:
+    """The example companies: what the founder's sales numbers leave out."""
+    return set(session.exec(select(Subscription.business_id).where(Subscription.source == SOURCE)).all())
 
 
 def _name(key: str, n: int) -> str:
@@ -100,6 +108,36 @@ def seed(session: Session, settings: Settings, now: datetime) -> list[Business]:
     session.commit()
     log.info("Demo server: made %d example companies (%s)", len(made), ", ".join(b.slug for b in made))
     return made
+
+
+# --- a server that keeps its database -------------------------------------------------------------------------
+
+DAY = timedelta(days=1)
+
+
+def keep_fresh(session: Session, settings: Settings, now: datetime) -> int:
+    """Examples do not run out. They were given a trial and a week of free times once; on a server that keeps its
+    database nothing could be booked after a week, and after the trial the AI stopped answering their customers.
+    Called at every start and on every round of the scheduler; the work itself is done once a day: an example still
+    on its trial gets the whole trial again, and one whose last free time is nearer than its plan reaches gets the
+    days that have come (profile.open_times skips what exists). An example the founder marked paid or paused is left
+    as the founder made it. Commits; returns how many examples there are."""
+    examples = _examples(session)
+    for business in examples:
+        sub = billing.get_subscription(session, business.id)
+        ends = now + timedelta(days=settings.trial_days)
+        if sub is not None and sub.status == "trial" and sub.paid_until is None and ends - sub.trial_ends_at >= DAY:
+            sub.trial_ends_at = ends
+            session.add(sub)
+        pack = get_pack(business.niche)
+        plan = load_profile(pack.demo_file).get("slots") if pack.has("booking") else None
+        if isinstance(plan, dict):
+            reach = local_now(business.timezone, now).date() + timedelta(days=int(plan.get("days") or 7))
+            latest = session.exec(select(func.max(Slot.start)).where(Slot.business_id == business.id)).one()
+            if latest is None or latest.date() < reach:
+                open_times(session, business, plan, now)
+    session.commit()
+    return len(examples)
 
 
 # --- the demo's Telegram bot --------------------------------------------------------------------------------
