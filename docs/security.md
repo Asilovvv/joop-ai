@@ -55,8 +55,13 @@ in the code. Every line below names code that exists; none of it is a plan.
 - **dependencies**: `pip-audit` fails when a pinned package in `requirements.txt` has a known vulnerability;
 - **code**: `bandit` fails on a dangerous pattern of medium or high severity. A finding read and found safe is marked
   `# nosec <id> # reason` in the code, and `tests/test_security_checks.py` proves the reason;
-- **secrets**: `scripts/check_secrets.py` (detect-secrets) fails when a file carries a string that looks like a key, a
-  token or a password and is not recorded in `.secrets.baseline`.
+- **secrets**: `scripts/check_secrets.py` fails on a find that is not recorded in `.secrets.baseline`. It reads the
+  repository twice. detect-secrets reads the files outside the tests for anything that looks like a key, a token or
+  a password (the tests are skipped there: they log in with made-up passwords). And every file, the tests and the
+  docs too, is read for the shape of a key of a service the project talks to: Anthropic, an OpenAI-style provider,
+  Google, a Telegram bot, Meta, GitHub, Render, a private key. That second reading also runs with the ordinary
+  tests (`tests/test_security_checks.py`). What neither reading sees: a made-up-looking password in a test, and a
+  key of a service not on that list.
 
 ## Not there yet
 

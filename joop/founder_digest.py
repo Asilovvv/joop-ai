@@ -42,14 +42,20 @@ def text(session: Session, now_utc: datetime, price_som: int, annual_months: int
     start = week_of(now_utc)
     since = local_to_utc(datetime.combine(start, datetime.min.time()), TZ)
     until = since + timedelta(days=7)
-    real = list(session.exec(select(Business.id).where(Business.slug.not_like(f"{DEMO_PREFIX}%"))).all()) or [0]
-    paying = free = trial = 0
+    from . import demo_companies
+
+    # Nobody signed a demo server's example companies up and nobody pays for them (joop/demo_companies.py): they are
+    # not this week's sign-ups, trials, revenue or dialogues, even when the founder pressed «Оплатил» on one to show it.
+    examples = demo_companies.ids(session)
+    real = [i for i in session.exec(select(Business.id).where(Business.slug.not_like(f"{DEMO_PREFIX}%"))).all()
+            if i not in examples] or [0]
+    paying = free = trial = mrr = 0
     for sub in session.exec(select(Subscription).where(Subscription.business_id.in_(real))).all():
         code = billing.state(sub, now_utc).code
         paying += code == "active"
         free += code == "free"
         trial += code == "trial"
-    mrr = billing.mrr(session, now_utc, price_som)
+        mrr += billing.price_for(sub, price_som) if code == "active" else 0  # billing.mrr, without the examples
     bookings = session.exec(select(func.count()).select_from(Booking).where(
         Booking.business_id.in_(real), Booking.source == "ai", not_test(Booking),
         Booking.created_at >= since, Booking.created_at < until)).one()
