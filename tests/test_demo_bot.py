@@ -145,6 +145,58 @@ def test_a_server_that_kept_its_database_points_the_bot_here_again(saas_settings
     assert tg.webhooks[-1] == ("https://joop.test/webhooks/telegram/demo-dental", dental.telegram_secret)
 
 
+def test_a_start_that_cannot_reach_telegram_leaves_everything_as_it_was(saas_settings, rt, engine):  # noqa: F811
+    """Found by the independent review of 15 Dec: the new secret was saved before Telegram was asked, so after a start
+    that could not reach Telegram a bot the example already had kept its token but lost its messages (403)."""
+    settings = demo_settings(saas_settings)
+    rt.settings = settings
+    own = "987654321:" + "B" * 35
+    with db.new_session() as s:
+        demo_companies.seed(s, settings, NOW_UTC)
+        cafe = s.exec(select(Business).where(Business.slug == "demo-restaurant")).one()
+        cafe.telegram_bot_token, cafe.telegram_bot_username = own, "own_bot"  # connected in the example's panel earlier
+        s.add(cafe)
+        s.commit()
+    before = company("demo-restaurant").telegram_secret
+    tg = telegram(rt, username="")  # Telegram does not answer at this start
+    with db.new_session() as s:
+        assert demo_companies.connect_bot(s, rt, settings) == ""
+    cafe = company("demo-restaurant")
+    assert (cafe.telegram_bot_token, cafe.telegram_bot_username, cafe.telegram_secret) == (own, "own_bot", before)
+    with TestClient(create_app(settings, rt, init=False)) as c:  # its own bot's messages still come in
+        r = c.post("/webhooks/telegram/demo-restaurant", json=UPDATE, headers={"X-Telegram-Bot-Api-Secret-Token": before})
+        assert r.status_code == 200 and tg.sent == [("1001", "Здравствуйте! Чем помочь?")]
+
+
+def test_the_demo_bot_s_own_secret_is_not_touched_by_a_later_start(saas_settings, rt, engine):  # noqa: F811
+    """On a database that is kept, the example that has the demo bot keeps the secret Telegram was given, whether the
+    next start reaches Telegram or not and whatever the server's own secret is by then (SESSION_SECRET unset: a new
+    one at every start)."""
+    settings = demo_settings(saas_settings)
+    tg = telegram(rt)
+    with db.new_session() as s:
+        demo_companies.seed(s, settings, NOW_UTC)
+        assert demo_companies.connect_bot(s, rt, settings) == "joop_demo_bot"
+    given = company("demo-restaurant").telegram_secret
+    later = dataclasses.replace(settings, session_secret="a-new-secret-at-every-start-0123456789")
+    telegram(rt, username="")  # this start cannot reach Telegram
+    with db.new_session() as s:
+        assert demo_companies.connect_bot(s, rt, later) == ""
+    cafe = company("demo-restaurant")
+    assert (cafe.telegram_bot_token, cafe.telegram_bot_username, cafe.telegram_secret) == (BOT_TOKEN, "joop_demo_bot", given)
+    tg = telegram(rt)  # and this one can: Telegram is told the same secret again
+    with db.new_session() as s:
+        assert demo_companies.connect_bot(s, rt, later) == "joop_demo_bot"
+    assert tg.webhooks == [("https://joop.test/webhooks/telegram/demo-restaurant", given)]
+    # another example is named while Telegram is away: the bot stays where it answers
+    telegram(rt, username="")
+    with db.new_session() as s:
+        assert demo_companies.connect_bot(s, rt, dataclasses.replace(later, demo_telegram_company="demo-dental")) == ""
+    cafe, dental = company("demo-restaurant"), company("demo-dental")
+    assert (cafe.telegram_bot_token, cafe.telegram_bot_username) == (BOT_TOKEN, "joop_demo_bot")
+    assert (dental.telegram_bot_token, dental.telegram_bot_username) == ("", "")
+
+
 def test_without_a_token_telegram_is_not_asked(saas_settings, rt, engine):  # noqa: F811
     settings = demo_settings(saas_settings, token="")
     rt.settings = settings

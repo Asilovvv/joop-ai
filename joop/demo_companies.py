@@ -107,8 +107,9 @@ def seed(session: Session, settings: Settings, now: datetime) -> list[Business]:
 
 def bot_secret(settings: Settings, slug: str) -> str:
     """The secret Telegram sends with every message of the demo bot (the webhook's secret_token). It depends only on
-    the server's own secret and the company's login, so it is the same after every restart: what Telegram was told
-    once stays right, and a message it was already carrying while the server woke up is accepted."""
+    the server's own secret (SESSION_SECRET, which render.yaml sets once) and the company's login, so a database made
+    anew gets the same one: what Telegram was told once stays right, and a message it was already carrying while
+    the server woke up is accepted."""
     return hmac.new(settings.session_secret.encode(), f"demo-telegram-bot:{slug}".encode(), hashlib.sha256).hexdigest()
 
 
@@ -136,16 +137,28 @@ def connect_bot(session: Session, rt, settings: Settings) -> str:
     if not telegram_setup.TOKEN.fullmatch(token):
         log.warning("DEMO_TELEGRAM_TOKEN does not look like a bot token (copy it whole from @BotFather), the demo bot is not connected")
         return ""
-    for other in examples:  # the bot answered for another example before DEMO_TELEGRAM_COMPANY was changed
-        if other.id != target.id and other.telegram_bot_token == token:
-            other.telegram_bot_token = other.telegram_bot_username = ""
-            session.add(other)
-    target.telegram_secret = bot_secret(settings, target.slug)
-    session.add(target)
+    moved = [(b, b.telegram_bot_username) for b in examples if b.id != target.id and b.telegram_bot_token == token]
+    for other, _ in moved:  # the bot answered for another example before DEMO_TELEGRAM_COMPANY was changed
+        other.telegram_bot_token = other.telegram_bot_username = ""
+        session.add(other)
+    # A database that already has this bot on this example keeps the secret Telegram was given for it. Anywhere
+    # else (a database made anew, an example with no bot or with another one) the example gets the lasting secret.
+    kept_secret = target.telegram_secret
+    if target.telegram_bot_token != token:
+        target.telegram_secret = bot_secret(settings, target.slug)
+        session.add(target)
     session.commit()  # before Telegram is asked: the database is not held while a network call is under way
     result = telegram_setup.connect(session, rt, settings, target, token)
     problems = [text for text, kind in result.notes if kind == "error"]
     if not result.ok:
+        # Nothing may be left half-changed: a bot the example had before (connected in its panel) still gets its
+        # messages under the old secret, and the example the demo bot answered for keeps it until a start succeeds.
+        target.telegram_secret = kept_secret
+        session.add(target)
+        for other, username in moved:
+            other.telegram_bot_token, other.telegram_bot_username = token, username
+            session.add(other)
+        session.commit()
         log.warning("DEMO_TELEGRAM_TOKEN: the demo bot is not connected to %s: %s", target.slug, " ".join(problems))
         return ""
     if problems:

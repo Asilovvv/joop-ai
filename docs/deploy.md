@@ -308,7 +308,8 @@ gone with the rest. If the bot is not connected, the service's log says why («D
 
 A message written to the bot while the free instance sleeps: the request Telegram sends wakes the instance (Render:
 an HTTP request does, in about a minute), Telegram repeats a request that was not answered with success, and the
-webhook's secret is the same after every restart, so the message is accepted when it comes. What Render answers a
+webhook's secret is the same after every restart (it is made from `SESSION_SECRET`, which Render generated once), so
+the message is accepted when it comes. What Render answers a
 request that is not from a browser while the service starts is not documented, and this path has not been tried end
 to end: before a showing, open the site first.
 
