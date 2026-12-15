@@ -119,7 +119,7 @@
     <tr><th>Компания</th><th>Статус</th><th>Сообщений / результатов за 30 дн.</th><th>ИИ, $</th><th>Цена, сом</th><th>Действия</th></tr>
     {% for r in rows %}
     <tr>
-      <td><b>{{ r.b.name }}</b>{% if r.example %} <span class="chip">пример</span>{% endif %}<br><span class="muted small">{{ r.b.slug }} · {{ r.pack }}{% if r.sub and r.sub.contact_phone %} · {{ r.sub.contact_name }} {{ r.sub.contact_phone }}{% endif %}</span>{% if r.sub and r.sub.note %}<br><span class="small">{{ r.sub.note }}</span>{% endif %}</td>
+      <td><b>{{ r.b.name }}</b>{% if r.example %} <span class="chip">пример</span>{% endif %}<br><span class="muted small">{{ r.b.slug }} · {{ r.pack }}{% if r.sub and r.sub.contact_phone %} · {{ r.sub.contact_name }} {{ r.sub.contact_phone }}{% endif %}</span>{% if r.b.menu_enabled or r.b.bot_enabled %}<br><span class="small">Глазами клиента:{% if r.b.menu_enabled %} <a href="/m/{{ r.b.slug }}" target="_blank" rel="noopener">страница</a>{% endif %}{% if r.b.menu_enabled and r.b.bot_enabled %} ·{% endif %}{% if r.b.bot_enabled %} <a href="/c/{{ r.b.slug }}" target="_blank" rel="noopener">чат</a>{% endif %}</span>{% endif %}{% if r.sub and r.sub.note %}<br><span class="small">{{ r.sub.note }}</span>{% endif %}</td>
       <td>{% if r.st %}<span class="chip {{ 'ok' if r.st.code in ('active', 'trial', 'free') else 'warn' }}">{{ r.st.label }}{% if r.st.active and r.st.code != 'free' %} · {{ r.st.days_left }} дн.{% endif %}</span>{% else %}<span class="chip">вручную</span>{% endif %}</td>
       <td class="mono">{{ r.msgs }} / {{ r.results }}</td>
       <td class="mono">{{ '%.2f' | format(r.cost) }}</td>
@@ -136,6 +136,6 @@
     </tr>
     {% endfor %}
   </table></div>
-  <p class="muted small">Новые компании регистрируются сами на <code>/signup</code> и получают {{ trial_days }} дней. «Открыть панель» — зайти в панель компании, чтобы помочь с настройкой.</p>
+  <p class="muted small">Новые компании регистрируются сами на <code>/signup</code> и получают {{ trial_days }} дней. «Открыть панель» — зайти в панель компании, чтобы помочь с настройкой. «Глазами клиента» открывает её страницу и чат так, как их видит клиент; если написать в чат, компания получит его как сообщение клиента (из браузера, где открыта её панель, оно считается проверкой).</p>
 </section>
 {% endblock %}
