@@ -1,7 +1,13 @@
 """Did a key, a token or a password get committed? Run by .github/workflows/security.yml.
 
-detect-secrets reads every tracked file; a string that looks like a secret and is not recorded in .secrets.baseline
-fails the check. A recorded one is known by its file and its hash, so lines above it may come and go.
+Two readings; a find that is not recorded in .secrets.baseline fails the check. A recorded one is known by its file
+and its hash, so lines above it may come and go.
+
+- detect-secrets reads the tracked files outside the tests: anything that looks like a secret, a password in a
+  setting included. The tests are skipped there: they log in with made-up passwords on every other line.
+- SHAPES are looked for in every file, the tests and the other skipped folders too: a key of a service this project
+  talks to has a shape of its own, and a real one must not be committed wherever it is pasted. This reading needs
+  nothing installed, so tests/test_security_checks.py runs it with the ordinary tests as well.
 
     pip install detect-secrets==1.5.0
     python scripts/check_secrets.py            check
@@ -10,7 +16,9 @@ fails the check. A recorded one is known by its file and its hash, so lines abov
 
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -21,10 +29,55 @@ BASELINE = ROOT / ".secrets.baseline"
 SKIPPED = r"^(tests/|mobile/test/|mobile/ios/|mobile/\.metadata$|mobile/pubspec\.lock$|docs/screenshots/|\.secrets\.baseline$)"
 
 
+# Keys of the services this project talks to, by their shape (the providers' own prefixes and lengths).
+SHAPES = {
+    "Anthropic API key": r"sk-ant-[A-Za-z0-9_-]{20,}",
+    "OpenAI-style API key": r"(?<![A-Za-z0-9_-])sk-(?!ant-)(?:proj-)?[A-Za-z0-9_-]{32,}",
+    "Google API key": r"(?<![A-Za-z0-9_-])AIza[0-9A-Za-z_-]{35}",
+    "Telegram bot token": r"(?<![0-9A-Za-z_-])\d{8,10}:[A-Za-z0-9_-]{35}(?![0-9A-Za-z_-])",
+    "Meta access token": r"(?<![A-Za-z0-9])EAA[A-Za-z0-9]{60,}",
+    "GitHub token": r"(?<![A-Za-z0-9_])(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{60,})",
+    "Render API key": r"(?<![A-Za-z0-9_])rnd_[A-Za-z0-9]{28,}",
+    "Private key": r"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----",
+}
+
+
+def shapes_in(text: str) -> list[tuple[int, str, str]]:
+    """(line, kind, the string) for every key shape in the text."""
+    return sorted((text.count("\n", 0, m.start()) + 1, kind, m.group(0))
+                  for kind, pattern in SHAPES.items() for m in re.finditer(pattern, text))
+
+
+def files() -> list[str]:
+    """Every file of the repository: the tracked ones, and new ones not yet added (so a key is caught before a commit)."""
+    out = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT,
+                         capture_output=True, text=True, check=True).stdout
+    return sorted(name for name in out.split("\0") if name and name != BASELINE.name)
+
+
+def found_shapes(names: list[str] | None = None) -> dict[str, list[dict]]:
+    """Key shapes in every file, in detect-secrets' own form. A file that is not text has no line to read."""
+    results: dict[str, list[dict]] = {}
+    for name in files() if names is None else names:
+        try:
+            text = (ROOT / name).read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        for line, kind, secret in shapes_in(text):
+            # SHA-1 because detect-secrets records its finds that way: one baseline for both readings. Not a signature.
+            fingerprint = hashlib.sha1(secret.encode(), usedforsecurity=False).hexdigest()
+            results.setdefault(name, []).append({"type": kind, "line_number": line, "hashed_secret": fingerprint})
+    return results
+
+
 def found() -> dict[str, list[dict]]:
     out = subprocess.run([sys.executable, "-m", "detect_secrets", "scan", "--exclude-files", SKIPPED], cwd=ROOT,
                          capture_output=True, text=True, check=True).stdout
-    return json.loads(out)["results"]
+    results = json.loads(out)["results"]
+    for name, items in found_shapes().items():  # the same string found by both readings is reported once
+        seen = {s["hashed_secret"] for s in results.get(name, [])}
+        results.setdefault(name, []).extend(s for s in items if s["hashed_secret"] not in seen)
+    return results
 
 
 def known() -> set[tuple[str, str]]:
