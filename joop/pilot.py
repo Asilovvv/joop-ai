@@ -85,7 +85,11 @@ class PilotRow:
 
 def report(session: Session, since_utc: datetime, until_utc: datetime, now_utc: datetime) -> tuple[list[PilotRow], PilotRow]:
     """Rows for businesses with customer messages in [since, until), busiest first, and a total row."""
-    businesses = {b.id: b for b in session.exec(select(Business).where(Business.slug.not_like(f"{DEMO_PREFIX}%"))).all()}
+    from . import demo_companies
+
+    examples = demo_companies.ids(session)  # a visitor's chat with a demo server's example is not a pilot's dialogue
+    businesses = {b.id: b for b in session.exec(select(Business).where(Business.slug.not_like(f"{DEMO_PREFIX}%"))).all()
+                  if b.id not in examples}
     in_period = (Message.created_at >= since_utc, Message.created_at < until_utc, real_messages())  # not the test chat
     rows: dict[int, PilotRow] = {}
 

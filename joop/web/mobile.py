@@ -1537,9 +1537,12 @@ def mobile_stay_rooms(request: Request, check_in: str = "", check_out: str = "")
         if first is None or last is None or last <= first or (last - first).days > stays.MAX_NIGHTS:
             return _fail(400, "Нужны даты заезда и выезда в виде 2026-11-20.")
         units = stays.HALL_UNITS if stays.by_day(b) else None
-        return {"rooms": [{"id": r.id, "name": r.name, "capacity": r.capacity,
-                           "free": stays.free_rooms(s, r, first, last, units)}
-                          for r in stays.room_types(s, b.id, frozenset(example_staff_ids(s, b)))]}
+        rooms = stays.room_types(s, b.id, frozenset(example_staff_ids(s, b)))
+        # Nothing to book on any dates: the only rooms (cars, halls) are the sign-up example, which nobody is booked
+        # into, or there are none. The app then says so and leads to the section, not «none free for these dates».
+        why = "" if rooms else "example" if stays.room_types(s, b.id) else "nobody"
+        return {"why": why, "rooms": [{"id": r.id, "name": r.name, "capacity": r.capacity,
+                                       "free": stays.free_rooms(s, r, first, last, units)} for r in rooms]}
 
 
 class NewStayIn(BaseModel):
