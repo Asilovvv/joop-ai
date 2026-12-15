@@ -24,6 +24,7 @@ from sqlmodel import Session, select
 from .followups import _kyrgyz, deliver_to_chat
 from .lang import is_kyrgyz_message
 from .models import Booking, Business, Conversation, Message
+from .niches import get_pack
 from .stats import TEST_CHANNEL
 from .timeutil import fmt_slot, utc_to_local
 
@@ -120,6 +121,20 @@ def digest_line(bookings: list[Booking]) -> str:
     return f"Не подтвердили запись: {len(bookings)} — {rows}. Позвоните или освободите время."
 
 
+def release_text(business: Business, booking: Booking, kyrgyz: bool) -> str:
+    """What the customer is told when the booking they did not confirm is released. A table or a room was a «бронь»
+    (Pack.books_places), as the page and the reminder called it."""
+    if get_pack(business.niche).books_places:
+        return (f"Сиз {fmt_slot_ky(booking.start)} брондоону ырастаган жоксуз, ошондуктан ал алынып салынды. "  # проверить носителем
+                "Кааласаңыз, кайра брондойм — ыңгайлуу убакытты жазыңыз." if kyrgyz else
+                f"Вы не подтвердили бронь на {fmt_slot(booking.start)}, поэтому она снята. "
+                "Если хотите, забронирую снова — напишите удобное время.")
+    return (f"Сиз {fmt_slot_ky(booking.start)} жазылууну ырастаган жоксуз, ошондуктан убакыт бошотулду. "
+            "Кааласаңыз, кайра жазам — ыңгайлуу убакытты жазыңыз." if kyrgyz else
+            f"Вы не подтвердили запись на {fmt_slot(booking.start)}, поэтому время освобождено. "
+            "Если хотите, запишу снова — напишите удобное время.")
+
+
 def release_unconfirmed(session: Session, rt: "Runtime", business: Business, now_utc: datetime) -> dict[str, int]:
     """The business chose to free times nobody confirmed: N hours before the visit the booking is released."""
     hours = min(business.release_unconfirmed_hours, MAX_RELEASE_HOURS)
@@ -147,11 +162,7 @@ def release_unconfirmed(session: Session, rt: "Runtime", business: Business, now
             continue  # the customer wrote back (the model handled it), or the question is too recent to blame the silence
         released += 1
         slot = _release(session, booking)
-        kyrgyz = bool(conv) and _kyrgyz(session, conv.id)
-        text = (f"Сиз {fmt_slot_ky(booking.start)} жазылууну ырастаган жоксуз, ошондуктан убакыт бошотулду. "
-                "Кааласаңыз, кайра жазам — ыңгайлуу убакытты жазыңыз." if kyrgyz else
-                f"Вы не подтвердили запись на {fmt_slot(booking.start)}, поэтому время освобождено. "
-                "Если хотите, запишу снова — напишите удобное время.")
+        text = release_text(business, booking, bool(conv) and _kyrgyz(session, conv.id))
         told = deliver_to_chat(session, rt, business, conv, text, now_utc) if conv else False
         offered = waitlist.offer_freed_slot(session, rt, business, slot, now_utc) if slot is not None else 0
         notes.append(f"Запись снята: {booking.customer_name}, {booking.customer_phone}, {fmt_slot(booking.start)} — "

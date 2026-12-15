@@ -21,6 +21,7 @@ from .confirm import fmt_slot_ky
 from .deposits import BEFORE_START
 from .followups import REVIEW_AFTER, _kyrgyz, deliver_to_chat
 from .models import Booking, Business, Conversation, Slot, Staff
+from .niches import get_pack
 from .schedule import from_altegio
 from .slots import claim_slot, release_slot, seats_needed
 from .timeutil import fmt_dt, fmt_slot, local_to_utc, utc_to_local
@@ -134,7 +135,14 @@ def reschedule(s: Session, rt: "Runtime", business: Business, booking: Booking, 
     conv = s.get(Conversation, booking.conversation_id) if booking.conversation_id else None
     if conv is None:
         return Moved()
-    text = (f"Жазылууңуз {fmt_slot_ky(slot.start)} убакытка жылдырылды ({member.name}). "
-            "Ыңгайсыз болсо, ушул жерге жазыңыз." if _kyrgyz(s, conv.id)
-            else f"Ваша запись перенесена на {fmt_slot(slot.start)} ({member.name}). Если неудобно — напишите сюда.")
+    text = moved_text(business, slot, member, _kyrgyz(s, conv.id))
     return Moved(told=deliver_to_chat(s, rt, business, conv, text, now_utc))
+
+
+def moved_text(business: Business, slot: Slot, member: Staff, kyrgyz: bool) -> str:
+    """What the customer is told when staff move their booking. A table or a room is a «бронь» (Pack.books_places)."""
+    place = get_pack(business.niche).books_places
+    if kyrgyz:  # проверить носителем: «Брондооңуз»
+        return (f"{'Брондооңуз' if place else 'Жазылууңуз'} {fmt_slot_ky(slot.start)} убакытка жылдырылды ({member.name}). "
+                "Ыңгайсыз болсо, ушул жерге жазыңыз.")
+    return f"Ваша {'бронь' if place else 'запись'} перенесена на {fmt_slot(slot.start)} ({member.name}). Если неудобно — напишите сюда."
