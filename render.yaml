@@ -38,6 +38,8 @@ services:
         generateValue: true
     # The model key (ANTHROPIC_API_KEY) is added in the dashboard, Environment: without it the site and the panel
     # work, and the AI does not answer.
+    # A Telegram bot for the demo (DEMO_TELEGRAM_TOKEN, its BotFather token) is added there too: at every start it is
+    # connected to an example again (docs/deploy.md, «The demo's Telegram bot»).
     #
     # A paid instance that keeps its data: instead of «plan: free» and the DATABASE_URL above,
     #   plan: 0.5c-512mb
