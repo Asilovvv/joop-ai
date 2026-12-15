@@ -246,8 +246,8 @@ def build(args: list[str], sleep=time.sleep, popen=subprocess.Popen) -> int:
                    errors="replace") as process:
             for line in process.stdout:
                 sys.stdout.write(line)
+                sys.stdout.flush()  # a runner's log is a pipe: unflushed, the lines came when the build ended, or never
                 refused = refused or any(mark in line for mark in REFUSED)
-        sys.stdout.flush()
         if process.returncode == 0:
             return 0
         if not refused or attempt == BUILD_TRIES:
