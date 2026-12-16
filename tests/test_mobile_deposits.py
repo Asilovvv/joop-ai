@@ -32,7 +32,8 @@ def test_the_owner_sees_a_receipt_to_check_and_marks_the_prepayment_received(bus
         assert [x["id"] for x in summary["deposits"]] == [sent_receipt]  # only a receipt waits for a person's look
         day = c.get("/api/mobile/bookings", params={"day": "2026-11-05"}, headers=auth(token)).json()["bookings"]
         deposit = {x["id"]: x["deposit"] for x in day}
-        assert deposit[waiting] == {"due": 500, "status": "awaiting", "deadline": "2026-11-04T19:14:00Z"}
+        assert deposit[waiting] == {"due": 500, "status": "awaiting", "deadline": "2026-11-04T19:14:00Z",
+                                   "deadline_local": "2026-11-05T01:14:00"}
 
         r = c.post(f"/api/mobile/bookings/{sent_receipt}/deposit", headers=auth(token))
         assert r.status_code == 200 and r.json()["told"] is True and r.json()["booking"]["deposit"]["status"] == "paid"
