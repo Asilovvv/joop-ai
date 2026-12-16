@@ -32,7 +32,8 @@ from .lang import is_kyrgyz_message
 from .models import Booking, Broadcast, BroadcastDelivery, Business, Conversation, Order, Stay, StockWatch
 from .niches import get_pack
 from .timeutil import utc_to_local
-from .stats import real_conversation
+from .customers import key_of
+from .stats import not_test, real_conversation
 
 if TYPE_CHECKING:
     from .runtime import Runtime
@@ -152,71 +153,103 @@ def _group(session: Session, business: Business, segment: str, arg: str, now_utc
     if segment == "all":
         return convs
     now_local = utc_to_local(now_utc, business.timezone)
-    if segment in ORDER_SEGMENTS:
-        return [c for c in convs if c.id in _by_orders(session, business, segment, arg, now_utc, {c.id for c in convs})]
     pack = get_pack(business.niche)
-    if segment in STAY_SEGMENTS and pack.has("stay") and not pack.has("booking"):
-        return [c for c in convs if c.id in _by_stays(session, business, segment, arg, now_local, {c.id for c in convs})]
-    rows = session.exec(select(Booking.conversation_id, Booking.start, Booking.service, Booking.status).where(
-        Booking.business_id == business.id, Booking.conversation_id != None)).all()  # noqa: E711
-    if segment == "no_booking":
-        any_booking = {r[0] for r in rows}
-        return [c for c in convs if c.id not in any_booking]
-    booked = [r for r in rows if r[3] == "booked"]
-    past = [r for r in booked if r[1] < now_local]
-    if segment == "visited":
-        ids = {r[0] for r in past}
-    elif segment == "lapsed":
-        days = _days(arg)
-        last: dict[int, datetime] = {}
-        for cid, start, _, _ in past:
-            last[cid] = max(last.get(cid, start), start)
-        upcoming = {r[0] for r in booked if r[1] >= now_local}
-        ids = {cid for cid, start in last.items() if start < now_local - timedelta(days=days) and cid not in upcoming}
-    elif segment == "service":
-        name = arg.strip().lower()
-        ids = {r[0] for r in past if name and name in (r[2] or "").lower()}
+    people = _People({c.id: key_of(c.customer_phone, c.channel, c.chat_id) or f"conv:{c.id}" for c in convs})
+    if segment in ORDER_SEGMENTS:
+        keep = _by_orders(session, business, segment, arg, now_utc, people)
+    elif segment in STAY_SEGMENTS and pack.has("stay") and not pack.has("booking"):
+        keep = _by_stays(session, business, segment, arg, now_local, people, pack.by_day)
+    elif segment in BOOKING_SEGMENTS:
+        keep = _by_bookings(session, business, segment, arg, now_local, people)
     else:
         return []
-    return [c for c in convs if c.id in ids]
+    return [c for c in convs if people.person[c.id] in keep]
 
 
-def _by_orders(session: Session, business: Business, segment: str, arg: str, now_utc: datetime, wrote: set[int]) -> set[int]:
+@dataclass
+class _People:
+    """Who is who among the group's chats, as the customer card counts them (joop/customers.py): a person is the
+    phone's last nine digits, else the chat itself. A booking, a stay or an order is its chat's person's and its
+    phone's: one staff made by phone in the panel or the app has no chat (a hotel guest who wrote in Telegram and was
+    booked by phone was «Писали, но не забронировали»), and two chats with one phone are one customer."""
+    person: dict[int, str]  # conversation id -> person
+
+    def of(self, conversation_id: int | None, phone: str | None) -> set[str]:
+        out = {self.person[conversation_id]} if conversation_id in self.person else set()
+        digits = key_of(phone)
+        return out | {digits} if digits else out
+
+    @property
+    def everyone(self) -> set[str]:
+        return set(self.person.values())
+
+
+def _by_bookings(session: Session, business: Business, segment: str, arg: str, now_local: datetime,
+                 people: _People) -> set[str]:
+    """Who came (a booking whose time has passed), who has not come for `arg` days and has nothing booked ahead, who
+    had a service, who wrote and never booked (a cancelled booking counts as one: they did book)."""
+    rows = session.exec(select(Booking.conversation_id, Booking.customer_phone, Booking.start, Booking.service,
+                               Booking.status).where(Booking.business_id == business.id, not_test(Booking, business.id))).all()
+    if segment == "no_booking":
+        return people.everyone - {p for r in rows for p in people.of(r[0], r[1])}
+    booked = [r for r in rows if r[4] == "booked"]
+    past = [r for r in booked if r[2] < now_local]
+    if segment == "visited":
+        return {p for r in past for p in people.of(r[0], r[1])}
+    if segment == "service":
+        name = arg.strip().lower()
+        return {p for r in past if name and name in (r[3] or "").lower() for p in people.of(r[0], r[1])}
+    last: dict[str, datetime] = {}
+    for r in past:
+        for p in people.of(r[0], r[1]):
+            last[p] = max(last.get(p, r[2]), r[2])
+    upcoming = {p for r in booked if r[2] >= now_local for p in people.of(r[0], r[1])}
+    since = now_local - timedelta(days=_days(arg))
+    return {p for p, start in last.items() if start < since and p not in upcoming}
+
+
+def _by_orders(session: Session, business: Business, segment: str, arg: str, now_utc: datetime, people: _People) -> set[str]:
     """Who ordered (a cancelled order is none), who has not ordered for `arg` days and has nothing on its way, who
     wrote and never ordered."""
-    rows = session.exec(select(Order.conversation_id, Order.created_at, Order.status).where(
-        Order.business_id == business.id, Order.conversation_id != None)).all()  # noqa: E711
-    placed = [r for r in rows if r[2] != "cancelled"]
+    rows = session.exec(select(Order.conversation_id, Order.customer_phone, Order.created_at, Order.status).where(
+        Order.business_id == business.id, not_test(Order, business.id))).all()
+    placed = [r for r in rows if r[3] != "cancelled"]
     if segment == "no_order":
-        return wrote - {r[0] for r in placed}
+        return people.everyone - {p for r in placed for p in people.of(r[0], r[1])}
     if segment == "ordered":
-        return {r[0] for r in placed}
-    last: dict[int, datetime] = {}
-    for cid, at, _ in placed:
-        last[cid] = max(last.get(cid, at), at)
-    on_the_way = {r[0] for r in placed if r[2] != "done"}  # a new, accepted or sent order: not «давно не заказывали»
+        return {p for r in placed for p in people.of(r[0], r[1])}
+    last: dict[str, datetime] = {}
+    for r in placed:
+        for p in people.of(r[0], r[1]):
+            last[p] = max(last.get(p, r[2]), r[2])
+    # on its way: an order staff accepted or sent. One nobody moved from «Новый» is an old order once the days have
+    # passed (as joop/reorders.py reads it): where staff never press the statuses the group was always empty
+    on_the_way = {p for r in placed if r[3] in ("accepted", "sent") for p in people.of(r[0], r[1])}
     since = now_utc - timedelta(days=_days(arg))
-    return {cid for cid, at in last.items() if at < since and cid not in on_the_way}
+    return {p for p, at in last.items() if at < since and p not in on_the_way}
 
 
-def _by_stays(session: Session, business: Business, segment: str, arg: str, now_local: datetime, wrote: set[int]) -> set[int]:
-    """A hotel's visits are its stays: who stayed (the check-in day came), who has not been for `arg` days and has no
-    stay ahead, who wrote and never booked one."""
-    rows = session.exec(select(Stay.conversation_id, Stay.check_in, Stay.status).where(
-        Stay.business_id == business.id, Stay.conversation_id != None)).all()  # noqa: E711
+def _by_stays(session: Session, business: Business, segment: str, arg: str, now_local: datetime, people: _People,
+              hall: bool) -> set[str]:
+    """A hotel's visits are its stays: who stayed (the check-in day came; a hall's event, the day after it, as the
+    customer card and the funnel count it), who has not been for `arg` days and has no stay ahead, who wrote and
+    never booked one."""
+    rows = session.exec(select(Stay.conversation_id, Stay.customer_phone, Stay.check_in, Stay.check_out, Stay.status).where(
+        Stay.business_id == business.id, not_test(Stay, business.id))).all()
     if segment == "no_booking":
-        return wrote - {r[0] for r in rows}
+        return people.everyone - {p for r in rows for p in people.of(r[0], r[1])}
     today = now_local.date()
-    booked = [r for r in rows if r[2] == "booked"]
-    came = [r for r in booked if r[1] <= today]
+    booked = [r for r in rows if r[4] == "booked"]
+    came = [r for r in booked if (r[3] if hall else r[2]) <= today]
     if segment == "visited":
-        return {r[0] for r in came}
-    last: dict[int, object] = {}
-    for cid, day, _ in came:
-        last[cid] = max(last.get(cid, day), day)
-    ahead = {r[0] for r in booked if r[1] > today}
+        return {p for r in came for p in people.of(r[0], r[1])}
+    last: dict[str, object] = {}
+    for r in came:
+        for p in people.of(r[0], r[1]):
+            last[p] = max(last.get(p, r[2]), r[2])
+    ahead = {p for r in booked if (r[3] if hall else r[2]) > today for p in people.of(r[0], r[1])}
     since = today - timedelta(days=_days(arg))
-    return {cid for cid, day in last.items() if day < since and cid not in ahead}
+    return {p for p, day in last.items() if day < since and p not in ahead}
 
 
 def _days(arg: str) -> int:
