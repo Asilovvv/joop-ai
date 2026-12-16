@@ -64,6 +64,7 @@ class BookingsState extends Equatable {
     this.cancelling,
     this.error,
     this.notice,
+    this.tell,
   });
 
   final DateTime day;
@@ -77,6 +78,9 @@ class BookingsState extends Equatable {
   /// A one-off message for a snackbar, such as "Запись отменена".
   final String? notice;
 
+  /// With [notice]: a customer nobody could tell, for staff to call or write with the words ready.
+  final TellCustomer? tell;
+
   int get activeCount => bookings.where((b) => b.isActive).length;
 
   BookingsState copyWith({
@@ -87,6 +91,7 @@ class BookingsState extends Equatable {
     bool clearCancelling = false,
     String? error,
     String? notice,
+    TellCustomer? tell,
   }) =>
       BookingsState(
         day: day ?? this.day,
@@ -95,10 +100,11 @@ class BookingsState extends Equatable {
         cancelling: clearCancelling ? null : (cancelling ?? this.cancelling),
         error: error,
         notice: notice,
+        tell: tell,
       );
 
   @override
-  List<Object?> get props => [day, status, bookings, cancelling, error, notice];
+  List<Object?> get props => [day, status, bookings, cancelling, error, notice, tell];
 }
 
 // ------------------------------------------------------------------ bloc
@@ -142,12 +148,13 @@ class BookingsBloc extends Bloc<BookingsEvent, BookingsState> {
   Future<void> _onCancel(BookingCancelRequested event, Emitter<BookingsState> emit) async {
     emit(state.copyWith(cancelling: event.bookingId));
     try {
-      final (updated, told, tellYourself) = await _repository.cancel(event.bookingId);
+      final (updated, telling) = await _repository.cancel(event.bookingId);
       final s = S.current;
       emit(state.copyWith(
         bookings: [for (final b in state.bookings) b.id == updated.id ? updated : b],
         clearCancelling: true,
-        notice: told ? s.cancelledTold : (tellYourself ? s.cancelledCallYourself : s.cancelledPlain),
+        notice: telling.told ? s.cancelledTold : (telling.tellYourself ? s.cancelledCallYourself : s.cancelledPlain),
+        tell: TellCustomer.from(telling, updated.customerPhone),
       ));
     } on ApiException catch (e) {
       emit(state.copyWith(clearCancelling: true, error: e.message));

@@ -201,18 +201,16 @@ class JoopRepository {
     return [for (final row in data['bookings'] as List) Booking.fromJson(row as Map<String, dynamic>)];
   }
 
-  /// Cancels a booking; returns it, whether the customer was told in their chat, and whether staff should tell them
-  /// (a visit ahead nobody could write to). A server from before `tell_yourself`: whenever nobody was told.
-  Future<(Booking, bool, bool)> cancel(int bookingId) async {
+  /// Cancels a booking; returns it and what was done for the customer (told in their chat, or left to staff).
+  Future<(Booking, Telling)> cancel(int bookingId) async {
     final data = await _api.post('/api/mobile/bookings/$bookingId/cancel') as Map<String, dynamic>;
-    final told = (data['told'] as bool?) ?? false;
-    return (Booking.fromJson(data['booking'] as Map<String, dynamic>), told, (data['tell_yourself'] as bool?) ?? !told);
+    return (Booking.fromJson(data['booking'] as Map<String, dynamic>), Telling.fromJson(data));
   }
 
-  /// Moves a booking to another free time; returns it and whether the customer was told in their chat.
-  Future<(Booking, bool)> move(int bookingId, int slotId) async {
+  /// Moves a booking to another free time; returns it and what was done for the customer.
+  Future<(Booking, Telling)> move(int bookingId, int slotId) async {
     final data = await _api.post('/api/mobile/bookings/$bookingId/move', {'slot_id': slotId}) as Map<String, dynamic>;
-    return (Booking.fromJson(data['booking'] as Map<String, dynamic>), (data['told'] as bool?) ?? false);
+    return (Booking.fromJson(data['booking'] as Map<String, dynamic>), Telling.fromJson(data));
   }
 
   /// Staff saw the prepayment; returns the booking and whether the customer was told in their chat.
@@ -358,12 +356,10 @@ class JoopRepository {
   }
 
   /// The room, car or hall is free again for those dates; the customer is told by staff, as in the panel.
-  /// Cancels a stay; returns it, whether the customer was told in their chat, and whether staff should tell them (a
-  /// stay not begun nobody could write to). A server from before `tell_yourself`: whenever nobody was told.
-  Future<(Stay, bool, bool)> cancelStay(int stayId) async {
+  /// Cancels a stay; returns it and what was done for the customer (told in their chat, or left to staff).
+  Future<(Stay, Telling)> cancelStay(int stayId) async {
     final data = await _api.post('/api/mobile/stays/$stayId/cancel') as Map<String, dynamic>;
-    final told = (data['told'] as bool?) ?? false;
-    return (Stay.fromJson(data['stay'] as Map<String, dynamic>), told, (data['tell_yourself'] as bool?) ?? !told);
+    return (Stay.fromJson(data['stay'] as Map<String, dynamic>), Telling.fromJson(data));
   }
 
   /// «Разбор недели»: the week's dialogues where the AI answered and the customer left with nothing.

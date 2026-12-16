@@ -63,6 +63,14 @@ def can_write(channel: str, chat_id: str, last_customer_at: datetime | None, now
     return channel in {"whatsapp", "instagram"} and in_window
 
 
+def signed(business: Business, text: str, kyrgyz: bool) -> str:
+    """A business's notice for staff to send from their own phone when Joop could not (no chat, a closed channel
+    window): it opens with the business's name, since it comes from a personal number, not the business's chat."""
+    if kyrgyz:  # проверить носителем
+        return f"Саламатсызбы! Бул «{business.name}». {text}"
+    return f"Здравствуйте! Это «{business.name}». {text}"
+
+
 def deliver_to_chat(session: Session, rt: "Runtime", business: Business, conv: Conversation | None, text: str,
                     now_utc: datetime, *, unasked: bool = False) -> bool:
     """Send a message the business starts, where the channel allows it, and keep it in the dialogue.

@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING
 
 from sqlmodel import Session, delete, select, update
 
-from .followups import _kyrgyz, deliver_to_chat
+from .followups import _kyrgyz, deliver_to_chat, signed
 from .models import Business, Conversation, Message, RoomNight, Staff, Stay
 from .niches import Pack, get_pack
 from .timeutil import parse_closed_dates
@@ -342,6 +342,12 @@ def tell_cancelled(session: Session, rt: "Runtime", business: Business, stay: St
     if conv is None:
         return False
     return deliver_to_chat(session, rt, business, conv, cancelled_text(business, stay, _kyrgyz(session, conv.id)), now_utc)
+
+
+def staff_cancel_message(session: Session, business: Business, stay: Stay) -> str:
+    """The cancel notice for staff to send from their own phone when Joop could not, signed with the business's name."""
+    kyrgyz = bool(stay.conversation_id) and _kyrgyz(session, stay.conversation_id)
+    return signed(business, cancelled_text(business, stay, kyrgyz), kyrgyz)
 
 
 def cancelled_text(business: Business, stay: Stay, kyrgyz: bool) -> str:
