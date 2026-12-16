@@ -28,6 +28,9 @@ class FakeJoop {
   /// The business's clock the account carries (`now_local`); null is a server from before it.
   String? nowLocal;
 
+  /// Bookings whose visit is already over: a cancel tells nobody and asks staff to tell nobody.
+  final pastBookings = <int>{};
+
   /// Receipts (/api/mobile/jobs): the sign-up example's two, one of them ready.
   final jobs = <Map<String, dynamic>>[
     {
@@ -654,8 +657,11 @@ class FakeJoop {
       final b = bookings.firstWhere((b) => b['id'] == int.parse(cancel.group(1)!));
       if (b['status'] != 'booked') return json({'error': 'Запись уже отменена.'}, 409);
       b['status'] = 'cancelled';
-      // the server tells a customer who booked in a messenger chat (joop/reschedule.py: tell_cancelled)
-      return json({'booking': b, 'waitlist_offered': 0, 'told': const {'telegram', 'whatsapp', 'instagram'}.contains(b['channel'])});
+      // the server tells a customer who booked in a messenger chat of a visit still ahead (joop/reschedule.py:
+      // tell_cancelled); of one ahead nobody could write to, staff are asked to tell them
+      final ahead = !pastBookings.contains(b['id']);
+      final told = ahead && const {'telegram', 'whatsapp', 'instagram'}.contains(b['channel']);
+      return json({'booking': b, 'waitlist_offered': 0, 'told': told, 'tell_yourself': ahead && !told});
     }
     if (path == '/api/mobile/orders') {
       if (ordersFailures > 0) {
@@ -718,8 +724,10 @@ class FakeJoop {
       final x = stays.firstWhere((x) => x['id'] == int.parse(cancelStay.group(1)!));
       final wasBooked = x['status'] == 'booked';
       x['status'] = 'cancelled';
-      // the server tells a guest who booked in a messenger chat (joop/stays.py: tell_cancelled)
-      return json({'stay': x, 'told': wasBooked && x['conversation_id'] != null});
+      // the server tells a guest who booked in a messenger chat (joop/stays.py: tell_cancelled); a second cancel
+      // changes nothing and asks nobody to tell anyone
+      final told = wasBooked && x['conversation_id'] != null;
+      return json({'stay': x, 'told': told, 'tell_yourself': wasBooked && !told});
     }
     final done = RegExp(r'^/api/mobile/leads/(\d+)/done$').firstMatch(path);
     if (done != null) {
