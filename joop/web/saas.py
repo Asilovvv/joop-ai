@@ -609,6 +609,9 @@ def owner_logout(request: Request, csrf: str = Form("")):
     return _back("/owner/login")
 
 
+RESULT_LEADS = ("request", "lead")
+
+
 def _counts(s: Session, model: Any, since, *where) -> dict[int, int]:
     rows = s.exec(select(model.business_id, func.count()).where(model.created_at >= since, *where)
                   .group_by(model.business_id)).all()
@@ -643,7 +646,9 @@ def owner_home(request: Request, niche: str = ""):
         # hotel's, a car hire's or a hall's stays are results too (the AI's or staff's bookings of a room, car or hall)
         msgs = _counts(s, Message, since, real_messages())
         bookings = _counts(s, Booking, since, not_test(Booking))
-        leads = _counts(s, Lead, since, not_test(Lead))
+        # a request or a qualified lead is a result, as in the owner's own numbers (stats.activity); a question the
+        # model failed on, a handoff, a file or the day's limit is not: a salon whose model failed 3 times showed «3 / 3»
+        leads = _counts(s, Lead, since, not_test(Lead), Lead.kind.in_(RESULT_LEADS))
         orders = _counts(s, Order, since, not_test(Order))
         stays = _counts(s, Stay, since, not_test(Stay))
         cost_rows = s.exec(
