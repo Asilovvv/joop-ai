@@ -148,25 +148,29 @@ def entries(session: Session, business: Business, now_utc: datetime, base: str =
     """New bookings, requests and orders whose `marker` field (the CRM's deal id) is still empty; the panel's test chat
     stays out of every CRM."""
     since = now_utc - LOOK_BACK
-    books = get_pack(business.niche).has("booking")  # a request where no visit is booked is not «на запись»
+    pack = get_pack(business.niche)
+    # a request where no visit is booked is not «на запись»; a café's or a karaoke's is «на бронь», as its summary
+    # opens (#466): the deal was «Заявка на запись: Заявка на бронь: …»
+    request = "Заявка на бронь" if pack.books_places else "Заявка на запись" if pack.has("booking") else "Заявка"
+    visit = "Бронь" if pack.books_places else "Запись"  # a table or a room is reserved
     found: list[Entry] = []
     for b in session.exec(select(Booking).where(Booking.business_id == business.id, getattr(Booking, marker) == "",
                                                 Booking.source == "ai", Booking.created_at >= since,
                                                 not_test(Booking, business.id)).order_by(Booking.id)).all():
         what = b.service or "приём"
-        lines = [f"Запись через ИИ: {what}, {fmt_slot(b.start)}" + (f", {b.staff_name}" if b.staff_name else ""),
+        lines = [f"{visit} через ИИ: {what}, {fmt_slot(b.start)}" + (f", {b.staff_name}" if b.staff_name else ""),
                  f"Канал: {CHANNELS.get(b.channel, b.channel)}"]
         if b.deposit_due:
             lines.append(f"Предоплата: {b.deposit_due} сом")
         if b.status == "cancelled":
-            lines.append("Запись уже отменена.")
+            lines.append(f"{visit} уже отменена.")
         lines.append(_dialogue(base, b.conversation_id))
-        found.append(Entry(b, "booking", f"Запись: {what} — {fmt_slot(b.start)}", b.customer_name, b.customer_phone, 0,
+        found.append(Entry(b, "booking", f"{visit}: {what} — {fmt_slot(b.start)}", b.customer_name, b.customer_phone, 0,
                            ["Joop AI", "запись"], "\n".join(x for x in lines if x), b.channel))
     for x in session.exec(select(Lead).where(Lead.business_id == business.id, getattr(Lead, marker) == "",
                                              Lead.kind.in_(LEAD_KINDS), Lead.created_at >= since,
                                              not_test(Lead, business.id)).order_by(Lead.id)).all():
-        title = "Заявка" if x.kind == "request" and not books else LEAD_KINDS[x.kind]
+        title = request if x.kind == "request" else LEAD_KINDS[x.kind]
         # the AI's summary of a request already opens with its kind («Заявка на запись: чистка…»): not twice
         named = x.summary if x.summary.startswith(title) else f"{title}: {x.summary or 'клиент'}"
         lines = [named, x.details, f"Канал: {CHANNELS.get(x.channel, x.channel)}" if x.channel else "",
