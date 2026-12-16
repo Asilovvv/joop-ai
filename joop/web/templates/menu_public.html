@@ -60,7 +60,7 @@
     });
     if (!count) { main.href = plain; main.textContent = plainLabel; return; }
     var text = table + hello + '\n' + lines.join('\n') + (priced ? '\n' + total + ': ' + money(sum) + ' ' + som : '');
-    main.href = to + '?text=' + encodeURIComponent(text);
+    main.href = to + (to.indexOf('?') < 0 ? '?' : '&') + 'text=' + encodeURIComponent(text);
     main.textContent = label + ' · ' + count + ' ' + pcs + (priced ? ' · ' + money(sum) + ' ' + som : '');
   }
   rows.forEach(function (row) {
