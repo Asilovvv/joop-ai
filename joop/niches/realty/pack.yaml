@@ -5,6 +5,7 @@ catalog_item: объект
 resource_label: Агенты
 resource_item: агент
 outcomes: [booking, request, lead, handoff]
+features: [deals]
 lead_fields: [покупка или аренда, бюджет, район, количество комнат, когда нужно, ипотека или наличные]
 lead_label: Заявка на подбор объекта
 rules:
