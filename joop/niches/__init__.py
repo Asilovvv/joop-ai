@@ -110,8 +110,9 @@ class Pack:
         """What customers end up with here, in a case (CASES): «записи»; a café's «заказы», «брони»; a hotel's «брони».
         `leads`: and the requests staff call back, which every business has («записи», «заявки»)."""
         i = CASES.index(case)
-        kinds = (["order", "stay"] if self.has("order") and self.has("booking")  # dishes ordered, tables reserved
-                 else ["stay"] if self.books_places else [self.promise])
+        visit = "stay" if self.books_places else "booking"  # a table or a room is reserved, a person's time is booked
+        kinds = (["order", visit] if self.has("order") and self.has("booking")  # a café: dishes ordered, tables reserved
+                 else [visit] if self.has("booking") else [self.promise])
         words = [RESULT_CASES[kind][i] for kind in kinds]
         if leads and "request" not in kinds:
             words.append(RESULT_CASES["request"][i])

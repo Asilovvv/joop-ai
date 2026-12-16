@@ -17,6 +17,7 @@ from sqlmodel import Session, select
 
 from .lang import is_kyrgyz_message
 from .models import Booking, Business, Conversation, Message, Service
+from .niches import get_pack
 from .timeutil import fmt_slot
 
 ANSWER_WINDOW = timedelta(hours=2)
@@ -57,9 +58,12 @@ def offer(session: Session, business: Business, booking: Booking, kyrgyz: bool) 
         return ""
     booking.upsell_status, booking.upsell_service, booking.upsell_price = "offered", addon.name, addon.price_value
     session.add(booking)
-    if kyrgyz:
-        return f"\n\nЖазылууга «{addon.name_ky or addon.name}» кошуп коёлубу — {_price(addon.price_value)} сом? «Ооба» деп жооп бериңиз."
-    return f"\n\nХотите добавить «{addon.name}» — {_price(addon.price_value)} сом? Ответьте «да», и я добавлю к записи."
+    place = get_pack(business.niche).books_places  # a table or a room: «бронь»
+    if kyrgyz:  # проверить носителем: «Брондоого»
+        return (f"\n\n{'Брондоого' if place else 'Жазылууга'} «{addon.name_ky or addon.name}» кошуп коёлубу — "
+                f"{_price(addon.price_value)} сом? «Ооба» деп жооп бериңиз.")
+    return (f"\n\nХотите добавить «{addon.name}» — {_price(addon.price_value)} сом? "
+            f"Ответьте «да», и я добавлю к {'брони' if place else 'записи'}.")
 
 
 def capture(session: Session, conv: Conversation, text: str, now_utc: datetime) -> tuple[str, str] | None:

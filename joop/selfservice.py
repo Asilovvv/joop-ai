@@ -113,8 +113,11 @@ def apply(s: Session, business: Business, conv: Conversation, change: dict, now_
         done, freed = cancel(s, booking)
         if not done:
             return to_staff("запись уже изменили.")
-        text = (f"Жазылууңузду ({fmt_slot_ky(booking.start)}) жокко чыгардым. Башка убакытка келгиңиз келсе, жазыңыз."
-                if kyrgyz else f"Отменила вашу запись на {fmt_slot(booking.start)}. Если захотите прийти в другое время — напишите.")
+        place = get_pack(business.niche).books_places  # a table or a room: «бронь» (проверить носителем: «Брондооңузду»)
+        text = (f"{'Брондооңузду' if place else 'Жазылууңузду'} ({fmt_slot_ky(booking.start)}) жокко чыгардым. "
+                "Башка убакытка келгиңиз келсе, жазыңыз."
+                if kyrgyz else f"Отменила вашу {'бронь' if place else 'запись'} на {fmt_slot(booking.start)}. "
+                               "Если захотите прийти в другое время — напишите.")
         return Done(text, note=f"Клиент сам отменил запись через ИИ: {who}, {when}.", freed=freed, changed=booking)
 
     slot = s.get(Slot, change["slot_id"]) if change.get("slot_id") else None
@@ -128,7 +131,8 @@ def apply(s: Session, business: Business, conv: Conversation, change: dict, now_
             return Done(words["other"])  # the customer picks another time from the list
         return to_staff(moved.problem)
     name = moved.member.name if moved.member else booking.staff_name
-    text = (f"Даяр: жазылууңузду {fmt_slot_ky(slot.start)} убакытка жылдырдым ({name}). Күтөбүз!" if kyrgyz
-            else f"Готово: перенесла вашу запись на {fmt_slot(slot.start)} ({name}). Ждём вас!")
+    place = get_pack(business.niche).books_places  # проверить носителем: «брондооңузду»
+    text = (f"Даяр: {'брондооңузду' if place else 'жазылууңузду'} {fmt_slot_ky(slot.start)} убакытка жылдырдым ({name}). Күтөбүз!"
+            if kyrgyz else f"Готово: перенесла вашу {'бронь' if place else 'запись'} на {fmt_slot(slot.start)} ({name}). Ждём вас!")
     return Done(text, note=f"Клиент сам перенёс запись через ИИ: {who}, {old_when} → {fmt_slot(slot.start)}, {name}.",
                 freed=moved.old, changed=booking)
