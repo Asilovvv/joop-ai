@@ -26,7 +26,7 @@ from ..db import free
 from ..lang import (chat_is_kyrgyz, claims_confirmation, drop_claim_sentences, fix_mixed_script, is_kyrgyz_message, looks_kyrgyz,
                     adds_no_numbers, plural, same_numbers, use_kyrgyz_names)
 from ..models import Booking, Business, Conversation, ConversationNote, Faq, Lead, Message, Order, OrderLine, Service, Slot, Staff, Stay
-from ..niches import Pack, get_pack
+from ..niches import Pack, get_pack, joined
 from ..phone import normalize_phone
 from ..pricing import cost_usd, empty_usage
 from ..slots import claim_slot, free_slots, lead_for, release_slot, requested_time, seats_left, seats_needed
@@ -89,8 +89,8 @@ STOP_FIRST, STOP_AGAIN = timedelta(hours=1), timedelta(hours=24)  # the AI's sil
 # Start of an answer sent after an outage, when the customer already got ERROR_REPLY (joop/recovery.py).
 LATE_PREFIX_RU = "Извините, что отвечаю с задержкой.\n\n"
 LATE_PREFIX_KY = "Кечиресиз, кечигип жооп берип жатам.\n\n"
-EXTERNAL_DOWN_REPLY = (
-    "Не получилось сразу подтвердить запись в системе салона. Я передала заявку администратору — "
+EXTERNAL_DOWN_REPLY = (  # Altegio keeps a clinic's schedule as well as a salon's: «в системе записи», not «салона»
+    "Не получилось сразу подтвердить запись в системе записи. Я передала заявку администратору — "
     "он подтвердит время и напишет вам."
 )
 ASK_CONTACTS_REPLY = (
@@ -104,6 +104,30 @@ DEFAULT_GREETING = (
     "Здравствуйте! Это ИИ-помощник «{name}»: отвечаю сразу, а если нужно — позову администратора. "
     "Напишите, что беспокоит или на какую услугу хотите записаться, — подберу удобное время."
 )
+# The /start greeting's second sentence in the words of what the sphere gives: a café was asked «что беспокоит»
+# and a shop «на какую услугу хотите записаться».
+_GREETING_ASK = {
+    "place": "Напишите, на какой день и сколько вас будет, — подберу свободное время.",
+    "order": "Напишите, что хотите заказать, — подскажу цены и оформлю заказ.",
+    "stay": "Напишите даты и сколько вас будет, — подберу свободные варианты.",
+    "hall": "Напишите дату и сколько будет гостей, — подберу свободный зал.",
+    "car": "Напишите даты, когда нужна машина, — подберу свободную.",
+    "request": "Напишите, что нужно, — подскажу цену и передам заявку.",
+}
+
+
+_CARE = ("clinic", "dental", "lab", "vet", "optics")  # where «что беспокоит» is the right question
+
+
+def default_greeting(pack) -> str:
+    """The greeting a business gets until it writes its own: a clinic's stays DEFAULT_GREETING."""
+    kind = ("place" if pack.has("booking") and pack.books_places and pack.promise == "booking" else pack.promise)
+    if kind == "stay" and pack.stay_kind in ("hall", "car"):
+        kind = pack.stay_kind
+    if kind == "booking" and pack.name in _CARE:
+        return DEFAULT_GREETING
+    ask = _GREETING_ASK.get(kind, "Напишите, на какую услугу хотите записаться, — подберу удобное время.")
+    return DEFAULT_GREETING.split(" Напишите, ", 1)[0] + " " + ask
 
 
 @dataclass
@@ -830,7 +854,7 @@ def _handle_command(
     command, _, argument = text.partition(" ")
     command = command.split("@", 1)[0].lower()
     if command == "/start":
-        reply = (business.greeting or DEFAULT_GREETING).format(name=business.name)
+        reply = (business.greeting or default_greeting(get_pack(business.niche))).format(name=business.name)
         if free_plan.is_free(get_subscription(session, business.id)):  # on Telegram this greeting is the first contact
             reply = free_plan.with_signature(reply, base_url, False, business.slug)
         _add_message(session, business, conv, "ai", reply, now, off)
@@ -912,7 +936,9 @@ def _admin_link(session: Session, business: Business, incoming: IncomingMessage,
         if earlier is not None and not earlier.staff_test:
             earlier.staff_test = True
             session.add(earlier)
-        return Outcome(reply="Готово. Сюда будут приходить уведомления о новых записях и заявках.")
+        # «о новых заказах и заявках» for a shop, «о новых бронях и заявках» for a hotel: what this business gets
+        return Outcome(reply="Готово. Сюда будут приходить уведомления о новых "
+                             f"{joined(get_pack(business.niche).results('prep', leads=True))}.")
     if len(_admin_misses) > 10000:
         _admin_misses.clear()
     _admin_misses[day] = _admin_misses.get(day, 0) + 1
@@ -1049,7 +1075,7 @@ def _try_booking(
         if options:
             text = "Извините, это время уже занято. Свободно: " + "; ".join(options) + ". Какое удобно?"
         else:
-            text = "Извините, это время уже занято. Оставьте удобное время — администратор перезвонит и подберёт запись."
+            text = "Извините, это время уже занято. Оставьте удобное время — администратор перезвонит и подберёт другое."
         return text, None
 
     record_id = ""
@@ -1078,7 +1104,7 @@ def _try_booking(
             # Taken in Altegio (someone booked by phone or in the widget): the slot stays closed here as well.
             options = _alternatives(session, business, now_local, slot.staff_id, hidden_staff=hidden_staff)
             text = "Извините, это время уже занято. " + ("Свободно: " + "; ".join(options) + ". Какое удобно?" if options
-                                                         else "Оставьте удобное время — администратор подберёт запись.")
+                                                         else "Оставьте удобное время — администратор подберёт другое.")
             return text, None
 
     booking = Booking(
@@ -1142,7 +1168,8 @@ def _booking_request(
     service = (data.get("service") or "").strip()[:200]
     when = (data.get("preferred_time") or "").strip()[:200]
     if get_pack(business.niche).has("booking"):
-        summary = (f"Заявка на запись: {service or 'запись'}" + (f", удобное время: {when}" if when else "")
+        what = "бронь" if get_pack(business.niche).books_places else "запись"  # a table or a room is reserved
+        summary = (f"Заявка на {what}: {service or what}" + (f", удобное время: {when}" if when else "")
                    + ". Перезвоните и подтвердите время.")
     else:  # a host for a date, a repair, a tour: no visit is booked here, the date and price are agreed by phone
         summary = (f"Заявка: {service or 'без уточнения'}" + (f", когда: {when}" if when else "")
@@ -1300,7 +1327,7 @@ def _request_note(conv: Conversation, lead: Lead, off: bool, booking: bool = Tru
 def _booking_note(business: Business, booking: Booking, off: bool) -> str:
     when = " (в нерабочее время)" if off else ""
     lines = [
-        f"Новая запись через ИИ{when}",
+        f"Новая {'бронь' if get_pack(business.niche).books_places else 'запись'} через ИИ{when}",
         f"{booking.customer_name}, {booking.customer_phone}",
         f"{booking.service or 'приём'} — {fmt_slot(booking.start)}, {booking.staff_name}",
         f"Канал: {CHANNEL_LABELS.get(booking.channel, booking.channel)}",
