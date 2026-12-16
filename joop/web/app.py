@@ -1677,7 +1677,8 @@ def customer_card(request: Request, key: str):
             card = customers.for_staff(card, mine)  # her visits only
         if card is None:
             raise HTTPException(status_code=404)
-        return _render(request, "customer.html", "customers", b, c=card, channel_names=CHANNEL_NAMES, master=bool(mine))
+        return _render(request, "customer.html", "customers", b, c=card, channel_names=CHANNEL_NAMES, master=bool(mine),
+                       order_label=order_status.label)
 
 
 @router.post("/panel/customers/{key}")
