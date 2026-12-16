@@ -40,7 +40,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Отменить запись'));
     await tester.pumpAndSettle();
-    expect(find.text('Запись отменена, время снова свободно'), findsOneWidget);
+    expect(find.text('Запись отменена, время снова свободно. Клиенту написали в чат.'), findsOneWidget); // booked in WhatsApp
     expect(find.text('Отменена'), findsOneWidget);
     expect(server.calls, contains('POST /api/mobile/bookings/2/cancel'));
 

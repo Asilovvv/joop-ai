@@ -731,12 +731,13 @@ def mobile_cancel(request: Request, item_id: int):
         if booking is None or booking.business_id != who.business.id \
                 or (who.master_staff_id and booking.staff_id != who.master_staff_id):
             return _fail(404, "Запись не найдена.")
-        told = cancel_booking(s, _rt(request), who.business, booking)
-        if told is None:
+        done = cancel_booking(s, _rt(request), who.business, booking)
+        if done is None:
             return _fail(409, "Запись уже отменена.")
+        offered, told = done
         s.commit()
         s.refresh(booking)
-        return {"booking": booking_json(booking), "waitlist_offered": told}
+        return {"booking": booking_json(booking), "waitlist_offered": offered, "told": told}
 
 
 # --- the customer card (the panel's Клиенты) -------------------------------------------------------------

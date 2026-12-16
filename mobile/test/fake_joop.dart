@@ -654,7 +654,8 @@ class FakeJoop {
       final b = bookings.firstWhere((b) => b['id'] == int.parse(cancel.group(1)!));
       if (b['status'] != 'booked') return json({'error': 'Запись уже отменена.'}, 409);
       b['status'] = 'cancelled';
-      return json({'booking': b, 'waitlist_offered': 0});
+      // the server tells a customer who booked in a messenger chat (joop/reschedule.py: tell_cancelled)
+      return json({'booking': b, 'waitlist_offered': 0, 'told': const {'telegram', 'whatsapp', 'instagram'}.contains(b['channel'])});
     }
     if (path == '/api/mobile/orders') {
       if (ordersFailures > 0) {

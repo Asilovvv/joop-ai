@@ -201,9 +201,10 @@ class JoopRepository {
     return [for (final row in data['bookings'] as List) Booking.fromJson(row as Map<String, dynamic>)];
   }
 
-  Future<Booking> cancel(int bookingId) async {
+  /// Cancels a booking; returns it and whether the customer was told in their chat (an older server: not said).
+  Future<(Booking, bool)> cancel(int bookingId) async {
     final data = await _api.post('/api/mobile/bookings/$bookingId/cancel') as Map<String, dynamic>;
-    return Booking.fromJson(data['booking'] as Map<String, dynamic>);
+    return (Booking.fromJson(data['booking'] as Map<String, dynamic>), (data['told'] as bool?) ?? false);
   }
 
   /// Moves a booking to another free time; returns it and whether the customer was told in their chat.

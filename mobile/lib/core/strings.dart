@@ -195,7 +195,8 @@ class S {
     required this.previousDay,
     required this.nextDay,
     required this.noBookingsThisDay,
-    required this.bookingCancelled,
+    required this.cancelledTold,
+    required this.cancelledCallYourself,
     required this.channelSite,
     required this.channelManual,
     required this.channelApi,
@@ -635,7 +636,11 @@ class S {
   final String previousDay;
   final String nextDay;
   final String noBookingsThisDay;
-  final String bookingCancelled;
+  /// After a cancel: the customer got a word in the chat they booked in.
+  final String cancelledTold;
+
+  /// After a cancel: no chat to write to (booked by phone, a closed channel window): staff call.
+  final String cancelledCallYourself;
   final String channelSite;
   final String channelManual;
 
@@ -1083,7 +1088,8 @@ class S {
     previousDay: 'Предыдущий день',
     nextDay: 'Следующий день',
     noBookingsThisDay: 'В этот день записей нет.',
-    bookingCancelled: 'Запись отменена, время снова свободно',
+    cancelledTold: 'Запись отменена, время снова свободно. Клиенту написали в чат.',
+    cancelledCallYourself: 'Запись отменена, время снова свободно. Сообщите клиенту сами: написать ему из Joop нельзя.',
     channelSite: 'Сайт',
     channelManual: 'Вручную',
     channelApi: 'через API',
@@ -1505,7 +1511,8 @@ class S {
     previousDay: 'Мурунку күн',
     nextDay: 'Кийинки күн',
     noBookingsThisDay: 'Бул күнү жазылуу жок.',
-    bookingCancelled: 'Жазылуу жокко чыгарылды, убакыт кайра бош',
+    cancelledTold: 'Жазылуу жокко чыгарылды, убакыт кайра бош. Кардарга чатка жазылды.',
+    cancelledCallYourself: 'Жазылуу жокко чыгарылды, убакыт кайра бош. Кардарга өзүңүз билдириңиз: Joopтон жазуу мүмкүн эмес.',
     channelSite: 'Сайт',
     channelManual: 'Колдон',
     channelApi: 'API аркылуу', // check with a native speaker
@@ -1761,9 +1768,9 @@ String _kyNoConnection(String server) => 'Сервер менен байланы
 String _ruSignedInAs(String who) => 'Вы вошли: $who';
 String _kySignedInAs(String who) => 'Сиз кирдиңиз: $who';
 String _ruCancelBookingText(String who) =>
-    'Запись «$who» будет отменена, время снова станет свободным. Клиенту сообщите сами.';
+    'Запись «$who» будет отменена, время снова станет свободным. Если клиент записался в чате, ему придёт сообщение.';
 String _kyCancelBookingText(String who) =>
-    '«$who» жазылуусу жокко чыгарылат, убакыт кайра бош болот. Кардарга өзүңүз кабарлаңыз.';
+    '«$who» жазылуусу жокко чыгарылат, убакыт кайра бош болот. Кардар чатта жазылган болсо, ага билдирүү барат.'; // check with a native speaker
 String _ruOpenCount(int n) => 'Открытых: $n';
 String _kyOpenCount(int n) => 'Ачык: $n';
 String _ruNewCount(int n) => 'Новых: $n';
