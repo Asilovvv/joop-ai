@@ -5,6 +5,7 @@ import '../core/format.dart';
 import '../core/strings.dart';
 import '../data/models.dart';
 import 'payment_sheet.dart';
+import 'phone_actions.dart';
 import 'theme.dart';
 
 /// One booking: time, customer, service and specialist, the channel it came from.
@@ -94,7 +95,7 @@ class BookingTile extends StatelessWidget {
                         if (active && booking.depositStatus.isNotEmpty && depositLabel(booking).isNotEmpty)
                           _Chip(depositLabel(booking),
                               booking.depositStatus == 'paid' ? const Color(0xFF2E9E5B) : const Color(0xFFB7791F)),
-                        if (booking.customerPhone.isNotEmpty) _Chip(formatPhone(booking.customerPhone), scheme.outline),
+                        if (booking.customerPhone.isNotEmpty) PhoneChip(booking.customerPhone),
                       ],
                     ),
                   ],

@@ -30,6 +30,9 @@ every channel the AI answers (Telegram, WhatsApp, Instagram, the web chat):
   «Окна», «Выйти»;
 - **Карточка клиента** — a tap on a booking: visits, what the customer spent, their rating, orders, and the note and
   tags staff keep (the panel's Клиенты; a master sees her own visits);
+- **A customer's phone** — on a booking, an order, a request, a stay, a receipt, the customer card and a chat Joop can
+  no longer answer: a tap opens «Позвонить» (the dialer with the number ready), «Написать в WhatsApp» and «Скопировать
+  номер»; a receipt the customer could not be told of offers the call right in its notice;
 - **Прайс** — the price list the AI quotes, with the stop list: a switch takes an item off sale (the AI stops offering
   it) and back; sold-out items return through the panel's «Склад», Altegio price lists are switched in Altegio.
 

@@ -8,6 +8,7 @@ import '../core/strings.dart';
 import '../data/joop_repository.dart';
 import '../data/models.dart';
 import 'booking_tile.dart';
+import 'phone_actions.dart';
 import 'theme.dart';
 
 /// Opens the card of a booking's customer.
@@ -90,10 +91,12 @@ class _CustomerState extends State<_Customer> {
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
                     children: [
                       if (card.phone.isNotEmpty || card.channels.isNotEmpty)
-                        Text(
-                          [formatPhone(card.phone), ...card.channels.map(channelName)].where((x) => x.isNotEmpty).join(' · '),
-                          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.outline),
-                        ),
+                        Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                          if (card.phone.isNotEmpty) PhoneChip(card.phone),
+                          if (card.channels.isNotEmpty)
+                            Text(card.channels.map(channelName).join(' · '),
+                                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.outline)),
+                        ]),
                       const SizedBox(height: 12),
                       Row(children: [
                         _Figure(label: s.visitsLabel, value: '${card.visits}'),
