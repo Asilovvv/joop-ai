@@ -76,8 +76,11 @@ def kyrgyz(steps: list[dict[str, Any]], b: Business, pack: Pack) -> list[dict[st
         elif key == "prices":
             text = (f"{CATALOG_KY.get(pack.catalog_label, pack.catalog_label)}: {n}{_of_example(ex)}",
                     # проверить носителем
-                    "Прайс Altegio'дон келет: кызматтарды жана бааларды ошол жерден өзгөртүңүз — Joop өзгөрүүлөрдү "
-                    "өзү алат." if step.get("altegio") else
+                    ("Прайс Altegio'дон келет: кызматтарды жана бааларды ошол жерден өзгөртүңүз — Joop өзгөрүүлөрдү "
+                     "өзү алат." if n else
+                     # before the first sync, as the Russian hint; the button is the panel's, in Russian
+                     "Прайс Altegio'дон келет жана азырынча жүктөлө элек: панелдеги «Каналы» бөлүмүндө «Обновить "
+                     "сейчас» баскычын басыңыз.") if step.get("altegio") else
                     "Тесттик чат дароо жооп бериши үчүн мисал коштук. ИИ аны чыныгы кардарларга айтпайт: бааларды жана "
                     "аталыштарды өзүңүздүкүнө алмаштырыңыз — кыргызча аталыштар каалооңуз боюнча." if ex else
                     # проверить носителем: the two lines below
