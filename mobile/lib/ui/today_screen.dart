@@ -10,6 +10,7 @@ import '../bloc/review_cubit.dart';
 import '../bloc/summary_cubit.dart';
 import '../bloc/work_cubits.dart';
 import '../core/browser.dart';
+import '../core/clock.dart';
 import '../core/format.dart';
 import '../core/strings.dart';
 import '../data/models.dart';
@@ -88,7 +89,7 @@ class TodayScreen extends StatelessWidget {
                               ?.copyWith(color: Colors.white, fontWeight: FontWeight.w900)),
                       Text(S.current.today, style: theme.textTheme.bodyLarge?.copyWith(color: Colors.white70)),
                     ] else if (account != null)
-                      _WorkCount(account: account, today: _today ?? DateUtils.dateOnly(DateTime.now()), onTap: onOpenWork),
+                      _WorkCount(account: account, today: _today ?? BusinessClock.today(), onTap: onOpenWork),
                   ],
                 ),
               ),
