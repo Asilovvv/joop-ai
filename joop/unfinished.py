@@ -22,6 +22,7 @@ from sqlmodel import Session, select
 from .followups import _kyrgyz, deliver_to_chat
 from .lang import closing
 from .models import Booking, Business, Conversation, Lead, Message, Order
+from .niches import get_pack
 from . import samples
 from .slots import free_slots, lead_for
 from .stats import real_conversation
@@ -45,9 +46,12 @@ def _text(session: Session, business: Business, conv: Conversation, now_local: d
     if not starts:
         return None
     times = " или ".join(fmt_slot(at) for at in starts)
-    if _kyrgyz(session, conv.id):
-        return f"Ыңгайлуу болсо, жазып коёюн: {times}. «Ооба» деп же башка ыңгайлуу убакытты жазыңыз."
-    return f"Если удобно, могу записать вас: {times}. Напишите «да» или другое удобное время."
+    place = get_pack(business.niche).books_places  # a table or a room is reserved, not booked like a master's time
+    if _kyrgyz(session, conv.id):  # проверить носителю: «сизге брондоп коёюн»
+        return (f"Ыңгайлуу болсо, сизге брондоп коёюн: {times}." if place else f"Ыңгайлуу болсо, жазып коёюн: {times}.") \
+            + " «Ооба» деп же башка ыңгайлуу убакытты жазыңыз."
+    return (f"Если удобно, могу забронировать для вас: {times}." if place else f"Если удобно, могу записать вас: {times}.") \
+        + " Напишите «да» или другое удобное время."
 
 
 def _open(session: Session, conv: Conversation) -> bool:
