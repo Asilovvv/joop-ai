@@ -5,6 +5,7 @@ catalog_item: услуга
 resource_label: Ведущие и артисты
 resource_item: ведущий или артист
 outcomes: [request, lead, handoff]
+features: [deals]
 lead_fields: [какое мероприятие (свадьба, той, сүннөт той, юбилей, корпоратив), дата, город и зал, сколько гостей, что нужно (ведущий, музыка, декор, фото и видео), бюджет]
 lead_label: Заявка на мероприятие
 rules:

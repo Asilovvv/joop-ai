@@ -740,3 +740,62 @@ class MissedCall(SQLModel, table=True):
     conversation_id: Optional[int] = Field(default=None, foreign_key="conversation.id")
     sent: str = ""  # "text" | "template": Joop wrote to the caller in WhatsApp; "": staff were only told to call back
     created_at: NaiveDatetime = Field(default_factory=utcnow, index=True)
+
+
+# --- deals: long sales on a board of stages (joop/deals.py) -------------------------------------------
+
+
+class DealPipeline(SQLModel, table=True):
+    """A business's board of deal stages. The panel keeps one (the first made); the table allows more later."""
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    business_id: int = Field(foreign_key="business.id", index=True)
+    name: str = "Продажи"
+    created_at: NaiveDatetime = Field(default_factory=utcnow)
+
+
+class DealStage(SQLModel, table=True):
+    """One column of the board. «open» stages are the work; a deal moved to «won» or «lost» is closed."""
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    business_id: int = Field(foreign_key="business.id", index=True)
+    pipeline_id: int = Field(foreign_key="dealpipeline.id", index=True)
+    name: str
+    kind: str = "open"  # open | won | lost
+    sort: int = 0
+    created_at: NaiveDatetime = Field(default_factory=utcnow)
+
+
+class Deal(SQLModel, table=True):
+    """A sale that takes more than one conversation: a flat, a batch, a banquet. Staff move it by hand; sums by code."""
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    business_id: int = Field(foreign_key="business.id", index=True)
+    stage_id: int = Field(foreign_key="dealstage.id", index=True)
+    title: str
+    amount: Optional[int] = None  # whole units of `currency`; None = not known yet
+    currency: str = "KGS"  # KGS | USD | EUR | RUB | KZT (joop/deals.py, CURRENCIES)
+    customer_name: str = ""
+    customer_phone: str = ""
+    description: str = ""
+    lead_id: Optional[int] = Field(default=None, foreign_key="lead.id", index=True)  # the request it was made from
+    conversation_id: Optional[int] = Field(default=None, foreign_key="conversation.id")
+    user_id: Optional[int] = Field(default=None, foreign_key="paneluser.id")  # the staff login responsible; None = the owner
+    lost_reason: str = ""
+    sort: int = 0  # place in its column: 0 is the top
+    created_by: str = ""
+    created_at: NaiveDatetime = Field(default_factory=utcnow)
+    updated_at: NaiveDatetime = Field(default_factory=utcnow)
+    closed_at: Optional[NaiveDatetime] = None  # moved to a «won» or «lost» stage
+
+
+class DealEvent(SQLModel, table=True):
+    """A line of a deal's history. Stage names are copied in, so a renamed or deleted stage keeps its history."""
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    business_id: int = Field(foreign_key="business.id", index=True)
+    deal_id: int = Field(foreign_key="deal.id", index=True)
+    kind: str = "note"  # created | moved | won | lost | reopened | note | edited
+    text: str = ""
+    who: str = ""
+    created_at: NaiveDatetime = Field(default_factory=utcnow)
