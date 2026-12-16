@@ -19,13 +19,13 @@
     <div class="audit-grid">
       <div class="audit-stat"><b>{{ report.off_hours_pct }}%</b><span>сообщений клиентов пришли в нерабочее время — {{ report.off_hours }} из {{ report.customer_messages }}</span></div>
       <div class="audit-stat"><b>{% if report.median_reply_minutes is not none %}{% if report.median_reply_minutes < 60 %}{{ report.median_reply_minutes }} мин{% else %}{{ report.median_reply_minutes // 60 }} ч {{ report.median_reply_minutes % 60 }} мин{% endif %}{% else %}—{% endif %}</b><span>обычное время ответа; дольше часа ждали {{ report.over_an_hour }} из {{ report.answered }}</span></div>
-      <div class="audit-stat"><b>{{ report.unanswered }}</b><span>вопросов остались без ответа — диалог оборвался на сообщении клиента</span></div>
-      <div class="audit-stat"><b>{{ report.price_waited_over_an_hour }} из {{ report.price_questions }}</b><span>вопросов о цене ждали дольше часа или не получили ответа</span></div>
+      <div class="audit-stat"><b>{{ report.unanswered }}</b><span>без ответа: диалог оборвался на сообщении клиента</span></div>
+      <div class="audit-stat"><b>{{ report.price_waited_over_an_hour }} из {{ report.price_questions }}</b><span>вопросы о цене: ждали дольше часа или остались без ответа</span></div>
     </div>
     <p class="muted small">Диалогов: {{ report.dialogues }}. Сообщений клиентов: {{ report.customer_messages }}, ваших: {{ report.business_messages }}. Считали по экспорту, который вы загрузили; что было по телефону и в Instagram, сюда не входит.</p>
     <div class="audit-next">
       <h3>Как это выглядело бы с Joop AI</h3>
-      <p>На все {{ report.customer_messages }} сообщения ответ пришёл бы в первую минуту, в 23:00 и в воскресенье тоже. {{ report.price_questions }} вопросов о цене получили бы цену из вашего прайса сразу, а «а завтра можно?» — свободные окна и запись. Спорное ушло бы вам одним сообщением в Telegram.</p>
+      <p>На каждое из {{ report.customer_messages }} {{ report.customer_messages|forms('сообщения', 'сообщений', 'сообщений') }} клиентов ответ пришёл бы в первую минуту, в 23:00 и в воскресенье тоже. На вопросы о цене ({{ report.price_questions }}) ИИ сразу назвал бы цену из вашего прайса, а на «а завтра можно?» — свободные окна и запись. Спорное ушло бы вам одним сообщением в Telegram.</p>
       {% if thanks %}
       <p class="flash">Спасибо! Сделаем демо на вашем прайсе и напишем в WhatsApp в ближайший рабочий день.</p>
       {% elif token %}

@@ -5,7 +5,7 @@
 <section class="card login stack">
   <div class="stack">
     <h1>ИИ-администратор за 5 минут</h1>
-    <p class="muted">{{ trial_days }} дней бесплатно. Карта не нужна. Мы сразу заполним пример прайса для вашей сферы — останется поменять цены.</p>
+    <p class="muted">{{ trial_days }} {{ trial_days|forms('день', 'дня', 'дней') }} бесплатно. Карта не нужна. Мы сразу заполним пример прайса для вашей сферы — останется поменять цены.</p>
   </div>
   <form method="post" action="/signup" class="stack">
     <input type="hidden" name="csrf" value="{{ csrf }}">
