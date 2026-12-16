@@ -5,6 +5,7 @@ catalog_item: тур
 resource_label: Гиды
 resource_item: гид
 outcomes: [request, lead, handoff]
+features: [deals]
 lead_fields: [какой тур интересует, даты, сколько человек, нужен ли трансфер]
 lead_label: Заявка на тур
 rules:

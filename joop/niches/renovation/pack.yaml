@@ -5,6 +5,7 @@ catalog_item: работа
 resource_label: Замерщики
 resource_item: замерщик
 outcomes: [booking, request, lead, handoff]
+features: [deals]
 lead_fields: [что ремонтируем (квартира, дом, офис), площадь, вид ремонта (косметический, капитальный, под ключ), район, бюджет, когда начать]
 lead_label: Заявка на ремонт
 comes_to_client: true
