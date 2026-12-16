@@ -27,6 +27,16 @@ TITLES_KY = {  # the steps whose title has no number in it
 }
 
 
+# what the business gets, as Pack.results says it in Russian («заказы и заявки»): проверить носителем
+RESULTS_KY = {"записи": "жазылуулар", "заказы": "буйрутмалар", "брони": "брондоолор", "заявки": "өтүнмөлөр"}
+
+
+def _news(pack: Pack) -> str:
+    """«жазылуулар жана өтүнмөлөр» for a salon, «буйрутмалар жана өтүнмөлөр» for a shop: what the owner's bot sends."""
+    words = [RESULTS_KY.get(w, w) for w in pack.results("nom", leads=True)]
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " жана " + words[-1]
+
+
 def _of_example(n: int) -> str:
     return f", анын ичинен мисал: {n}" if n else ""
 
@@ -110,8 +120,8 @@ def kyrgyz(steps: list[dict[str, Any]], b: Business, pack: Pack) -> list[dict[st
                     "Бир аракет: @BotFather берген токенди коюңуз. WhatsApp жана Instagram — «Каналдар» бөлүмүндө.")
         elif key == "admin":
             text = (TITLES_KY["admin"],
-                    "Басыңыз — ботуңуз ачылат; андан «Start» басыңыз, ошондо жаңы жазылуулар жана өтүнмөлөр сизге келип "
-                    "турат." if step.get("external") else "Адегенде ботту туташтырыңыз: андан кийин бул жерде Telegram "
+                    f"Басыңыз — ботуңуз ачылат; андан «Start» басыңыз, ошондо жаңы {_news(pack)} сизге келип турат."
+                    if step.get("external") else "Адегенде ботту туташтырыңыз: андан кийин бул жерде Telegram "
                     "аккаунтуңузду байлай турган баскыч пайда болот.")
         elif key == "real":
             text = (TITLES_KY["real"],
