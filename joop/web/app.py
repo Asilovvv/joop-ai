@@ -1615,14 +1615,17 @@ def booking_receipt(request: Request, item_id: int, csrf: str = Form("")):
 
 @router.get("/panel/funnel")
 def funnel_page(request: Request):
-    """Requests of the last 30 days by stage; the AI moves them as it sees replies, bookings and visits, and a person
-    can mark one «записан», «пришёл» or «потерян» (or bring it back) when that happened outside the chat."""
+    """Requests of the last 30 days by stage; the AI moves them as it sees replies and the business's results, and a
+    person can move one on, mark it «потерян» or bring it back when that happened outside the chat. The stages' words
+    follow what the business does (funnel.words)."""
     with new_session() as s:
         b = _business(s, request)
         funnel.advance(s, b, utcnow())
         s.commit()
         f = funnel.report(s, b, utcnow())
-        return _render(request, "funnel.html", "funnel", b, f=f, stages=funnel.STAGES, labels=funnel.LABELS, channel_names=CHANNEL_NAMES)
+        w = funnel.words(get_pack(b.niche))
+        return _render(request, "funnel.html", "funnel", b, f=f, stages=funnel.STAGES, labels=w.labels(), w=w,
+                       channel_names=CHANNEL_NAMES)
 
 
 @router.post("/panel/funnel/{item_id}")
