@@ -197,6 +197,7 @@ class S {
     required this.noBookingsThisDay,
     required this.cancelledTold,
     required this.cancelledCallYourself,
+    required this.cancelledPlain,
     required this.channelSite,
     required this.channelManual,
     required this.channelApi,
@@ -641,6 +642,9 @@ class S {
 
   /// After a cancel: no chat to write to (booked by phone, a closed channel window): staff call.
   final String cancelledCallYourself;
+
+  /// After a cancel with nobody to tell: a visit already over.
+  final String cancelledPlain;
   final String channelSite;
   final String channelManual;
 
@@ -690,8 +694,9 @@ class S {
   final String Function(String who) cancelStayQuestion;
 
   /// After a cancel: what is free again, and that staff tell the customer (the panel says the same).
-  /// After a cancel, by kind; `told`: the customer got a word in the chat they booked in.
-  final String Function(String kind, bool told) stayCancelled;
+  /// After a cancel, by kind; `told`: the customer got a word in the chat they booked in; `tellYourself`: staff should
+  /// tell them (a stay not begun nobody could write to); neither: nothing left to tell (a stay begun, cancelled twice).
+  final String Function(String kind, {bool told, bool tellYourself}) stayCancelled;
   final String stayCancelledTag;
 
   /// «Забронировать»: a guest who phoned or walked in.
@@ -1090,6 +1095,7 @@ class S {
     noBookingsThisDay: 'В этот день записей нет.',
     cancelledTold: 'Запись отменена, время снова свободно. Клиенту написали в чат.',
     cancelledCallYourself: 'Запись отменена, время снова свободно. Сообщите клиенту сами: написать ему из Joop нельзя.',
+    cancelledPlain: 'Запись отменена, время снова свободно.',
     channelSite: 'Сайт',
     channelManual: 'Вручную',
     channelApi: 'через API',
@@ -1513,6 +1519,7 @@ class S {
     noBookingsThisDay: 'Бул күнү жазылуу жок.',
     cancelledTold: 'Жазылуу жокко чыгарылды, убакыт кайра бош. Кардарга чатка жазылды.',
     cancelledCallYourself: 'Жазылуу жокко чыгарылды, убакыт кайра бош. Кардарга өзүңүз билдириңиз: Joopтон жазуу мүмкүн эмес.',
+    cancelledPlain: 'Жазылуу жокко чыгарылды, убакыт кайра бош.',
     channelSite: 'Сайт',
     channelManual: 'Колдон',
     channelApi: 'API аркылуу', // check with a native speaker
@@ -1768,9 +1775,9 @@ String _kyNoConnection(String server) => 'Сервер менен байланы
 String _ruSignedInAs(String who) => 'Вы вошли: $who';
 String _kySignedInAs(String who) => 'Сиз кирдиңиз: $who';
 String _ruCancelBookingText(String who) =>
-    'Запись «$who» будет отменена, время снова станет свободным. Если клиент записался в чате, ему придёт сообщение.';
+    'Запись «$who» будет отменена, время снова станет свободным.';
 String _kyCancelBookingText(String who) =>
-    '«$who» жазылуусу жокко чыгарылат, убакыт кайра бош болот. Кардар чатта жазылган болсо, ага билдирүү барат.'; // check with a native speaker
+    '«$who» жазылуусу жокко чыгарылат, убакыт кайра бош болот.';
 String _ruOpenCount(int n) => 'Открытых: $n';
 String _kyOpenCount(int n) => 'Ачык: $n';
 String _ruNewCount(int n) => 'Новых: $n';
@@ -1939,25 +1946,27 @@ String _ruGuests(int n) => 'гостей: $n';
 String _kyGuests(int n) => 'конок саны: $n';
 String _ruCancelStayQuestion(String who) => who.isEmpty ? 'Отменить бронь?' : 'Отменить бронь: $who?';
 String _kyCancelStayQuestion(String who) => who.isEmpty ? 'Брондоону жокко чыгарасызбы?' : '$who: брондоону жокко чыгарасызбы?';
-String _ruStayCancelled(String kind, bool told) {
-  final freed = switch (kind) {
-    'hall' => 'зал на эту дату снова свободен. Клиенту',
-    'car' => 'машина на эти даты снова свободна. Клиенту',
-    'yurt' => 'юрта на эти даты снова свободна. Гостю',
-    _ => 'номер на эти даты снова свободен. Гостю',
+String _ruStayCancelled(String kind, {bool told = false, bool tellYourself = false}) {
+  final (freed, whom) = switch (kind) {
+    'hall' => ('зал на эту дату снова свободен', 'Клиенту'),
+    'car' => ('машина на эти даты снова свободна', 'Клиенту'),
+    'yurt' => ('юрта на эти даты снова свободна', 'Гостю'),
+    _ => ('номер на эти даты снова свободен', 'Гостю'),
   };
-  return 'Бронь отменена, $freed ${told ? 'написали в чат.' : 'сообщите сами: написать из Joop нельзя.'}';
+  final tail = told ? ' $whom написали в чат.' : (tellYourself ? ' $whom сообщите сами: написать из Joop нельзя.' : '');
+  return 'Бронь отменена, $freed.$tail';
 }
 
-String _kyStayCancelled(String kind, bool told) {
-  final freed = switch (kind) {
-    'hall' => 'зал бул күнгө кайра бош. Кардарга',
-    'car' => 'унаа бул күндөргө кайра бош. Кардарга',
-    'yurt' => 'боз үй бул күндөргө кайра бош. Конокко',
-    _ => 'бөлмө бул күндөргө кайра бош. Конокко',
+String _kyStayCancelled(String kind, {bool told = false, bool tellYourself = false}) {
+  final (freed, whom) = switch (kind) {
+    'hall' => ('зал бул күнгө кайра бош', 'Кардарга'),
+    'car' => ('унаа бул күндөргө кайра бош', 'Кардарга'),
+    'yurt' => ('боз үй бул күндөргө кайра бош', 'Конокко'),
+    _ => ('бөлмө бул күндөргө кайра бош', 'Конокко'),
   };
   // check with a native speaker: «чатка жазылды»
-  return 'Брон жокко чыгарылды, $freed ${told ? 'чатка жазылды.' : 'өзүңүз билдириңиз: Joopтон жазуу мүмкүн эмес.'}';
+  final tail = told ? ' $whom чатка жазылды.' : (tellYourself ? ' $whom өзүңүз билдириңиз: Joopтон жазуу мүмкүн эмес.' : '');
+  return 'Брон жокко чыгарылды, $freed.$tail';
 }
 String _ruStaysCount(int n) => 'Действующих броней: $n';
 String _kyStaysCount(int n) => 'Күчүндөгү брондор: $n';
