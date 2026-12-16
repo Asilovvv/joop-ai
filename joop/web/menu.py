@@ -95,6 +95,21 @@ def people_title(pack, lang: str) -> str:
     return TEXT[lang]["masters"]
 
 
+CATALOG_KY = {  # pack.catalog_label in Kyrgyz: the public page's title, and the owner's app (joop/checklist_ky.py)
+    "Услуги": "Кызматтар", "Каталог": "Каталог", "Меню и цены": "Меню жана баалар", "Прайс": "Баалар",
+    "Тарифы": "Тарифтер", "Курсы": "Курстар", "Курсы и цены": "Курстар жана баалар",
+    "Абонементы и услуги": "Абонементтер жана кызматтар", "Номера и цены": "Бөлмөлөр жана баалар",
+    "Занятия и абонементы": "Сабактар жана абонементтер", "Группы и цены": "Топтор жана баалар",
+    "Анализы и цены": "Анализдер жана баалар", "Объекты": "Объекттер", "Меню": "Меню", "Туры": "Турлар",
+    "Юрты и цены": "Боз үйлөр жана баалар",
+}  # проверить носителю
+
+
+def catalog_title(pack, lang: str) -> str:
+    """The price list's name over the public page, in the page's language: a Kyrgyz page said «Прайс»."""
+    return CATALOG_KY.get(pack.catalog_label, pack.catalog_label) if lang == "ky" else pack.catalog_label
+
+
 def menu_url(base: str, slug: str, table: int | None = None) -> str:
     return f"{base}/m/{slug}" + (f"?t={table}" if table else "")
 
@@ -163,15 +178,15 @@ def cart_price(price: str) -> int | None:
     return int(re.sub(r"\D", "", m.group(1))) if m else None
 
 
-def cart_url(business: Business, base: str, url: str) -> str:
+def cart_url(business: Business, base: str, url: str, lang: str = "ru") -> str:
     """Where the page's cart sends its list, or "" for no cart. The list goes as a ready message, which only
     WhatsApp and the chat on the site can take; a Telegram bot or the owner's own link cannot, so with those
-    the list goes to the site chat while the AI is on."""
+    the list goes to the site chat while the AI is on (in the page's language: the page adds `text=` after it)."""
     if not get_pack(business.niche).has("order") or not url:
         return ""
     if url.startswith("https://wa.me/"):
         return url.split("?")[0]
-    return f"{base}/c/{business.slug}" if business.bot_enabled else ""
+    return site_chat_url(base, business, lang) if business.bot_enabled else ""
 
 
 def order_link(business: Business, lang: str, table: int | None, chat_url: str | None = None) -> tuple[str, str]:
@@ -230,8 +245,14 @@ def channel_links(business: Business, base: str, lang: str) -> list[tuple[str, s
         out.append((f"https://wa.me/{phone}", "WhatsApp"))  # first: where most customers already write
     if business.telegram_bot_token and business.telegram_bot_username:
         out.append((f"https://t.me/{business.telegram_bot_username}", "Telegram"))
-    out.append((f"{base}/c/{business.slug}", TEXT[lang]["web"]))
+    out.append((site_chat_url(base, business, lang), TEXT[lang]["web"]))
     return out
+
+
+def site_chat_url(base: str, business: Business, lang: str) -> str:
+    """The chat on the site, in the language the customer read the page in: from a Kyrgyz page it opened in Russian
+    (the chat chose by the phone's language, which here is mostly Russian or English)."""
+    return f"{base}/c/{business.slug}" + ("?lang=ky" if lang == "ky" else "")
 
 
 def book_url(base: str, business: Business, lang: str, slot_id: int = 0) -> str:
@@ -301,12 +322,12 @@ def public_menu(request: Request, slug: str, t: int = 0, lang: str = "ru"):
     pack = get_pack(b.niche)
     tx = words(pack, lang)
     url, label = main_button(b, extras["links"], lang, table)
-    cart = cart_url(b, _base_url(request), url)
+    cart = cart_url(b, _base_url(request), url, lang)
     if extras["page_booking"]:  # the owner turned on booking without a chat: the main button books
         url, label = book_url(_base_url(request), b, lang), tx["online"]
     return templates.TemplateResponse(request, "menu_public.html", {
         "request": request, "b": b, "groups": _groups(list(items), lang), "lang": lang, "tx": tx, "table": table,
-        "order_url": url, "order_label": label, "price": price_label, "title": get_pack(b.niche).catalog_label,
+        "order_url": url, "order_label": label, "price": price_label, "title": catalog_title(pack, lang),
         "has_ky": any(i.name_ky for i in items), "booking": get_pack(b.niche).has("booking"),
         "resources": people_title(pack, lang), **extras,
         # the cart sends an order wherever the main button leads: with dishes picked the button orders, and says so
