@@ -5,6 +5,7 @@ name: docker
 
 on:
   push:
+    branches: [main]  # main only: a branch is checked by its pull request; a push to a branch with an open one ran every job twice
     paths: ["joop/**", "Dockerfile", "requirements.txt", "docker-compose.yml", "deploy/**", ".env.example",
             ".github/workflows/docker.yml"]
   pull_request:

@@ -3,6 +3,7 @@ name: tests
 
 on:
   push:
+    branches: [main]  # main only: a branch is checked by its pull request; a push to a branch with an open one ran every job twice
   pull_request:
 
 permissions:
