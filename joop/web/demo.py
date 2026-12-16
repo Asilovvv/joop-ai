@@ -50,7 +50,8 @@ MAX_TEXT = 500
 UNAVAILABLE = "ИИ сейчас недоступен. Попробуйте через минуту."
 _by_address: dict[str, tuple[int, float]] = {}
 _refreshed: dict[int, float] = {}
-_answering = 0  # demo answers being written now, not yet counted by the database
+_answering: set[str] = set()  # the external ids of demo messages being answered now; the database may hold them
+# already (the message is committed before the model is asked), so they are left out there and counted here once
 _lock = threading.Lock()  # answers run in threads: a check and its count are one step, or a burst passes them all
 _making = threading.Lock()  # the first visitors of a demo would each create it
 
@@ -89,12 +90,14 @@ def _refresh_slots(session: Session, business: Business) -> None:
     session.commit()
 
 
-def _site_messages_today(session: Session) -> int:
+def _site_messages_today(session: Session, answering: frozenset[str] | set[str] = frozenset()) -> int:
     since = utcnow() - timedelta(days=1)
+    where = [Conversation.channel == "console", Conversation.chat_id.startswith("site-"), Message.role == "customer",
+             Message.created_at >= since]
+    if answering:
+        where.append(Message.external_id.not_in(list(answering)))
     return session.exec(
-        select(func.count()).select_from(Message).join(Conversation, Message.conversation_id == Conversation.id)
-        .where(Conversation.channel == "console", Conversation.chat_id.startswith("site-"), Message.role == "customer",
-               Message.created_at >= since)
+        select(func.count()).select_from(Message).join(Conversation, Message.conversation_id == Conversation.id).where(*where)
     ).one()
 
 
@@ -141,16 +144,16 @@ def _forget_failed_exchange(session: Session, business_id: int, chat_id: str, af
 def _answer(get_llm, key: str, token: str, text: str, limit: int):
     """The demo's answer, or the response that refuses it. Runs in a worker thread: it waits on the model, which on
     the event loop froze every other request of the server."""
-    global _answering
+    chat_id = f"site-{key}-{token}"
+    external_id = f"console:{chat_id}:{secrets.token_hex(6)}"
     with new_session() as s:
         with _lock:
-            if _site_messages_today(s) + _answering >= limit:
+            if _site_messages_today(s, _answering) + len(_answering) >= limit:
                 return _limit("Демо сегодня очень популярно и лимит исчерпан. Попробуйте завтра или зарегистрируйтесь.")
-            _answering += 1
+            _answering.add(external_id)
         try:
             business = demo_business(s, key)
-            chat_id = f"site-{key}-{token}"
-            incoming = IncomingMessage("console", chat_id, "text", text, "Гость", f"console:{chat_id}:{secrets.token_hex(6)}")
+            incoming = IncomingMessage("console", chat_id, "text", text, "Гость", external_id)
             last_message = s.exec(select(func.max(Message.id))).one() or 0
             outcome = handle_incoming(s, business, incoming, get_llm)
             if outcome.reply == ERROR_REPLY:
@@ -168,7 +171,7 @@ def _answer(get_llm, key: str, token: str, text: str, limit: int):
             return JSONResponse({"error": UNAVAILABLE}, status_code=503)
         finally:
             with _lock:
-                _answering -= 1
+                _answering.discard(external_id)
     return outcome
 
 
