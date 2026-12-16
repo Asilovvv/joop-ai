@@ -61,7 +61,7 @@ def test_the_panel_says_who_will_not_get_it_and_where_the_result_goes(business, 
         token = login(c)
         form = {"csrf": token, "segment": "all", "text": "Свободные окна в субботу", "text_ky": ""}
         html = re.sub(r"\s+", " ", c.post("/panel/broadcasts", data={**form, "action": "preview"}).text)
-        assert "Отправить 1 клиентам" in html and "<b>1</b><span>не получат: канал отключён (Telegram)</span>" in html
+        assert "Отправить 1 клиенту" in html and "<b>1</b><span>не получат: канал отключён (Telegram)</span>" in html
         assert c.post("/panel/broadcasts", data={**form, "action": "send"}, follow_redirects=False).status_code == 303
         html = re.sub(r"\s+", " ", c.get("/panel/broadcasts").text)
     assert "Рассылка запущена: 1 клиентам" in html

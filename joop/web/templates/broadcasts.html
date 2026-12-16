@@ -41,7 +41,7 @@
   <div class="actions" style="justify-content: flex-start">
     <button class="btn ghost" type="submit" name="action" value="preview">Посчитать получателей</button>
     <button class="btn ghost" type="submit" name="action" value="test" {{ 'disabled' if not linked }}>Отправить себе пробное</button>
-    {% if pv and pv.reachable %}<button class="btn" type="submit" name="action" value="send">Отправить {{ pv.reachable }} клиентам</button>{% endif %}
+    {% if pv and pv.reachable %}<button class="btn" type="submit" name="action" value="send">Отправить {{ pv.reachable }} {{ pv.reachable|forms('клиенту', 'клиентам', 'клиентам') }}</button>{% endif %}
   </div>
   {% if not linked %}<p class="muted small">Чтобы получить пробное сообщение и итог рассылки, привяжите свой Telegram в «Настройках».</p>{% endif %}
   <p class="muted small">Правила каналов: в Telegram можно писать всегда; в WhatsApp и Instagram — только тем, кто писал вам за последние сутки (иначе Meta требует платный шаблон). Чат на сайте не в списке: посетителю сайта нельзя написать потом. Рассылка — не чаще раза в сутки, сообщения уходят с {{ hours[0] }}:00 до {{ hours[1] }}:00.</p>
