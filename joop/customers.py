@@ -220,19 +220,23 @@ def counted(pack) -> str:
 
 
 def export_csv(rows: list[Card], tz: str, counts: str = "visits") -> str:
+    """`counts`: what `counted` says this sphere counts; "" (a repair shop's requests) has neither visits nor orders,
+    as its list and card show none."""
     from .timeutil import utc_to_local
 
     buf = io.StringIO()
     w = csv.writer(buf, delimiter=";")
-    head = ["Заказов", "Последний заказ"] if counts == "orders" else ["Визитов", "Последний визит"]
+    head = {"orders": ["Заказов", "Последний заказ"], "visits": ["Визитов", "Последний визит"]}.get(counts, [])
     w.writerow(["Имя", "Телефон", "Каналы", *head, "Последнее обращение", "Сумма по прайсу, сом", "Оценка", "Теги", "Заметка"])
     for c in rows:
         phone = c.phone if re.fullmatch(r"\+?[\d ()-]{5,20}", c.phone or "") else _cell(c.phone)  # a real phone stays dialable
         if counts == "orders":
-            many, last = len(c.placed), utc_to_local(c.last_order, tz).strftime("%d.%m.%Y") if c.last_order else ""
+            history = [len(c.placed), utc_to_local(c.last_order, tz).strftime("%d.%m.%Y") if c.last_order else ""]
+        elif counts == "visits":
+            history = [c.visits, c.last_visit.strftime("%d.%m.%Y") if c.last_visit else ""]
         else:
-            many, last = c.visits, c.last_visit.strftime("%d.%m.%Y") if c.last_visit else ""
-        w.writerow([_cell(c.name), phone, ", ".join(sorted(c.channels)), many, last,
+            history = []
+        w.writerow([_cell(c.name), phone, ", ".join(sorted(c.channels)), *history,
                     utc_to_local(c.last_contact, tz).strftime("%d.%m.%Y") if c.last_contact else "",
                     c.spend_som, c.rating or "", _cell(c.tags), _cell(c.note)])
     return "﻿" + buf.getvalue()  # the BOM makes Excel read UTF-8
