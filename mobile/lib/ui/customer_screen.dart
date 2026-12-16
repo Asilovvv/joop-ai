@@ -128,9 +128,10 @@ class _CustomerState extends State<_Customer> {
                           child: Text(s.save),
                         ),
                       ),
-                      if (card.bookings.isNotEmpty) ...[
+                      if (card.bookings.isNotEmpty || card.stays.isNotEmpty) ...[
                         _Heading(s.historyLabel),
                         for (final b in card.bookings) BookingTile(booking: b, showDay: true),
+                        for (final st in card.stays) StayHistoryTile(stay: st, kind: card.stayKind),
                       ],
                       if (card.orders.isNotEmpty) ...[
                         _Heading(s.customerOrders),
@@ -183,4 +184,30 @@ class _Heading extends StatelessWidget {
         padding: const EdgeInsets.only(top: 20, bottom: 8),
         child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
       );
+}
+
+/// A stay in the customer's history: the dates (one date for a hall), the room, yurt or car, and the guests (none for
+/// a car), as the panel's card shows them.
+class StayHistoryTile extends StatelessWidget {
+  const StayHistoryTile({super.key, required this.stay, required this.kind});
+
+  final Stay stay;
+  final String kind;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final s = S.current;
+    final dates = kind == 'hall' ? formatDay(stay.checkIn) : '${formatDay(stay.checkIn)} – ${formatDay(stay.checkOut)}';
+    return Card(
+      elevation: 0,
+      color: cardColor(theme.colorScheme),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: ListTile(
+        title: Text(dates),
+        subtitle: Text(stay.room + (kind == 'car' || stay.guests < 2 ? '' : ' · ${s.stayGuests(stay.guests)}')),
+        trailing: stay.cancelled ? Text(s.stayCancelledTag, style: TextStyle(color: theme.colorScheme.outline)) : null,
+      ),
+    );
+  }
 }
