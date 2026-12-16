@@ -27,6 +27,16 @@ TITLES_KY = {  # the steps whose title has no number in it
 }
 
 
+# what the business gets, as Pack.results says it in Russian («заказы и заявки»): проверить носителем
+RESULTS_KY = {"записи": "жазылуулар", "заказы": "буйрутмалар", "брони": "брондоолор", "заявки": "өтүнмөлөр"}
+
+
+def _news(pack: Pack) -> str:
+    """«жазылуулар жана өтүнмөлөр» for a salon, «буйрутмалар жана өтүнмөлөр» for a shop: what the owner's bot sends."""
+    words = [RESULTS_KY.get(w, w) for w in pack.results("nom", leads=True)]
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " жана " + words[-1]
+
+
 def _of_example(n: int) -> str:
     return f", анын ичинен мисал: {n}" if n else ""
 
@@ -76,8 +86,11 @@ def kyrgyz(steps: list[dict[str, Any]], b: Business, pack: Pack) -> list[dict[st
         elif key == "prices":
             text = (f"{CATALOG_KY.get(pack.catalog_label, pack.catalog_label)}: {n}{_of_example(ex)}",
                     # проверить носителем
-                    "Прайс Altegio'дон келет: кызматтарды жана бааларды ошол жерден өзгөртүңүз — Joop өзгөрүүлөрдү "
-                    "өзү алат." if step.get("altegio") else
+                    ("Прайс Altegio'дон келет: кызматтарды жана бааларды ошол жерден өзгөртүңүз — Joop өзгөрүүлөрдү "
+                     "өзү алат." if n else
+                     # before the first sync, as the Russian hint; the button is the panel's, in Russian
+                     "Прайс Altegio'дон келет жана азырынча жүктөлө элек: панелдеги «Каналы» бөлүмүндө «Обновить "
+                     "сейчас» баскычын басыңыз.") if step.get("altegio") else
                     "Тесттик чат дароо жооп бериши үчүн мисал коштук. ИИ аны чыныгы кардарларга айтпайт: бааларды жана "
                     "аталыштарды өзүңүздүкүнө алмаштырыңыз — кыргызча аталыштар каалооңуз боюнча." if ex else
                     # проверить носителем: the two lines below
@@ -110,8 +123,8 @@ def kyrgyz(steps: list[dict[str, Any]], b: Business, pack: Pack) -> list[dict[st
                     "Бир аракет: @BotFather берген токенди коюңуз. WhatsApp жана Instagram — «Каналдар» бөлүмүндө.")
         elif key == "admin":
             text = (TITLES_KY["admin"],
-                    "Басыңыз — ботуңуз ачылат; андан «Start» басыңыз, ошондо жаңы жазылуулар жана өтүнмөлөр сизге келип "
-                    "турат." if step.get("external") else "Адегенде ботту туташтырыңыз: андан кийин бул жерде Telegram "
+                    f"Басыңыз — ботуңуз ачылат; андан «Start» басыңыз, ошондо жаңы {_news(pack)} сизге келип турат."
+                    if step.get("external") else "Адегенде ботту туташтырыңыз: андан кийин бул жерде Telegram "
                     "аккаунтуңузду байлай турган баскыч пайда болот.")
         elif key == "real":
             text = (TITLES_KY["real"],

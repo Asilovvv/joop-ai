@@ -8,7 +8,7 @@ from datetime import datetime, time, timedelta
 
 from sqlmodel import Session, select
 
-from . import altegio, api, billing, broadcasts, cash, confirm, crm, demo_companies, deposits, founder_calls, founder_digest, funnel, health, holds, holidays, missed_calls, nudges, offsite, ops, period_end, recovery, reorders, restock, samples, trust, unfinished
+from . import altegio, api, billing, broadcasts, business_os, cash, confirm, crm, demo_companies, deposits, founder_calls, founder_digest, funnel, health, holds, holidays, missed_calls, nudges, offsite, ops, period_end, recovery, reorders, restock, samples, trust, unfinished
 from . import gaps as empty_slots
 from . import weekly_review
 from .db import free, new_session
@@ -226,13 +226,15 @@ def weekly_report_text(session: Session, business: Business, now_utc: datetime) 
         f"Ответил {st['conversations']} клиентам, из них {st['off_hours_conversations']} — в нерабочее время, когда никого не было на месте.",
     ]
     parts = []
+    place = get_pack(business.niche).books_places  # a café's or a karaoke's tables and rooms: «брони», as its staff notes say
     if st["bookings"]:
-        parts.append(f"записей {st['bookings']} (ночью и в выходные: {st['off_hours_bookings']})")
+        parts.append(f"{'броней' if place else 'записей'} {st['bookings']} (ночью и в выходные: {st['off_hours_bookings']})")
     if st["stays"]:
         what = f"броней {get_pack(business.niche).stay_noun}"
         parts.append(f"{what} {st['stays']} (ночью и в выходные: {st['off_hours_stays']})")
     if st["requests"]:
-        parts.append(f"заявок на запись {st['requests']}" if get_pack(business.niche).has("booking") else f"заявок {st['requests']}")
+        what = "заявок на бронь" if place else "заявок на запись" if get_pack(business.niche).has("booking") else "заявок"
+        parts.append(f"{what} {st['requests']}")
     if st["orders"]:
         parts.append(f"заказов {st['orders']}")
     if st["qualified"]:
@@ -516,6 +518,10 @@ def run_due_jobs(session: Session, rt: Runtime, business: Business, now_utc: dat
         client = rt.crm(business)
         return crm.push_due(session, client, business, now_utc, rt.settings.public_base_url) if client is not None else None
 
+    def push_business_os():
+        client = rt.business_os(business)
+        return business_os.push_due(session, client, business, now_utc, rt.settings.public_base_url) if client is not None else None
+
     if not business.bot_enabled:
         # the AI is off, but the booking page still books (joop/page_booking.py): its bookings are reminded, staff
         # get the morning summary and partners their webhooks; nothing that speaks to customers for the AI
@@ -537,6 +543,7 @@ def run_due_jobs(session: Session, rt: Runtime, business: Business, now_utc: dat
     step("broadcast", lambda: broadcasts.send_due(session, rt, business, now_utc))
     step("reviews", lambda: send_review_requests(session, rt, business, now_utc))
     step("crm", push_crm)
+    step("business_os", push_business_os)
     step("webhooks", lambda: api.send_due(session, rt.http, business, now_utc))
     step("altegio", lambda: sync_altegio(session, rt, business, now_utc) if altegio.due(business, now_utc) else None)
     step("instagram_token", lambda: refresh_instagram_token(rt, business, now_utc))

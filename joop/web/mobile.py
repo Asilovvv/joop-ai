@@ -770,7 +770,8 @@ def mobile_customers(request: Request, q: str = "", tag: str = ""):
             return _fail(401, "Войдите заново.")
         rows = customers.listing(s, who.business, q.strip()[:60], tag.strip()[:60], staff_id=who.master_staff_id)
         everyone = rows if not (q.strip() or tag.strip()) else customers.listing(s, who.business, staff_id=who.master_staff_id)
-        return {"customers": [customer_json(c) for c in rows[:CUSTOMERS]], "total": len(rows),
+        counts = customers.counted(get_pack(who.business.niche))
+        return {"customers": [customer_json(c, counts) for c in rows[:CUSTOMERS]], "total": len(rows),
                 "tags": sorted({t for c in everyone for t in c.tag_list})}
 
 
@@ -784,7 +785,7 @@ def mobile_customer(request: Request, key: str):
         if card is None:
             return _fail(404, "Клиент не найден.")
         upcoming = card.upcoming
-        return {"customer": {**customer_json(card), "rating": card.rating,
+        return {"customer": {**customer_json(card, customers.counted(get_pack(who.business.niche))), "rating": card.rating,
                              "upcoming": _booking(s, upcoming) if upcoming else None,
                              "bookings": [_booking(s, b) for b in card.bookings[:CARD_BOOKINGS]],
                              "stays": [_stay(s, st) for st in card.stays[:CARD_BOOKINGS]],  # a hotel's, a car hire's, a hall's

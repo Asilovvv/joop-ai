@@ -128,13 +128,29 @@ class Item:
     note: str
 
 
-def due_items(session: Session, business: Business, now_utc: datetime, base: str = "") -> list[Item]:
-    """New bookings, requests and orders to send; the panel's test chat stays out of the CRM."""
+@dataclass
+class Entry:
+    """A booking, request or order the AI took, in no CRM's format: amoCRM (here) and Business OS
+    (joop/business_os.py) send the same entries, each keeping its own deal id on the row."""
+
+    row: Any  # Booking, Lead or Order
+    kind: str  # booking | lead | order
+    title: str
+    customer: str
+    phone: str
+    amount: int  # som; 0 = not known
+    tags: list[str]
+    note: str
+    channel: str  # telegram | whatsapp | instagram | web | ""
+
+
+def entries(session: Session, business: Business, now_utc: datetime, base: str = "", marker: str = "crm_id") -> list[Entry]:
+    """New bookings, requests and orders whose `marker` field (the CRM's deal id) is still empty; the panel's test chat
+    stays out of every CRM."""
     since = now_utc - LOOK_BACK
-    pipeline = business.crm_pipeline_id
     books = get_pack(business.niche).has("booking")  # a request where no visit is booked is not «на запись»
-    items: list[Item] = []
-    for b in session.exec(select(Booking).where(Booking.business_id == business.id, Booking.crm_id == "",
+    found: list[Entry] = []
+    for b in session.exec(select(Booking).where(Booking.business_id == business.id, getattr(Booking, marker) == "",
                                                 Booking.source == "ai", Booking.created_at >= since,
                                                 not_test(Booking, business.id)).order_by(Booking.id)).all():
         what = b.service or "приём"
@@ -145,18 +161,19 @@ def due_items(session: Session, business: Business, now_utc: datetime, base: str
         if b.status == "cancelled":
             lines.append("Запись уже отменена.")
         lines.append(_dialogue(base, b.conversation_id))
-        items.append(Item(b, _deal(f"Запись: {what} — {fmt_slot(b.start)}", b.customer_name, b.customer_phone, 0,
-                                   ["Joop AI", "запись"], pipeline), "\n".join(x for x in lines if x)))
-    for x in session.exec(select(Lead).where(Lead.business_id == business.id, Lead.crm_id == "", Lead.kind.in_(LEAD_KINDS),
-                                             Lead.created_at >= since, not_test(Lead, business.id)).order_by(Lead.id)).all():
+        found.append(Entry(b, "booking", f"Запись: {what} — {fmt_slot(b.start)}", b.customer_name, b.customer_phone, 0,
+                           ["Joop AI", "запись"], "\n".join(x for x in lines if x), b.channel))
+    for x in session.exec(select(Lead).where(Lead.business_id == business.id, getattr(Lead, marker) == "",
+                                             Lead.kind.in_(LEAD_KINDS), Lead.created_at >= since,
+                                             not_test(Lead, business.id)).order_by(Lead.id)).all():
         title = "Заявка" if x.kind == "request" and not books else LEAD_KINDS[x.kind]
         # the AI's summary of a request already opens with its kind («Заявка на запись: чистка…»): not twice
         named = x.summary if x.summary.startswith(title) else f"{title}: {x.summary or 'клиент'}"
         lines = [named, x.details, f"Канал: {CHANNELS.get(x.channel, x.channel)}" if x.channel else "",
                  _dialogue(base, x.conversation_id)]
-        items.append(Item(x, _deal(named[:120], x.customer_name, x.customer_phone, 0,
-                                   ["Joop AI", "заявка"], pipeline), "\n".join(v for v in lines if v)))
-    for o in session.exec(select(Order).where(Order.business_id == business.id, Order.crm_id == "",
+        found.append(Entry(x, "lead", named[:120], x.customer_name, x.customer_phone, 0, ["Joop AI", "заявка"],
+                           "\n".join(v for v in lines if v), x.channel))
+    for o in session.exec(select(Order).where(Order.business_id == business.id, getattr(Order, marker) == "",
                                               Order.created_at >= since, not_test(Order, business.id)).order_by(Order.id)).all():
         rows = session.exec(select(OrderLine).where(OrderLine.order_id == o.id)).all()
         lines = [f"{r.name} × {r.quantity}" for r in rows]
@@ -164,10 +181,17 @@ def due_items(session: Session, business: Business, now_utc: datetime, base: str
                   f"Время: {o.wanted_time}" if o.wanted_time else "", f"Комментарий: {o.comment}" if o.comment else "",
                   f"Итого: {o.total} сом" if o.total is not None else "Итог посчитает администратор: не у всех позиций точная цена",
                   _dialogue(base, o.conversation_id)]
-        items.append(Item(o, _deal(f"Заказ №{o.id}", o.customer_name, o.customer_phone, o.total or 0, ["Joop AI", "заказ"],
-                                   pipeline), "\n".join(v for v in lines if v)))
-    items.sort(key=lambda i: i.row.created_at)
-    return items[:BATCH]
+        found.append(Entry(o, "order", f"Заказ №{o.id}", o.customer_name, o.customer_phone, o.total or 0,
+                           ["Joop AI", "заказ"], "\n".join(v for v in lines if v), o.channel))
+    found.sort(key=lambda e: e.row.created_at)
+    return found[:BATCH]
+
+
+def due_items(session: Session, business: Business, now_utc: datetime, base: str = "") -> list[Item]:
+    """New bookings, requests and orders to send; the panel's test chat stays out of the CRM."""
+    pipeline = business.crm_pipeline_id
+    return [Item(e.row, _deal(e.title, e.customer, e.phone, e.amount, e.tags, pipeline), e.note)
+            for e in entries(session, business, now_utc, base)]
 
 
 def push_due(session: Session, client: AmoClient, business: Business, now_utc: datetime, base: str = "") -> dict[str, int]:
