@@ -41,7 +41,7 @@ class HomeShell extends StatefulWidget {
   /// How often the open app checks for new bookings, orders and requests; zero turns it off (tests).
   final Duration poll;
 
-  /// Today's date on the device; the server answers in the business's own time zone.
+  /// Today on the business's clock (core/clock.dart), whatever zone the phone is in.
   final DateTime today;
 
   @override

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../bloc/dialogue_cubit.dart';
 import '../bloc/load_status.dart';
+import '../core/clock.dart';
 import '../core/format.dart';
 import '../core/strings.dart';
 import '../data/joop_repository.dart';
@@ -197,9 +198,7 @@ class _DialogueState extends State<_Dialogue> {
 
 /// "14:30", or "пн, 16 ноя, 09:00" when the pause runs past today.
 String _until(DateTime until) {
-  final now = DateTime.now();
-  final today = until.year == now.year && until.month == now.month && until.day == now.day;
-  return today ? formatTime(until) : '${formatDay(until)}, ${formatTime(until)}';
+  return BusinessClock.isToday(until) ? formatTime(until) : '${formatDay(until)}, ${formatTime(until)}';
 }
 
 /// One message of a dialogue: the customer on the left, the AI and staff on the right.
