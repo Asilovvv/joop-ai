@@ -211,7 +211,7 @@ changed or sent, and every route that takes a row's number tells its own rows fr
 | `joop/unfinished.py` | One follow-up with two free times to a customer who asked and went quiet |
 | `joop/confirm.py` | "да" to the reminder confirms the visit; unconfirmed list for the morning summary; optional release |
 | `joop/deposits.py` | Prepayment after an AI booking: details and deadline, receipts to staff, release when unpaid |
-| `joop/broadcasts.py`, `joop/web/broadcasts.py` | Broadcasts to customer groups within channel rules, "стоп" to unsubscribe, batches in day hours |
+| `joop/broadcasts.py`, `joop/web/broadcasts.py` | Broadcasts to customer groups (by visits, stays or orders, as the sphere does) within channel rules, "стоп" to unsubscribe, batches in day hours |
 | **Platform** | |
 | `joop/web/app.py` | FastAPI app: the owner's panel and the channel webhooks |
 | `joop/samples.py` | Which rows are still the sign-up example (fictional prices, staff, answers): flagged on the dashboard, not counted as done |

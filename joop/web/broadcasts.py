@@ -25,11 +25,12 @@ def _books(business) -> bool:
 
 
 def _page(request: Request, s, b, form: dict | None = None, pv: broadcasts.Preview | None = None):
-    books = _books(b)
+    books, pack = _books(b), get_pack(b.niche)
     services = s.exec(select(Service).where(Service.business_id == b.id).order_by(Service.sort, Service.id)).all() if books else []
     history = s.exec(select(Broadcast).where(Broadcast.business_id == b.id).order_by(Broadcast.id.desc()).limit(20)).all()
-    return _render(request, "broadcasts.html", "broadcasts", b, segments=broadcasts.segments_for(books), services=services,
-                   history=history, label=broadcasts.segment_label, form=form or {"segment": "all", "days": broadcasts.LAPSED_DAYS},
+    return _render(request, "broadcasts.html", "broadcasts", b, segments=broadcasts.segments_for(pack), services=services,
+                   history=history, label=lambda h: broadcasts.segment_label(h, pack),
+                   form=form or {"segment": "all", "days": broadcasts.LAPSED_DAYS},
                    pv=pv, opted_out=broadcasts.opted_out_count(s, b), footer=broadcasts.FOOTER, footer_ky=broadcasts.FOOTER_KY,
                    hours=broadcasts.SEND_HOURS, max_text=broadcasts.MAX_TEXT, linked=bool(alert_chats(b)))
 
@@ -58,12 +59,12 @@ def _broadcasts_post(request: Request, data):
         "text": str(data.get("text", "")).strip()[:broadcasts.MAX_TEXT],
         "text_ky": str(data.get("text_ky", "")).strip()[:broadcasts.MAX_TEXT],
     }
-    arg = form["days"] if segment == "lapsed" else form["service"] if segment == "service" else ""
+    arg = form["days"] if segment in broadcasts.LAPSING else form["service"] if segment == "service" else ""
     action, now = str(data.get("action", "preview")), utcnow()
     with new_session() as s:
         b = _business(s, request)
         if action == "send":
-            item, error = broadcasts.start(s, b, form["text"], form["text_ky"], segment, arg, _books(b), now)
+            item, error = broadcasts.start(s, b, form["text"], form["text_ky"], segment, arg, get_pack(b.niche), now)
             if item is None:
                 _flash(request, error, "error")
                 return _page(request, s, b, form, broadcasts.preview(s, b, segment, arg, now))
