@@ -22,6 +22,7 @@ from sqlalchemy import func
 from sqlmodel import Session, select
 
 from .followups import _kyrgyz, _service_for, can_write, deliver_to_chat, invited_lately
+from .niches import get_pack
 from .models import Booking, Business, Conversation, Service, Slot, Staff
 from . import samples
 from .slots import free_slots, lead_for
@@ -87,11 +88,17 @@ def _text(business: Business, name: str, service: str, staff: str, slots: list[t
     times = " или ".join(fmt_slot(at) for at, _ in slots)
     who = staff or (slots[0][1] if slots else "")
     title = business.name if "«" in business.name else f"«{business.name}»"
-    if kyrgyz:
+    place = get_pack(business.niche).books_places  # a table or a room: «бронь», and no master at it
+    if kyrgyz:  # not «салонунда … чеберде»: a clinic is no salon, a karaoke room no master. проверить носителю
         head = f"Саламатсызбы, {name}! " if name else "Саламатсызбы! "
-        return (head + f"{title} салонунда{(' ' + who + ' чеберде') if who else ''} бош убакыт бар: {times}. "
-                + (f"«{service}» кызматына жазып коёюнбу? " if service else "Жазып коёюнбу? ") + "«Ооба» деп же башка ыңгайлуу убакытты жазыңыз.")
+        ask = ("Сизге брондоп коёюнбу? " if place
+               else f"«{service}» кызматына жазып коёюнбу? " if service else "Жазып коёюнбу? ")
+        return (head + f"{title}{(' — ' + who) if who else ''}: бош убакыт бар — {times}. " + ask
+                + "«Ооба» деп же башка ыңгайлуу убакытты жазыңыз.")
     head = f"Здравствуйте, {name}! " if name else "Здравствуйте! "
+    if place:
+        return (head + f"В {title} есть свободное время{(' — ' + who) if who else ''}: {times}. "
+                + "Забронировать для вас? Напишите «да» или другое удобное время.")
     return (head + f"В {title} есть свободное время{(' у ' + who) if who else ''}: {times}. "
             + (f"Записать вас на «{service}»? " if service else "Записать вас? ") + "Напишите «да» или другое удобное время.")
 

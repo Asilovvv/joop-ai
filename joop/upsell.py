@@ -83,18 +83,22 @@ def capture(session: Session, conv: Conversation, text: str, now_utc: datetime) 
         return None  # the AI asked something else since: this "да" answers that
     kyrgyz = answer in {"ооба", "макул", "кошуңуз", "кошуп коюңуз", "ооба кошуңуз", "болот", "жок", "керек эмес", "жок рахмат"} \
         or is_kyrgyz_message(text)
+    business = session.get(Business, booking.business_id)
+    place = bool(business) and get_pack(business.niche).books_places  # a table or a room: «бронь», as the offer said
     if answer in NO:
         booking.upsell_status = "declined"
         session.add(booking)
+        if place:  # проверить носителю: «брондоо ошол бойдон калат»
+            return ("Макул, брондоо ошол бойдон калат." if kyrgyz else "Хорошо, бронь остаётся как есть."), ""
         return ("Макул, жазылуу ошол бойдон калат." if kyrgyz else "Хорошо, запись остаётся как есть."), ""
     booking.upsell_status = "accepted"
     booking.service = f"{booking.service} + {booking.upsell_service}"[:200]
     session.add(booking)
     when = fmt_slot(booking.start)
     reply = (f"Кошуп койдум: «{booking.upsell_service}», {when}. Күтөбүз!" if kyrgyz
-             else f"Добавила «{booking.upsell_service}» к вашей записи на {when}. Ждём вас!")
+             else f"Добавила «{booking.upsell_service}» к вашей {'брони' if place else 'записи'} на {when}. Ждём вас!")
     note = (f"Допродажа: {booking.customer_name}, {booking.customer_phone} добавил(а) «{booking.upsell_service}» "
-            f"(+{_price(booking.upsell_price)} сом) к записи {when}"
+            f"(+{_price(booking.upsell_price)} сом) к {'брони' if place else 'записи'} {when}"
             + (f", {booking.staff_name}" if booking.staff_name else "") + ". Проверьте, хватает ли времени.")
     return reply, note
 
