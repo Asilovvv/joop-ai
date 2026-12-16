@@ -69,7 +69,9 @@ Every call after sign-in sends `Authorization: Bearer <token>`.
 - **Credentials** are the panel's: the company login (or the phone from sign-up) and its password, or a staff
   member's own login. Failed attempts share the panel's limit: 5 per address, then 15 minutes.
 - **The token** is signed with `SESSION_SECRET` and is not stored. It lives 30 days and carries the last characters of
-  the password hash, so a new password, or switching a staff login off, ends it at once.
+  the password hashes it was issued under: the company's, and a staff login's own beside it. So a new company password
+  ends every token of the business at once, the staff's too, as it ends every panel session; a staff login's new
+  password, or switching the login off, ends that login's.
 - **Rights** follow the panel: a master's login sees and cancels only her own bookings and has no orders or requests
   (403). Settings, channels and payment stay in the panel.
 - **Language**: the app sends `Accept-Language: ky` or `ru`, its own language. The server writes in it what it words

@@ -4,8 +4,9 @@ The app signs in with the same credentials as the panel: the company login and i
 staff member's own login and password (PanelUser). It gets a signed token and sends it as `Authorization: Bearer`.
 
 The token is not stored on the server: it is signed with the session secret and carries the business, the staff
-login (0 for the owner) and the last 16 characters of the password hash, so a new password ends every token issued
-before it, the same way it ends panel sessions. A token lives TOKEN_DAYS days.
+login (0 for the owner) and the ends of the password hashes it was issued under — the company's, and a staff login's
+own beside it. So a new company password ends every token of the business, the staff's too, and a staff login's new
+password ends that login's: the same way they end panel sessions (app.py: _business). A token lives TOKEN_DAYS days.
 
 What a login may do follows the panel: a master's login (PanelUser.staff_id) sees and cancels only her own bookings;
 the owner and ordinary staff see the whole business. Settings, channels and payment stay in the panel.
@@ -140,7 +141,10 @@ def _fail(status: int, text: str) -> JSONResponse:
 
 
 def _fingerprint(business: Business, user: PanelUser | None) -> str:
-    return (user.password_hash if user else business.admin_password_hash)[-16:]
+    """What a token keeps of the passwords it was issued under. A staff member's token kept only her own, so the app
+    stayed signed in after the owner changed the company password — the step that signs everyone out of the panel."""
+    company = business.admin_password_hash[-16:]
+    return company + user.password_hash[-16:] if user else company
 
 
 def _signed_in(s: Session, request: Request) -> Who | None:
@@ -480,12 +484,12 @@ def mobile_try(request: Request):
 
 @router.post("/api/mobile/try")
 def mobile_try_send(request: Request, body: TryIn):
-    if not body.text.strip():
-        return _fail(422, "Напишите сообщение.")
     with new_session() as s:
-        who, denied = _owner_only(s, request)
+        who, denied = _owner_only(s, request)  # who is asking comes before what was sent
         if denied:
             return denied
+        if not body.text.strip():
+            return _fail(422, "Напишите сообщение.")
         business_id = who.business.id
     sent = try_chat.send(_rt(request), business_id, body.text, _base_url(request))
     with new_session() as s:
@@ -888,7 +892,9 @@ def mobile_schedule(request: Request, day: str = ""):
                                    "customer": booked[x.id].customer_name if x.id in booked and x.seats == 1 else ""}
                                   for x in slots]})
         # nobody has a time on this day: is there one ahead at all? If not, the app says why («Окна» after sign-up)
-        why = "" if any(row["slots"] for row in out) else why_nothing_ahead(s, b.id, now, exclude_staff=hidden, any_time=True)
+        # (not for a salon on Altegio: Joop holds a week of its times, «none ahead» would be said about that week)
+        why = "" if any(row["slots"] for row in out) or b.altegio_location_id else why_nothing_ahead(
+            s, b.id, now, exclude_staff=hidden, any_time=True)
         return {"day": chosen.isoformat(), "why": why, "staff": out}
 
 
@@ -1023,9 +1029,11 @@ def mobile_slots(request: Request, day: str = ""):
             return _fail(400, "day: нужна дата в виде 2026-11-20, не дальше трёх лет от сегодня.")
         now_local = now.replace(tzinfo=None)
         found = _free(s, who, first, now_local)
-        # nothing on this day: is there anything on another one? If not, the app says why and where times are opened
-        why = "" if found else why_nothing_ahead(s, who.business.id, now_local, staff_id=who.master_staff_id,
-                                                  exclude_staff=example_staff_ids(s, who.business))
+        # nothing on this day: is there anything on another one? If not, the app says why and where times are opened.
+        # Not for a salon on Altegio: Joop holds a week of its free times (altegio.SYNC_DAYS), so «none ahead» would
+        # be said about that week alone, and of a day beyond it; the day's own «no free time» stays true.
+        why = "" if found or who.business.altegio_location_id else why_nothing_ahead(
+            s, who.business.id, now_local, staff_id=who.master_staff_id, exclude_staff=example_staff_ids(s, who.business))
         return {"day": first.isoformat(), "why": why, "slots": [
             {"id": slot.id, "start_local": slot.start.isoformat(timespec="seconds"), "staff_id": member.id,
              "staff": member.name, "seats_left": seats_left(slot), "seats": slot.seats}
@@ -1960,16 +1968,16 @@ def mobile_job_change(request: Request, item_id: int, body: JobChangeIn, q: str 
     from .. import jobs, samples
     from .jobs import _date
 
-    if body.status not in jobs.STATUSES:
-        return _fail(400, "Нет такого статуса.")
     with new_session() as s:
-        who, denied = _jobs_business(s, request)
+        who, denied = _jobs_business(s, request)  # who is asking, then whose job it is, then what was sent
         if denied:
             return denied
         b = who.business
         job = s.get(Job, item_id)
         if job is None or job.business_id != b.id:
             return _fail(404, "Заказ не найден.")
+        if body.status not in jobs.STATUSES:
+            return _fail(400, "Нет такого статуса.")
         became_ready = body.status == "ready" and job.status != "ready"
         job.status, job.note, job.price = body.status, body.note.strip()[:300], body.price.strip()[:60]
         job.ready_by = _date(body.ready_by) if body.ready_by.strip() else job.ready_by
