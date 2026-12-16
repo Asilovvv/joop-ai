@@ -172,11 +172,11 @@ class StaysCubit extends Cubit<WorkState<Stay>> {
   Future<void> cancel(Stay stay) async {
     emit(state.copyWith(busyId: stay.id));
     try {
-      final done = await _repository.cancelStay(stay.id);
+      final (done, told) = await _repository.cancelStay(stay.id);
       emit(state.copyWith(
         items: [for (final x in state.items) x.id == stay.id ? done : x],
         clearBusy: true,
-        notice: S.current.stayCancelled(kind),
+        notice: S.current.stayCancelled(kind, told),
       ));
     } on ApiException catch (e) {
       emit(state.copyWith(clearBusy: true, error: e.message));

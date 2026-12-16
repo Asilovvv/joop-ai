@@ -690,7 +690,8 @@ class S {
   final String Function(String who) cancelStayQuestion;
 
   /// After a cancel: what is free again, and that staff tell the customer (the panel says the same).
-  final String Function(String kind) stayCancelled;
+  /// After a cancel, by kind; `told`: the customer got a word in the chat they booked in.
+  final String Function(String kind, bool told) stayCancelled;
   final String stayCancelledTag;
 
   /// «Забронировать»: a guest who phoned or walked in.
@@ -1938,18 +1939,26 @@ String _ruGuests(int n) => 'гостей: $n';
 String _kyGuests(int n) => 'конок саны: $n';
 String _ruCancelStayQuestion(String who) => who.isEmpty ? 'Отменить бронь?' : 'Отменить бронь: $who?';
 String _kyCancelStayQuestion(String who) => who.isEmpty ? 'Брондоону жокко чыгарасызбы?' : '$who: брондоону жокко чыгарасызбы?';
-String _ruStayCancelled(String kind) => switch (kind) {
-      'hall' => 'Бронь отменена, зал на эту дату снова свободен. Клиенту сообщите сами.',
-      'car' => 'Бронь отменена, машина на эти даты снова свободна. Клиенту сообщите сами.',
-      'yurt' => 'Бронь отменена, юрта на эти даты снова свободна. Гостю сообщите сами.',
-      _ => 'Бронь отменена, номер на эти даты снова свободен. Гостю сообщите сами.',
-    };
-String _kyStayCancelled(String kind) => switch (kind) {
-      'hall' => 'Брон жокко чыгарылды, зал бул күнгө кайра бош. Кардарга өзүңүз билдириңиз.',
-      'car' => 'Брон жокко чыгарылды, унаа бул күндөргө кайра бош. Кардарга өзүңүз билдириңиз.',
-      'yurt' => 'Брон жокко чыгарылды, боз үй бул күндөргө кайра бош. Конокко өзүңүз билдириңиз.',
-      _ => 'Брон жокко чыгарылды, бөлмө бул күндөргө кайра бош. Конокко өзүңүз билдириңиз.',
-    };
+String _ruStayCancelled(String kind, bool told) {
+  final freed = switch (kind) {
+    'hall' => 'зал на эту дату снова свободен. Клиенту',
+    'car' => 'машина на эти даты снова свободна. Клиенту',
+    'yurt' => 'юрта на эти даты снова свободна. Гостю',
+    _ => 'номер на эти даты снова свободен. Гостю',
+  };
+  return 'Бронь отменена, $freed ${told ? 'написали в чат.' : 'сообщите сами: написать из Joop нельзя.'}';
+}
+
+String _kyStayCancelled(String kind, bool told) {
+  final freed = switch (kind) {
+    'hall' => 'зал бул күнгө кайра бош. Кардарга',
+    'car' => 'унаа бул күндөргө кайра бош. Кардарга',
+    'yurt' => 'боз үй бул күндөргө кайра бош. Конокко',
+    _ => 'бөлмө бул күндөргө кайра бош. Конокко',
+  };
+  // check with a native speaker: «чатка жазылды»
+  return 'Брон жокко чыгарылды, $freed ${told ? 'чатка жазылды.' : 'өзүңүз билдириңиз: Joopтон жазуу мүмкүн эмес.'}';
+}
 String _ruStaysCount(int n) => 'Действующих броней: $n';
 String _kyStaysCount(int n) => 'Күчүндөгү брондор: $n';
 String _ruDays(int n) => 'дней: $n';
