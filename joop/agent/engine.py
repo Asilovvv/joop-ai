@@ -847,6 +847,12 @@ def _handle_echo(
     return Outcome(skipped="staff_reply")
 
 
+def greeting_text(business: Business) -> str:
+    """The /start greeting with the company's name in place of «{name}». Only that one placeholder: an owner's text
+    with other braces («Пишите {имя} и телефон», «скидка {до 20%}») broke `str.format` and /start answered nothing."""
+    return (business.greeting or default_greeting(get_pack(business.niche))).replace("{name}", business.name)
+
+
 def _handle_command(
     session: Session, business: Business, conv: Conversation, incoming: IncomingMessage, text: str, now: datetime, off: bool,
     base_url: str = "",
@@ -854,7 +860,7 @@ def _handle_command(
     command, _, argument = text.partition(" ")
     command = command.split("@", 1)[0].lower()
     if command == "/start":
-        reply = (business.greeting or default_greeting(get_pack(business.niche))).format(name=business.name)
+        reply = greeting_text(business)
         if free_plan.is_free(get_subscription(session, business.id)):  # on Telegram this greeting is the first contact
             reply = free_plan.with_signature(reply, base_url, False, business.slug)
         _add_message(session, business, conv, "ai", reply, now, off)
