@@ -17,7 +17,7 @@ without the twins the app falls back to the phone's zone, as before.
 | `GET /api/mobile/me` | the business and the person behind the token |
 | `GET /api/mobile/summary` | active bookings today, tomorrow and in 7 days, the next visit, and `period`: the line about the end of the trial or paid month (shown above every tab); `ai`: whether customers get the AI's answers right now, as the panel's first chip says it — `ok`, `off` (the owner's switch), `stopped` (payment: `period` says it), `down` (the model fails for everyone); the app shows `off` and `down` above every tab |
 | `GET /api/mobile/bookings?day=YYYY-MM-DD&days=N` | bookings of `N` days (1–31) from `day`, the business's local date |
-| `POST /api/mobile/bookings/{id}/cancel` | cancels a booking and frees its time, the same code as the panel's button |
+| `POST /api/mobile/bookings/{id}/cancel` | cancels a booking and frees its time, the same code as the panel's button; the customer is told in the chat they booked in where the channel lets the business write first, and only of a visit still ahead (`told`); `waitlist_offered`: how many on the waiting list were offered the time |
 | `GET /api/mobile/orders` | open orders, newest first, then the last 30 closed; each with its next steps |
 | `POST /api/mobile/orders/{id}/status` | `{"status"}`: the next step, the same code as the panel (stock back on cancel, the customer told) |
 | `GET /api/mobile/leads` | new requests, then the last 30 done |

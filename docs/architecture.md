@@ -211,7 +211,7 @@ changed or sent, and every route that takes a row's number tells its own rows fr
 | `joop/unfinished.py` | One follow-up with two free times to a customer who asked and went quiet |
 | `joop/confirm.py` | "да" to the reminder confirms the visit; unconfirmed list for the morning summary; optional release |
 | `joop/deposits.py` | Prepayment after an AI booking: details and deadline, receipts to staff, release when unpaid |
-| `joop/broadcasts.py`, `joop/web/broadcasts.py` | Broadcasts to customer groups within channel rules, "стоп" to unsubscribe, batches in day hours |
+| `joop/broadcasts.py`, `joop/web/broadcasts.py` | Broadcasts to customer groups (by visits, stays or orders, as the sphere does) within channel rules, "стоп" to unsubscribe, batches in day hours |
 | **Platform** | |
 | `joop/web/app.py` | FastAPI app: the owner's panel and the channel webhooks |
 | `joop/samples.py` | Which rows are still the sign-up example (fictional prices, staff, answers): flagged on the dashboard, not counted as done |
@@ -242,7 +242,7 @@ changed or sent, and every route that takes a row's number tells its own rows fr
 | `joop/crypto.py`, `joop/security.py` | Channel tokens encrypted at rest; password hashing |
 | `joop/migrations/` | Alembic migrations, run on start |
 | **Quality** | |
-| `tests/` | 1894 tests with a frozen clock (`timeutil.clock`), with a fake model, fake channels and a fake Altegio API |
+| `tests/` | 1913 tests with a frozen clock (`timeutil.clock`), with a fake model, fake channels and a fake Altegio API |
 | `eval/` | Scripted dialogues on the real model; results on the `eval-results` branch |
 | `scripts/record_demo.py` | The demo walk-through recorded as a captioned MP4 on a server of its own and the real model; refuses to film a broken flow or a stand-in as the AI (workflow `demo-video.yml`, by hand) |
 | `eval/coverage.py` | Which of today's dialogues the real model has ever answered (from the result files of the `eval-results` branch), and stored runs by language: the numbers the README and the slides quote |
