@@ -13,9 +13,11 @@
       <select name="segment" id="segment">
         {% for key, title in segments.items() %}<option value="{{ key }}" {{ 'selected' if form.segment == key }}>{{ title }}</option>{% endfor %}
       </select></label>
-    {% if 'lapsed' in segments %}
-    <label data-for="lapsed">Не были больше, дней
+    {% if 'lapsed' in segments or 'lapsed_order' in segments %}
+    <label data-for="lapsed lapsed_order">{{ 'Не были или не заказывали' if 'lapsed' in segments and 'lapsed_order' in segments else 'Не заказывали' if 'lapsed_order' in segments else 'Не были' }} больше, дней
       <input name="days" type="number" min="7" max="730" value="{{ form.days }}"></label>
+    {% endif %}
+    {% if 'service' in segments %}
     <label data-for="service">Услуга
       <select name="service">
         {% for sv in services %}<option value="{{ sv.name }}" {{ 'selected' if form.service == sv.name }}>{{ sv.name }}</option>{% endfor %}
@@ -23,9 +25,10 @@
     {% endif %}
   </div>
   <label>Текст
-    <textarea name="text" rows="5" maxlength="{{ max_text }}" placeholder="Здравствуйте! На этой неделе скидка 20% на чистку зубов. Ответьте на это сообщение — подберём время.">{{ form.text }}</textarea></label>
+    {% set reply_to = 'оформим заказ' if pack.promise == 'order' else 'подберём даты' if pack.promise == 'stay' else 'подберём время' if pack.promise == 'booking' else 'расскажем подробнее' %}
+    <textarea name="text" rows="5" maxlength="{{ max_text }}" placeholder="Здравствуйте! На этой неделе скидка 20%. Ответьте на это сообщение — {{ reply_to }}.">{{ form.text }}</textarea></label>
   <label>Текст на кыргызском — необязательно. Его получат те, кто пишет вам по-кыргызски
-    <textarea name="text_ky" rows="4" maxlength="{{ max_text }}" placeholder="Саламатсызбы! Ушул жумада тиш тазалоого 20% арзандатуу. Жооп жазыңыз — ыңгайлуу убакыт тандайбыз.">{{ form.text_ky }}</textarea></label>
+    <textarea name="text_ky" rows="4" maxlength="{{ max_text }}" placeholder="Саламатсызбы! Ушул жумада 20% арзандатуу. Жооп жазыңыз.">{{ form.text_ky }}</textarea></label>
   <p class="muted small">В конце добавится: «{{ footer }}» (по-кыргызски: «{{ footer_ky }}»).</p>
   {% if pv %}
   <div class="stats">
@@ -62,7 +65,7 @@
 (function () {
   var seg = document.getElementById('segment');
   function show() {
-    document.querySelectorAll('[data-for]').forEach(function (el) { el.hidden = el.getAttribute('data-for') !== seg.value; });
+    document.querySelectorAll('[data-for]').forEach(function (el) { el.hidden = el.getAttribute('data-for').split(' ').indexOf(seg.value) < 0; });
   }
   seg.addEventListener('change', show);
   show();
