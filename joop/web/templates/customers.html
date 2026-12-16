@@ -3,7 +3,7 @@
 {% block content %}
 <section class="stack">
   <h1>Клиенты</h1>
-  <p class="muted">Карточки собирает ИИ из записей, заказов и диалогов — вести ничего не нужно. Человек добавляет только заметку и теги. Клиент — это телефон; чаты без телефона показаны по имени из мессенджера.</p>
+  <p class="muted">Карточки собирает ИИ из {{ (['диалогов'] + pack.results('gen'))|joined }} — вести ничего не нужно. Человек добавляет только заметку и теги. Клиент — это телефон; чаты без телефона показаны по имени из мессенджера.</p>
   <form method="get" action="/panel/customers" class="row">
     <input name="q" value="{{ q }}" placeholder="Имя или телефон">
     {% if tags %}<select name="tag"><option value="">Все теги</option>{% for t in tags %}<option value="{{ t }}"{% if t == tag %} selected{% endif %}>{{ t }}</option>{% endfor %}</select>{% endif %}
@@ -28,6 +28,6 @@
     </tr>
     {% endfor %}
   </table></div>
-  {% else %}<p class="muted">Пока никого: карточки появятся с первыми диалогами и записями.</p>{% endif %}
+  {% else %}<p class="muted">Пока никого: карточки появятся с первыми диалогами.</p>{% endif %}
 </section>
 {% endblock %}
