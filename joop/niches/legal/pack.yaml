@@ -5,6 +5,7 @@ catalog_item: услуга
 resource_label: Специалисты
 resource_item: специалист
 outcomes: [booking, request, lead, handoff]
+features: [deals]
 lead_fields: [форма бизнеса (ИП или ОсОО), налоговый режим, сколько сотрудников, сколько операций в месяц, "что нужно: учёт, отчётность, кадры"]
 lead_label: Заявка на бухгалтерское сопровождение
 rules:

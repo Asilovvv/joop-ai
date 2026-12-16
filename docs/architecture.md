@@ -227,6 +227,7 @@ changed or sent, and every route that takes a row's number tells its own rows fr
 | `joop/stock.py` | Stock for goods sold in the chat: the order checks the count, takes it, returns it on cancel, takes the item off sale at zero, warns at the minimum; recount = inventory with history; an item is deleted with its history and its waiting customers (`delete_item`) |
 | `joop/cash.py` | Visit payments (amount pre-filled from the price list, method) and the day's/month's cash by method, master and service; a line in the morning summary |
 | `joop/funnel.py` | Sales funnel for requests (new → contacted → booked → visited / lost) moved from bookings, orders and staff replies; 30-day conversions |
+| `joop/deals.py`, `joop/web/deals.py` | Deals for long sales: a board of stages per business (open, won, lost), deals moved by people (drag or list), sums per currency by code, history of every change; requests become deals with one click, never from a test chat; the AI never reads them |
 | `joop/customers.py` | Customer cards assembled from bookings, orders and dialogues by phone; notes and tags; CSV export |
 | `joop/stories.py` | Instagram stories for Joop's own account: slide texts, rendered by `story.html` at 1080 × 1920, exported by `scripts/export_stories.py` |
 | `joop/annual.py` | The year offer at the end of the second paid month: who is due, the text in their numbers, the console reminder |
@@ -241,7 +242,7 @@ changed or sent, and every route that takes a row's number tells its own rows fr
 | `joop/crypto.py`, `joop/security.py` | Channel tokens encrypted at rest; password hashing |
 | `joop/migrations/` | Alembic migrations, run on start |
 | **Quality** | |
-| `tests/` | 1761 tests with a frozen clock (`timeutil.clock`), with a fake model, fake channels and a fake Altegio API |
+| `tests/` | 1780 tests with a frozen clock (`timeutil.clock`), with a fake model, fake channels and a fake Altegio API |
 | `eval/` | Scripted dialogues on the real model; results on the `eval-results` branch |
 | `scripts/record_demo.py` | The demo walk-through recorded as a captioned MP4 on a server of its own and the real model; refuses to film a broken flow or a stand-in as the AI (workflow `demo-video.yml`, by hand) |
 | `eval/coverage.py` | Which of today's dialogues the real model has ever answered (from the result files of the `eval-results` branch), and stored runs by language: the numbers the README and the slides quote |

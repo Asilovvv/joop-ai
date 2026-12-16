@@ -5,6 +5,7 @@ catalog_item: изделие
 resource_label: Менеджеры
 resource_item: менеджер
 outcomes: [order, lead, handoff]
+features: [deals]
 order_modes: [pickup, delivery]
 lead_fields: [что изготовить (футболки, кружки, ручки, ежедневники), сколько штук, что нанести (логотип, надпись) и куда, к какому сроку, для какой компании или к какому событию]
 lead_label: Заявка на тираж
