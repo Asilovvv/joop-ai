@@ -177,9 +177,11 @@ def checklist(s: Session, b: Business, now) -> list[dict[str, Any]]:
     paid, free = code == "active", code == "free"
     example = samples.left(s, b).services
     on_altegio = bool(b.altegio_location_id)
-    if on_altegio:  # the price list is Altegio's: what the sync brought counts; typed rows are switched off by it
+    if on_altegio:  # the price list is Altegio's: what the sync brought counts (not what was removed there since);
+        # typed rows are switched off by it
         services = s.exec(select(func.count()).select_from(Service).where(Service.business_id == b.id,
-                                                                          Service.external_id != "")).one()
+                                                                          Service.external_id != "",
+                                                                          Service.available == True)).one()  # noqa: E712
         example = []
     pack = get_pack(b.niche)
     label = pack.catalog_label
@@ -213,9 +215,13 @@ def checklist(s: Session, b: Business, now) -> list[dict[str, Any]]:
          "hint": ("Осталось указать: " + ", ".join(missing) + ". " if missing else "")
                  + "ИИ отвечает только тем, что здесь написано."},
         {"done": services > 0 and not example, "count": services, "example_count": len(example), "altegio": on_altegio,
-         "title": f"{label}: {services}" + (f", из них пример: {len(example)}" if example else ""), "href": "/panel/services", "key": "prices",
+         "title": f"{label}: {services}" + (f", из них пример: {len(example)}" if example else ""), "key": "prices",
+         # before the first sync there is nothing to replace: the price list comes with «Обновить сейчас» in «Каналах»
+         "href": "/panel/channels#altegio" if on_altegio and not services else "/panel/services",
+         **({"action": "Загрузить прайс из Altegio"} if on_altegio and not services else {}),
          # what is true of these prices: the sign-up example's are hidden from customers; one's own are what the AI says
-         "hint": "Прайс приходит из Altegio: услуги и цены меняйте там — Joop подхватит изменения сам." if on_altegio else
+         "hint": ("Прайс приходит из Altegio: услуги и цены меняйте там — Joop подхватит изменения сам." if services else
+                  "Прайс приходит из Altegio и ещё не загружен: нажмите «Обновить сейчас» в «Каналах».") if on_altegio else
                  "Мы добавили пример, чтобы тестовый чат отвечал сразу. Настоящим клиентам ИИ его не называет: замените"
                  " цены и названия на свои — кыргызские по желанию." if example else
                  "ИИ называет клиентам цены только отсюда. Цена изменилась — поменяйте её здесь, и ИИ сразу ответит по-новому."
