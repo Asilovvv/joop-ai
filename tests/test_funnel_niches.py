@@ -71,6 +71,27 @@ def test_a_hotel_request_moves_to_a_stay_and_to_the_check_in(engine, settings, r
         assert word not in text, word
 
 
+
+def test_a_halls_event_is_over_only_the_day_after(engine, settings, rt):
+    """«Мероприятие прошло» on the morning of a wedding was untrue (review of 16 Dec): a hall's event counts from the
+    day after its date. A hotel guest still counts as checked in on the check-in day."""
+    bid = company("banquet")
+    today = date(2026, 11, 4)  # NOW_UTC in Bishkek
+    with db.new_session() as s:
+        hall = s.exec(select(Staff).where(Staff.business_id == bid)).first()
+        tonight, last_night = (lead_in_new_chat(s, bid, chat) for chat in ("1", "2"))
+        for lead, day in ((tonight, today), (last_night, today - timedelta(days=1))):
+            s.add(Stay(business_id=bid, staff_id=hall.id, room_name=hall.name, check_in=day, check_out=day + timedelta(days=1),
+                       conversation_id=lead.conversation_id, channel="telegram", created_at=NOW_UTC - timedelta(days=2)))
+        s.commit()
+        assert funnel.advance(s, s.get(Business, bid), NOW_UTC) == 3  # both booked, one of them over
+        s.commit()
+        stages = {x.summary: x.stage for x in s.exec(select(Lead).where(Lead.business_id == bid)).all()}
+        assert stages == {"заявка 1": "booked", "заявка 2": "visited"}
+    text = page(settings, rt, "banquet")
+    assert "Мероприятие прошло" in text and "прошёл день мероприятия без отмены" in text
+    assert "наступил день мероприятия" not in text
+
 def test_an_order_moves_on_when_it_is_done(engine, settings, rt):
     bid = company("customgoods")
     with db.new_session() as s:
