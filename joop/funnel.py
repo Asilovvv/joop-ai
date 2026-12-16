@@ -71,8 +71,9 @@ def words(pack: Pack) -> Words:
     if pack.has("stay"):
         came, day = {"car": ("Забрал машину", "выдачи машины"),
                      "hall": ("Мероприятие прошло", "мероприятия")}.get(pack.stay_kind, ("Заселился", "заезда"))
+        when = f"прошёл день {day}" if pack.by_day else f"наступил день {day}"  # an event is over the day after
         return Words("Забронировал", came, "заявок стали бронью", f"броней дошли до {day}",
-                     f"появилась бронь — «забронировал», наступил день {day} без отмены — «{came.lower()}»", "заявка")
+                     f"появилась бронь — «забронировал», {when} без отмены — «{came.lower()}»", "заявка")
     return Words("Договорились", "Выполнено", "заявок — договорились", "договорённостей выполнено",
                  "«договорились» и «выполнено» отметьте сами: у такой заявки нет записи, заказа или брони, по которым "
                  "ИИ это увидит", "заявка", auto=False)
@@ -87,6 +88,7 @@ def advance(session: Session, business: Business, now_utc: datetime) -> int:
     leads = session.exec(select(Lead).where(Lead.business_id == business.id, Lead.kind.in_(KINDS), Lead.stage.in_(["new", "contacted", "booked"]),
                                            Lead.conversation_id != None, Lead.created_at >= now_utc - WINDOW)).all()  # noqa: E711
     stays = get_pack(business.niche).has("stay")
+    hall = get_pack(business.niche).by_day  # «Мероприятие прошло» only when its day is over, not on its morning
     for lead in leads:
         booking = session.exec(select(Booking).where(Booking.business_id == business.id, Booking.conversation_id == lead.conversation_id,
                                                      Booking.created_at >= lead.created_at,
@@ -103,7 +105,7 @@ def advance(session: Session, business: Business, now_utc: datetime) -> int:
             session.add(lead)
             moved += 1
         came = ((booking is not None and booking.start < now_local) or (order is not None and order.status == "done")
-                or (stay is not None and stay.check_in <= now_local.date()))
+                or (stay is not None and (stay.check_out if hall else stay.check_in) <= now_local.date()))
         if lead.stage == "booked" and came:
             lead.stage = "visited"
             session.add(lead)
