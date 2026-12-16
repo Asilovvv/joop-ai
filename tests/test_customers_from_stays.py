@@ -76,7 +76,8 @@ def test_the_panel_card_lists_the_stays_in_the_spheres_words(engine, settings, r
         listing = c.get("/panel/customers").text
         assert 'href="/panel/customers/555101202"' in listing and "Нурлан" in listing
         card = c.get("/panel/customers/555101202").text
-        assert "<h2>Брони</h2>" in card and "вручную" in card
+        assert "<h2>Брони</h2>" in card and "вручную" in card and "записал" not in card
+        assert "+996555101202</p>" in card and ">1</b><span>визит</span>" in card  # no dangling «·», no «1 визитов»
         assert f"{d1:%d.%m.%Y}–{d1 + timedelta(days=3):%d.%m.%Y} — Семейный номер, гостей: 4" in card
         assert "Записей и заказов пока нет" not in card
         assert "Броней пока нет." in c.get("/panel/customers/700111222").text  # a guest who only wrote
