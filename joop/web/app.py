@@ -75,6 +75,8 @@ def nav_for(business: Business | None) -> list[tuple[str, str, str]]:
     if pack.has("stay"):
         items.append(("/panel/stays", "stays", f"Брони {pack.stay_noun}"))
     items.append(("/panel/leads", "leads", "Заявки"))
+    if pack.offers("deals"):  # sales that take weeks and a manager: a flat, a wholesale batch, a banquet
+        items.append(("/panel/deals", "deals", "Сделки"))
     items.append(("/panel/funnel", "funnel", "Воронка"))
     if pack.has("booking"):
         items.append(("/panel/cash", "cash", "Касса"))
@@ -104,7 +106,7 @@ def nav_for(business: Business | None) -> list[tuple[str, str, str]]:
     items.append(("/panel/billing", "billing", "Оплата"))
     return items
 NAV_GROUPS = (
-    ("Работа", {"dashboard", "conversations", "customers", "orders", "bookings", "stays", "leads", "funnel", "cash", "jobs"}),
+    ("Работа", {"dashboard", "conversations", "customers", "orders", "bookings", "stays", "leads", "deals", "funnel", "cash", "jobs"}),
     ("Инструменты", {"slots", "tests", "menu", "followups", "gaps", "broadcasts", "memberships", "card", "stock", "replies"}),
     ("Настройка", {"setup", "try", "services", "staff", "faq", "settings", "channels", "accounts", "api", "billing"}),
 )
@@ -234,7 +236,7 @@ def _bid(request: Request) -> int:
 
 # Panel sections only the owner (the company password) opens; staff logins (PanelUser) do the daily work.
 OWNER_ONLY = ("/panel/settings", "/panel/channels", "/panel/altegio", "/panel/crm", "/panel/api", "/panel/setup", "/panel/billing",
-              "/panel/accounts", "/panel/broadcasts", "/panel/example")
+              "/panel/accounts", "/panel/broadcasts", "/panel/example", "/panel/deals/settings")
 # The site chat (webchat.py) runs in an iframe on the business's own site; every other page refuses to be framed.
 EMBEDDABLE = ("/c/",)
 OWNER_NAV = {"settings", "channels", "setup", "billing", "accounts", "broadcasts", "api"}
@@ -1512,7 +1514,10 @@ def leads_page(request: Request):
         done = s.exec(
             select(Lead).where(Lead.business_id == b.id, Lead.status == "done").order_by(Lead.id.desc()).limit(50)
         ).all()
-        return _render(request, "leads.html", "leads", b, new=new, done=done, channel_names=CHANNEL_NAMES)
+        from .deals import from_test_chats, leads_with_deals
+
+        return _render(request, "leads.html", "leads", b, new=new, done=done, channel_names=CHANNEL_NAMES,
+                       lead_deals=leads_with_deals(s, b, new + done), test_leads=from_test_chats(s, b, new + done))
 
 
 @router.post("/panel/leads/{item_id}/done")
@@ -1611,14 +1616,17 @@ def booking_receipt(request: Request, item_id: int, csrf: str = Form("")):
 
 @router.get("/panel/funnel")
 def funnel_page(request: Request):
-    """Requests of the last 30 days by stage; the AI moves them as it sees replies, bookings and visits, and a person
-    can mark one «записан», «пришёл» or «потерян» (or bring it back) when that happened outside the chat."""
+    """Requests of the last 30 days by stage; the AI moves them as it sees replies and the business's results, and a
+    person can move one on, mark it «потерян» or bring it back when that happened outside the chat. The stages' words
+    follow what the business does (funnel.words)."""
     with new_session() as s:
         b = _business(s, request)
         funnel.advance(s, b, utcnow())
         s.commit()
         f = funnel.report(s, b, utcnow())
-        return _render(request, "funnel.html", "funnel", b, f=f, stages=funnel.STAGES, labels=funnel.LABELS, channel_names=CHANNEL_NAMES)
+        w = funnel.words(get_pack(b.niche))
+        return _render(request, "funnel.html", "funnel", b, f=f, stages=funnel.STAGES, labels=w.labels(), w=w,
+                       channel_names=CHANNEL_NAMES)
 
 
 @router.post("/panel/funnel/{item_id}")
@@ -2732,6 +2740,9 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None,
     from .replies import router as replies_router
 
     app.include_router(replies_router)
+    from .deals import router as deals_router
+
+    app.include_router(deals_router)
 
     @app.exception_handler(OwnerRequired)
     async def _owner_required(_request: Request, _exc: OwnerRequired):

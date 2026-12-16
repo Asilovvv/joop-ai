@@ -5,6 +5,7 @@ catalog_item: позиция
 resource_label: Юрты
 resource_item: юрта
 outcomes: [stay, lead, handoff]
+features: [deals]
 party_size: true
 stay_words: yurt
 lead_fields: [даты, сколько человек, "кто едет: школа, компания, туристическая группа", нужен ли трансфер, питание, конные прогулки или экскурсии]

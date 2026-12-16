@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Сделки{% endblock %}
+{% block content %}
+<section class="stack">
+  <div class="deal-head">
+    <h1>Сделки</h1>
+    {% if owner %}<a class="btn small ghost" href="/panel/deals/settings">Этапы</a>{% endif %}
+  </div>
+  <p class="muted">Продажи, которые идут не один разговор: от заявки до договора. Перетащите карточку в другой этап или выберите этап в самой карточке; суммы по этапам считает Joop. Заявку из «Заявок» переносит сюда кнопка «В сделку». ИИ сделки не видит и клиентам о них не пишет.</p>
+  <div class="stats">
+    <div class="stat"><b>{{ summary.open_count }}</b><span>{{ summary.open_count|forms('сделка', 'сделки', 'сделок') }} в работе{% if summary.open_totals %} на {{ money_line(summary.open_totals) }}{% endif %}</span></div>
+    <div class="stat"><b>{{ summary.won_count }}</b><span>успешно в этом месяце{% if summary.won_totals %} на {{ money_line(summary.won_totals) }}{% endif %}</span></div>
+    <div class="stat"><b>{{ summary.lost_count }}</b><span>{{ summary.lost_count|forms('отказ', 'отказа', 'отказов') }} в этом месяце</span></div>
+  </div>
+</section>
+
+<details class="card deal-new"{% if not summary.open_count %} open{% endif %}>
+  <summary><h2>Новая сделка</h2></summary>
+  <form class="stack" method="post" action="/panel/deals">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="grid2">
+      <label>Название<input name="title" maxlength="120" required placeholder="2-комнатная на Джале для Айгуль"></label>
+      <label>Сумма<span class="deal-amount-input"><input name="amount" inputmode="numeric" maxlength="20" placeholder="150 000"><select name="currency" aria-label="Валюта">{% for code, sign in currencies.items() %}<option value="{{ code }}"{{ ' selected' if code == currency }}>{{ sign }}</option>{% endfor %}</select></span></label>
+      <label>Клиент<input name="customer_name" maxlength="120" placeholder="Имя"></label>
+      <label>Телефон<input name="customer_phone" maxlength="40" inputmode="tel" placeholder="0555 123 456"></label>
+      <label>Этап<select name="stage_id">{% for st in open_stages %}<option value="{{ st.id }}">{{ st.name }}</option>{% endfor %}</select></label>
+      {% if users %}<label>Ответственный<select name="user_id"><option value="">Владелец</option>{% for u in users %}<option value="{{ u.id }}">{{ u.name }}</option>{% endfor %}</select></label>{% endif %}
+    </div>
+    <label>Детали<textarea name="description" rows="2" maxlength="1000" placeholder="Что продаём, условия, следующий шаг"></textarea></label>
+    <div class="actions" style="justify-content: flex-start"><button class="btn small" type="submit">Добавить</button></div>
+  </form>
+</details>
+
+<div class="deal-area" id="deal-board" data-csrf="{{ csrf }}" data-closed="{{ 'all' if closed_all else '' }}">
+{% for part in ('open', 'closed') %}
+<div class="deal-board{{ ' deal-closed' if part == 'closed' }}">
+  {% for col in columns if (col.stage.kind == 'open') == (part == 'open') %}
+  <section class="deal-col {{ col.stage.kind }}" data-stage="{{ col.stage.id }}" aria-label="Этап «{{ col.stage.name }}»">
+    <header class="deal-col-head">
+      <div class="deal-col-title"><b>{{ col.stage.name }}</b> <span class="chip" data-count>{{ col.count }}</span></div>
+      <div class="muted small" data-sum>{{ money_line(col.totals) }}{% if col.no_amount %}{{ ' · ' if col.totals }}без суммы: {{ col.no_amount }}{% endif %}</div>
+      {% if col.stage.kind != 'open' %}<div class="muted small">{% if closed_all %}все закрытые{% else %}за {{ closed_days }} дней{% if col.hidden %} · <a href="/panel/deals?closed=all">ещё {{ col.hidden }}</a>{% endif %}{% endif %}</div>{% endif %}
+    </header>
+    <div class="deal-cards">
+      {% for d in col.deals %}
+      <article class="deal-card" draggable="true" data-deal="{{ d.id }}">
+        <a class="deal-title" href="/panel/deals/{{ d.id }}">{{ d.title }}</a>
+        <div class="deal-money{{ ' muted' if d.amount is none }}">{{ money(d.amount, d.currency) }}</div>
+        {% if d.customer_name or d.customer_phone %}<div class="muted small">{{ d.customer_name }} {{ d.customer_phone|phone }}</div>{% endif %}
+        <div class="muted small">{% if d.closed_at %}закрыта {{ d.closed_at|local(business.timezone) }}{% else %}{% set days = age(d, now) %}{{ 'сегодня' if days == 0 else days ~ ' ' ~ days|forms('день', 'дня', 'дней') }}{% endif %}{% if d.user_id in user_names %} · {{ user_names[d.user_id] }}{% endif %}{% if d.lost_reason %} · {{ d.lost_reason }}{% endif %}</div>
+        <form class="deal-move" method="post" action="/panel/deals/{{ d.id }}/move">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <select name="stage_id" aria-label="Этап сделки «{{ d.title }}»">{% for c in columns %}<option value="{{ c.stage.id }}"{{ ' selected' if c.stage.id == d.stage_id }}>{{ c.stage.name }}</option>{% endfor %}</select>
+          <button class="btn small ghost nojs" type="submit">Перенести</button>
+        </form>
+      </article>
+      {% endfor %}
+      <p class="muted small deal-empty"{% if col.deals %} hidden{% endif %}>Пусто</p>
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% endfor %}
+</div>
+<p class="muted small" id="deal-status" role="status"></p>
+<script>
+/* The board: drag a card to another column (or another place in its own), or pick a stage in the card's list.
+   The server checks the move and counts every column again; nothing here is counted by the page. */
+(function () {
+  document.documentElement.classList.add("js");
+  var board = document.getElementById("deal-board");
+  if (!board) return;
+  var csrf = board.dataset.csrf, status = document.getElementById("deal-status"), dragged = null;
+  board.querySelectorAll(".deal-move select").forEach(function (sel) {
+    sel.addEventListener("change", function () { sel.form.submit(); });
+  });
+  function index(list, y) {
+    var cards = list.querySelectorAll(".deal-card:not(.dragging)");
+    for (var i = 0; i < cards.length; i++) {
+      var r = cards[i].getBoundingClientRect();
+      if (y < r.top + r.height / 2) return i;
+    }
+    return cards.length;
+  }
+  function update(columns) {
+    columns.forEach(function (c) {
+      var col = board.querySelector('.deal-col[data-stage="' + c.id + '"]');
+      if (!col) return;
+      col.querySelector("[data-count]").textContent = c.count;
+      col.querySelector("[data-sum]").textContent = c.sum + (c.no_amount ? (c.sum ? " · " : "") + "без суммы: " + c.no_amount : "");
+      col.querySelector(".deal-empty").hidden = c.count > 0;
+    });
+  }
+  board.addEventListener("dragstart", function (e) {
+    var card = e.target.closest && e.target.closest(".deal-card");
+    if (!card) return;
+    dragged = card;
+    card.classList.add("dragging");
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", card.dataset.deal);
+  });
+  board.addEventListener("dragend", function () {
+    if (dragged) dragged.classList.remove("dragging");
+    dragged = null;
+    board.querySelectorAll(".deal-cards.over").forEach(function (x) { x.classList.remove("over"); });
+  });
+  board.addEventListener("dragover", function (e) {
+    var list = e.target.closest && e.target.closest(".deal-cards");
+    if (!list || !dragged) return;
+    e.preventDefault();
+    list.classList.add("over");
+  });
+  board.addEventListener("dragleave", function (e) {
+    var list = e.target.closest && e.target.closest(".deal-cards");
+    if (list && !list.contains(e.relatedTarget)) list.classList.remove("over");
+  });
+  board.addEventListener("drop", function (e) {
+    var list = e.target.closest && e.target.closest(".deal-cards");
+    if (!list || !dragged) return;
+    e.preventDefault();
+    list.classList.remove("over");
+    var card = dragged, col = list.closest(".deal-col"), from = card.parentNode, next = card.nextSibling;
+    var at = index(list, e.clientY), cards = list.querySelectorAll(".deal-card:not(.dragging)");
+    list.insertBefore(card, cards[at] || list.querySelector(".deal-empty"));
+    var body = new FormData();
+    body.append("csrf", csrf);
+    body.append("stage_id", col.dataset.stage);
+    body.append("position", at);
+    body.append("closed", board.dataset.closed);
+    fetch("/panel/deals/" + card.dataset.deal + "/move", {method: "POST", body: body, credentials: "same-origin",
+                                                          headers: {"Accept": "application/json"}})
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok || !j.ok) throw new Error(j.error || "Не получилось перенести: обновите страницу и попробуйте снова.");
+          return j;
+        });
+      })
+      .then(function (j) {
+        update(j.columns);
+        var sel = card.querySelector(".deal-move select");
+        if (sel) sel.value = col.dataset.stage;
+        status.textContent = "";
+      })
+      .catch(function (err) {
+        from.insertBefore(card, next);
+        status.textContent = err.message;
+      });
+  });
+})();
+</script>
+{% endblock %}

@@ -2,10 +2,20 @@
 
 amoCRM and Bitrix24 sell "воронки продаж": a board where a manager drags each lead through stages. In a salon
 nobody drags anything, so Joop moves the stages itself from what it already knows: a staff reply in the chat
-means «связались»; a booking or an order in the same conversation after the request means «записан»; the booking's
-time passing without a cancellation means «пришёл». Only «потерян» is a person's call (one button). The funnel
-page shows the last 30 days by stage with the two conversions that matter: how many requests became bookings,
-how many bookings became visits. `Lead.status` (new / done) stays what it was — "someone handled it".
+means «связались»; the business's result in the same conversation after the request means the third stage, and that
+result coming true the fourth. What the result is, and the stages' words, follow what the business does (`words`):
+
+- a visit (a clinic, a salon): a booking — «записан»; its time passed without a cancellation — «пришёл»;
+- an order (a shop, a print shop): an order — «заказал»; marked «Выполнен» on the «Заказы» page — «заказ выполнен»;
+- a stay (a hotel, a yurt camp, a car or a hall for a date): a stay — «забронировал»; its first day came —
+  «заселился» (the car taken, the event held);
+- a café (orders and table reservations): either, and either coming true;
+- a request that is the whole job (a taxi, an event agency): nothing in the database shows the deal or the job
+  done, so these two stages are a person's to mark, and the page says so.
+
+Only «потерян» is always a person's call (one button). The funnel page shows the last 30 days by stage with the two
+conversions that matter. `Lead.stage` keeps the same five values in every sphere; `Lead.status` (new / done) stays
+what it was — "someone handled it".
 """
 
 from __future__ import annotations
@@ -15,12 +25,50 @@ from datetime import datetime, timedelta
 
 from sqlmodel import Session, select
 
-from .models import Booking, Business, Lead, Order
+from .models import Booking, Business, Lead, Order, Stay
+from .niches import Pack, get_pack
 from .stats import not_test
 from .timeutil import utc_to_local
 
 STAGES = ("new", "contacted", "booked", "visited", "lost")
 LABELS = {"new": "Новая", "contacted": "Связались", "booked": "Записан", "visited": "Пришёл", "lost": "Потерян"}
+
+
+@dataclass(frozen=True)
+class Words:
+    """What the funnel page calls the two stages that differ by sphere, its two conversions and its own rules."""
+
+    booked: str
+    visited: str
+    booked_share: str  # under the share of requests that reached «booked»
+    visited_share: str  # under the share of those that reached «visited»
+    how: str  # what moves a request on: the page's first lines
+    request: str  # the chip of a request (Lead.kind «request»)
+    auto: bool = True  # the AI moves «booked» and «visited» itself
+
+    def labels(self) -> dict[str, str]:
+        return {**LABELS, "booked": self.booked, "visited": self.visited}
+
+
+def words(pack: Pack) -> Words:
+    if pack.has("order") and pack.has("booking"):  # a café: dishes ordered, tables reserved
+        return Words("Заказ или бронь", "Выполнено", "заявок стали заказом или бронью", "заказов и броней выполнено",
+                     "появился заказ или бронь — «заказ или бронь», заказ выполнен или время брони прошло без отмены — "
+                     "«выполнено»", "заявка")
+    if pack.has("order"):
+        return Words("Заказал", "Заказ выполнен", "заявок стали заказом", "заказов выполнено",
+                     "появился заказ — «заказал», заказ отмечен «Выполнен» в «Заказах» — «заказ выполнен»", "заявка")
+    if pack.has("booking"):
+        return Words("Записан", "Пришёл", "заявок стали записью", "записей дошли до визита",
+                     "появилась запись — «записан», время визита прошло без отмены — «пришёл»", "запись")
+    if pack.has("stay"):
+        came, day = {"car": ("Забрал машину", "выдачи машины"),
+                     "hall": ("Мероприятие прошло", "мероприятия")}.get(pack.stay_kind, ("Заселился", "заезда"))
+        return Words("Забронировал", came, "заявок стали бронью", f"броней дошли до {day}",
+                     f"появилась бронь — «забронировал», наступил день {day} без отмены — «{came.lower()}»", "заявка")
+    return Words("Договорились", "Выполнено", "заявок — договорились", "договорённостей выполнено",
+                 "«договорились» и «выполнено» отметьте сами: у такой заявки нет записи, заказа или брони, по которым "
+                 "ИИ это увидит", "заявка", auto=False)
 KINDS = ("request", "lead", "handoff")  # what a funnel is about; media and error leads are not sales
 WINDOW = timedelta(days=30)
 
@@ -31,18 +79,24 @@ def advance(session: Session, business: Business, now_utc: datetime) -> int:
     moved = 0
     leads = session.exec(select(Lead).where(Lead.business_id == business.id, Lead.kind.in_(KINDS), Lead.stage.in_(["new", "contacted", "booked"]),
                                            Lead.conversation_id != None, Lead.created_at >= now_utc - WINDOW)).all()  # noqa: E711
+    stays = get_pack(business.niche).has("stay")
     for lead in leads:
         booking = session.exec(select(Booking).where(Booking.business_id == business.id, Booking.conversation_id == lead.conversation_id,
                                                      Booking.created_at >= lead.created_at,
                                                      Booking.status == "booked").order_by(Booking.start)).first()
         order = None if booking else session.exec(select(Order).where(Order.business_id == business.id, Order.conversation_id == lead.conversation_id,
                                                                        Order.created_at >= lead.created_at,
-                                                                       Order.status != "cancelled")).first()
-        if lead.stage in ("new", "contacted") and (booking or order):
+                                                                       Order.status != "cancelled").order_by(Order.id)).first()
+        stay = None if booking or order or not stays else session.exec(select(Stay).where(
+            Stay.business_id == business.id, Stay.conversation_id == lead.conversation_id, Stay.created_at >= lead.created_at,
+            Stay.status == "booked").order_by(Stay.check_in)).first()
+        if lead.stage in ("new", "contacted") and (booking or order or stay):
             lead.stage = "booked"
             session.add(lead)
             moved += 1
-        if lead.stage == "booked" and booking and booking.start < now_local:
+        came = ((booking is not None and booking.start < now_local) or (order is not None and order.status == "done")
+                or (stay is not None and stay.check_in <= now_local.date()))
+        if lead.stage == "booked" and came:
             lead.stage = "visited"
             session.add(lead)
             moved += 1
