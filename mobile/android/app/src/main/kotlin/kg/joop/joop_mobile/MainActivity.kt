@@ -8,21 +8,33 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
-    // Opens an https address in the phone's browser (lib/core/browser.dart): the owner pays in the panel's billing page.
+    // lib/core/browser.dart: an https address in the phone's browser (the panel's billing page, a WhatsApp chat with a
+    // customer), and a customer's number in the phone's dialer. The dialer only shows the number: the owner presses
+    // call, so the app needs no permission to place calls.
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kg.joop/browser").setMethodCallHandler { call, result ->
-            val url = call.arguments as? String
-            if (call.method != "open" || url == null || !url.startsWith("https://")) {
+            val arg = call.arguments as? String
+            val intent = when {
+                arg == null -> null
+                call.method == "open" && arg.startsWith("https://") -> Intent(Intent.ACTION_VIEW, Uri.parse(arg))
+                call.method == "dial" && DIALABLE.matches(arg) -> Intent(Intent.ACTION_DIAL, Uri.parse("tel:$arg"))
+                else -> null
+            }
+            if (intent == null) {
                 result.success(false)
                 return@setMethodCallHandler
             }
             try {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 result.success(true)
             } catch (e: ActivityNotFoundException) {
                 result.success(false)
             }
         }
+    }
+
+    companion object {
+        private val DIALABLE = Regex("^\\+?[0-9]{5,15}$")
     }
 }
