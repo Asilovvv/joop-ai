@@ -27,6 +27,18 @@ ROUTE_WORDS = {"", "passengers"}  # what a priced route carries: goods (cargo) o
 # of this business come for (Pack.promise); joop/web/app.POLICY_LABEL is the same with an example.
 POLICY_WORDS = {"booking": "порядок записи", "order": "порядок заказа", "stay": "порядок брони",
                 "request": "порядок работы с заявкой"}
+# What a business's customers end up with, in the cases the panel's sentences need: «записи» where a person's time is
+# booked, «заказы», «брони» (a stay, or a place that seats guests), and «заявки» where the request is the whole job.
+RESULT_CASES = {"booking": ("записи", "записей", "записях", "записями"), "order": ("заказы", "заказов", "заказах", "заказами"),
+                "stay": ("брони", "броней", "бронях", "бронями"), "request": ("заявки", "заявок", "заявках", "заявками")}
+CASES = ("nom", "gen", "prep", "ins")
+
+
+def joined(words: list[str]) -> str:
+    """«a», «a и b», «a, b и c»."""
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " и " + words[-1]
+
+
 FEATURES = {"level_test", "group_classes", "memberships", "jobs", "area_price", "repeat_order", "route_price", "prescription"}
 
 
@@ -91,6 +103,17 @@ class Pack:
         """What this business's customers come for, first of: order, booking, stay, request (what printed QR codes
         promise, joop/web/app.PROMISE, and what the settings call its rules)."""
         return "order" if self.has("order") else "booking" if self.has("booking") else "stay" if self.has("stay") else "request"
+
+    def results(self, case: str = "nom", leads: bool = False) -> list[str]:
+        """What customers end up with here, in a case (CASES): «записи»; a café's «заказы», «брони»; a hotel's «брони».
+        `leads`: and the requests staff call back, which every business has («записи», «заявки»)."""
+        i = CASES.index(case)
+        kinds = (["order", "stay"] if self.has("order") and self.has("booking")  # dishes ordered, tables reserved
+                 else ["stay"] if self.books_places else [self.promise])
+        words = [RESULT_CASES[kind][i] for kind in kinds]
+        if leads and "request" not in kinds:
+            words.append(RESULT_CASES["request"][i])
+        return words
 
     @property
     def policy_word(self) -> str:

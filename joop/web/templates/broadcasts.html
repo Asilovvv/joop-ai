@@ -3,7 +3,7 @@
 {% block content %}
 <section class="stack">
   <h1>Рассылки клиентам</h1>
-  <p class="muted">Одно сообщение группе клиентов: акция, новая услуга, свободные окна на неделю, «давно вас не видели». Клиент может ответить прямо в чат — ИИ продолжит разговор и запишет его. В конце каждого сообщения стоит, как отписаться.</p>
+  <p class="muted">Одно сообщение группе клиентов: акция, новая услуга, {% if pack.has('booking') and not pack.books_places %}свободные окна на неделю, {% elif pack.has('stay') %}свободные даты, {% endif %}«давно вас не видели». Клиент может ответить прямо в чат — ИИ продолжит разговор и {% if pack.has('order') and pack.has('booking') %}примет заказ или бронь{% elif pack.has('order') %}примет заказ{% elif pack.books_places or pack.has('stay') %}оформит бронь{% elif pack.has('booking') %}запишет его{% else %}примет заявку{% endif %}. В конце каждого сообщения стоит, как отписаться.</p>
 </section>
 <form method="post" action="/panel/broadcasts" class="card stack">
   <input type="hidden" name="csrf" value="{{ csrf }}">

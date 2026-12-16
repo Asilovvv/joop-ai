@@ -85,7 +85,7 @@
 
 <section class="card stack">
   <h2>amoCRM / Kommo {% if business.crm_domain %}<span class="chip ok">подключено</span>{% endif %}</h2>
-  <p class="small muted">Каждая запись, заявка и заказ, которые принял ИИ, появятся в вашей amoCRM как сделка с контактом клиента и заметкой: что он хотел и ссылка на диалог. В amoCRM создайте приватную интеграцию, на вкладке «Ключи и доступы» сгенерируйте долгосрочный токен и вставьте его сюда.</p>
+  <p class="small muted">{% set to_crm = (['запись'] if pack.has('booking') else []) + ['заявка'] + (['заказ'] if pack.has('order') else []) %}{% if to_crm|length == 1 %}Каждая заявка, которую принял ИИ, появится{% else %}Каждая {{ to_crm|joined }}, которые принял ИИ, появятся{% endif %} в вашей amoCRM как сделка с контактом клиента и заметкой: что он хотел и ссылка на диалог. В amoCRM создайте приватную интеграцию, на вкладке «Ключи и доступы» сгенерируйте долгосрочный токен и вставьте его сюда.</p>
   {% if business.crm_domain %}
   <p class="small">{{ business.crm_domain }}{% if business.crm_synced_at %} · последняя сделка {{ business.crm_synced_at|local(business.timezone) }}{% endif %}</p>
   {% if business.crm_error %}<p class="flash error">{{ business.crm_error }}</p>{% endif %}
