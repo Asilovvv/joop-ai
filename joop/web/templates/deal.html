@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ deal.title }} · Сделки{% endblock %}
+{% block content %}
+<section class="stack">
+  <a class="small" href="/panel/deals">← Все сделки</a>
+  <h1>{{ deal.title }}</h1>
+  <div class="chips">
+    <span class="chip{{ ' ok' if stage and stage.kind == 'won' else (' warn' if stage and stage.kind == 'lost' else '') }}">{{ stage.name if stage else 'этап удалён' }}</span>
+    <span class="chip">{{ money(deal.amount, deal.currency) }}</span>
+    <span class="chip">создана {{ deal.created_at|local(business.timezone) }}{% if deal.created_by %} · {{ deal.created_by }}{% endif %}</span>
+    {% if deal.closed_at %}<span class="chip">закрыта {{ deal.closed_at|local(business.timezone) }}</span>{% else %}<span class="chip">{{ 'в работе первый день' if age == 0 else 'в работе ' ~ age ~ ' ' ~ age|forms('день', 'дня', 'дней') }}</span>{% endif %}
+    <span class="chip">ответственный: {{ user.name if user else 'владелец' }}</span>
+  </div>
+  {% if deal.lost_reason %}<p class="muted">Причина отказа: {{ deal.lost_reason }}</p>{% endif %}
+  {% if conversation %}<p><a href="/panel/conversations/{{ conversation.id }}">Открыть диалог с клиентом</a></p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>Этап</h2>
+  {% if stage and stage.kind == 'open' %}
+  <div class="deal-quick">
+    <form method="post" action="/panel/deals/{{ deal.id }}/move"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="to" value="deal"><input type="hidden" name="stage_id" value="{{ won.id }}"><button class="btn small" type="submit">{{ won.name }}</button></form>
+    <form method="post" action="/panel/deals/{{ deal.id }}/move" class="deal-lost"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="to" value="deal"><input type="hidden" name="stage_id" value="{{ lost.id }}"><input name="lost_reason" maxlength="300" placeholder="Причина отказа: дорого, купили у других…" aria-label="Причина отказа"><button class="btn small danger" type="submit">{{ lost.name }}</button></form>
+  </div>
+  {% endif %}
+  <form class="row c2" method="post" action="/panel/deals/{{ deal.id }}/move">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="to" value="deal">
+    <span class="muted small">Перенести в этап</span>
+    <select name="stage_id" aria-label="Этап">{% for st in stages %}<option value="{{ st.id }}"{{ ' selected' if st.id == deal.stage_id }}>{{ st.name }}{% if st.kind != 'open' %} — закрывает сделку{% endif %}</option>{% endfor %}</select>
+    <div class="row-tail"><button class="btn small ghost" type="submit">Перенести</button></div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Данные сделки</h2>
+  <form class="stack" method="post" action="/panel/deals/{{ deal.id }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="grid2">
+      <label>Название<input name="title" maxlength="120" required value="{{ deal.title }}"></label>
+      <label>Сумма<span class="deal-amount-input"><input name="amount" inputmode="numeric" maxlength="20" placeholder="150 000" value="{{ deal.amount if deal.amount is not none else '' }}"><select name="currency" aria-label="Валюта">{% for code, sign in currencies.items() %}<option value="{{ code }}"{{ ' selected' if code == deal.currency }}>{{ sign }}</option>{% endfor %}</select></span></label>
+      <label>Клиент<input name="customer_name" maxlength="120" value="{{ deal.customer_name }}"></label>
+      <label>Телефон<input name="customer_phone" maxlength="40" inputmode="tel" value="{{ deal.customer_phone }}"></label>
+      {% if users or user %}<label>Ответственный<select name="user_id"><option value="">Владелец</option>{% for u in users %}<option value="{{ u.id }}"{{ ' selected' if u.id == deal.user_id }}>{{ u.name }}</option>{% endfor %}</select></label>{% endif %}
+    </div>
+    {% if user and not user.active %}<p class="muted small">{{ user.name }} отключён(а): выберите другого ответственного.</p>{% endif %}
+    <label>Детали<textarea name="description" rows="3" maxlength="1000" placeholder="Что продаём, условия, следующий шаг">{{ deal.description }}</textarea></label>
+    <div class="actions" style="justify-content: flex-start"><button class="btn small" type="submit">Сохранить</button></div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>История и заметки</h2>
+  <form class="deal-note" method="post" action="/panel/deals/{{ deal.id }}/note">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input name="text" maxlength="1000" required placeholder="Заметка: позвонил, договорились о показе в пятницу" aria-label="Заметка">
+    <button class="btn small" type="submit">Добавить</button>
+  </form>
+  <div class="list">
+    {% for e in history %}
+    <div class="item"><div class="main"><div>{{ e.text }}</div><div class="muted small">{{ e.who or 'Владелец' }} · {{ e.created_at|local(business.timezone) }}</div></div></div>
+    {% endfor %}
+  </div>
+</section>
+
+{% if owner %}
+<details class="card">
+  <summary class="muted">Удалить сделку</summary>
+  <form method="post" action="/panel/deals/{{ deal.id }}/delete" class="stack" style="margin-top: 10px">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <p class="muted small">Сделка и её история удалятся насовсем. Заявка и диалог с клиентом останутся.</p>
+    <div><button class="btn small danger" type="submit">Удалить насовсем</button></div>
+  </form>
+</details>
+{% endif %}
+{% endblock %}

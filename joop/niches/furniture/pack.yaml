@@ -5,7 +5,7 @@ catalog_item: изделие
 resource_label: Замерщики
 resource_item: замерщик
 outcomes: [booking, request, lead, handoff]
-features: [jobs]
+features: [jobs, deals]
 jobs_delivered: true
 lead_fields: [что нужно (кухня, шкаф-купе, гардеробная, детская), размеры, материал фасадов, бюджет, к какому сроку]
 lead_label: Заявка на мебель на заказ
