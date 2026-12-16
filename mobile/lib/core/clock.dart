@@ -2,7 +2,8 @@
 /// phone is in: an owner abroad, or a phone left on Moscow time, sees the hours the panel and the customers see.
 ///
 /// The server sends every UTC time with its `*_local` twin (that zone, no offset) and the account its `now_local`;
-/// [learn] keeps the difference between that and the phone's clock, and [now] and [today] follow it. Before the first
+/// [learn] keeps the business's offset from UTC, and [now] and [today] are the phone's UTC clock moved by it. So a
+/// phone whose own zone changes meanwhile (summer time, a flight) does not move the business's clock. Before the first
 /// account, or from a server too old to send `now_local`, they are the phone's own.
 class BusinessClock {
   BusinessClock._();
@@ -10,15 +11,27 @@ class BusinessClock {
   /// The phone's clock; a test puts its own here.
   static DateTime Function() phone = DateTime.now;
 
-  static Duration _skew = Duration.zero;
+  static Duration? _offset;
 
-  /// [businessNow]: the business's wall clock as the server read it a moment ago.
-  static void learn(DateTime businessNow) => _skew = businessNow.difference(phone());
+  /// [businessNow]: the business's wall clock as the server read it a moment ago. Its offset from the phone's UTC time
+  /// is rounded to whole quarter-hours, as zones are: the request's seconds and a phone a few minutes off are not.
+  static void learn(DateTime businessNow) {
+    final wall = DateTime.utc(businessNow.year, businessNow.month, businessNow.day, businessNow.hour, businessNow.minute,
+        businessNow.second);
+    final minutes = wall.difference(phone().toUtc()).inSeconds / 60;
+    _offset = Duration(minutes: (minutes / 15).round() * 15);
+  }
 
   /// Forgets the business: the phone's clock again (signing out, tests).
-  static void reset() => _skew = Duration.zero;
+  static void reset() => _offset = null;
 
-  static DateTime now() => phone().add(_skew);
+  /// The business's wall clock now, without a zone, as the server's `*_local` times are read.
+  static DateTime now() {
+    final offset = _offset;
+    if (offset == null) return phone();
+    final w = phone().toUtc().add(offset);
+    return DateTime(w.year, w.month, w.day, w.hour, w.minute, w.second, w.millisecond);
+  }
 
   static DateTime today() {
     final n = now();
