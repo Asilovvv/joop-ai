@@ -26,10 +26,11 @@ def test_the_app_lists_the_week_s_dialogues_and_teaches_the_ai_from_one(business
         items = c.get("/api/mobile/review", headers=headers).json()["items"]
         assert [i["id"] for i in items] == [first, second]
         assert items[0] == {
-            "id": first, "at": items[0]["at"], "channel": "telegram", "customer": "Айбек", "kyrgyz": False,
+            "id": first, "at": items[0]["at"], "at_local": items[0]["at_local"], "channel": "telegram", "customer": "Айбек", "kyrgyz": False,
             "question": "Сколько стоит отбеливание зубов?",
             "lines": [{"role": "customer", "text": ASKED[0][1]}, {"role": "ai", "text": ASKED[1][1]}]}
         assert items[0]["at"] == (NOW_UTC - timedelta(hours=5)).isoformat() + "Z"  # the AI's reply, UTC as every app time
+        assert items[0]["at_local"] == (NOW_UTC + timedelta(hours=1)).isoformat()  # and on Bishkek's clock (UTC+6)
         assert items[1]["kyrgyz"] is True and items[1]["channel"] == "whatsapp" and items[1]["customer"] == ""
 
         r = c.post(f"/api/mobile/review/{first}", headers=headers, json={"action": "teach", "question": "Сколько стоит?"})

@@ -3,6 +3,14 @@
 The Joop mobile app (Flutter, `mobile/`) talks to the server through `/api/mobile/...` (`joop/web/mobile.py`). It has
 two sides: the business's owner and staff (sign-in, bookings) and customers (a business's card and its AI chat).
 
+**Times.** A booking's start and a stay's dates are the business's local time already (`start_local`, `check_in`). Every
+UTC time of the staff side (a message's `created_at`, a chat's `last_message_at`, an order's or request's `created_at`,
+a review card's `at`, `ai_paused_until`, a deposit's `deadline`) comes with its `*_local` twin: the same moment on the
+business's wall clock, without an offset. The account (`login`, `signup`, `me`) carries `now_local`, the business's clock
+now. The app writes every time from the twins and takes «сегодня» from `now_local` (`mobile/lib/core/clock.dart`), so a
+phone in another zone — an owner abroad, a phone left on Moscow time — shows the hours the panel shows. From a server
+without the twins the app falls back to the phone's zone, as before.
+
 | Method and path | What it does |
 | --- | --- |
 | `POST /api/mobile/login` | `{"company", "password", "user"?}` → a token and who signed in (`owner`, `staff` or `master`) |
