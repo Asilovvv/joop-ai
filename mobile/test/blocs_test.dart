@@ -6,6 +6,7 @@ import 'package:joop_mobile/bloc/load_status.dart';
 import 'package:joop_mobile/bloc/services_cubit.dart';
 import 'package:joop_mobile/bloc/summary_cubit.dart';
 import 'package:joop_mobile/data/joop_repository.dart';
+import 'package:joop_mobile/data/models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_joop.dart';
@@ -98,8 +99,11 @@ void main() {
       },
       skip: 3, // loading, the day, cancelling
       expect: () => [
-        isA<BookingsState>().having((s) => s.notice, 'notice',
-            'Запись отменена, время снова свободно. Сообщите клиенту сами: написать ему из Joop нельзя.'),
+        isA<BookingsState>()
+            .having((s) => s.notice, 'notice',
+                'Запись отменена, время снова свободно. Сообщите клиенту сами: написать ему из Joop нельзя.')
+            .having((s) => s.tell, 'the customer and the words to send',
+                const TellCustomer(phone: '+996700000001', text: 'Здравствуйте! Это «Ак-Тиш Дент». Ваша запись отменена.')),
       ],
     );
 
@@ -114,7 +118,9 @@ void main() {
       },
       skip: 3, // loading, the day, cancelling
       expect: () => [
-        isA<BookingsState>().having((s) => s.notice, 'notice', 'Запись отменена, время снова свободно.'),
+        isA<BookingsState>()
+            .having((s) => s.notice, 'notice', 'Запись отменена, время снова свободно.')
+            .having((s) => s.tell, 'nobody to tell', isNull),
       ],
     );
 

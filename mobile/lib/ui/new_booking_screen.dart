@@ -8,6 +8,7 @@ import '../core/strings.dart';
 import '../data/joop_repository.dart';
 import '../data/models.dart';
 import 'nothing_to_book.dart';
+import 'phone_actions.dart';
 
 /// Booking a customer who phoned or walked in, or, with [moving], moving a booking to another free time.
 /// Closes with the new or moved [Booking].
@@ -60,9 +61,11 @@ class _NewBookingState extends State<_NewBooking> {
         if (widget.moving != null) {
           final b = state.booked!;
           final when = '${formatDay(b.start)}, ${formatTime(b.start)}';
+          // the notice outlives this screen: its call or WhatsApp opens over the screen below
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text(cubit.told ? s.movedTold(when) : s.movedCallYourself(when))));
+            ..showSnackBar(tellSnackBar(Navigator.of(context).context,
+                cubit.told ? s.movedTold(when) : s.movedCallYourself(when), cubit.tell));
         }
         Navigator.of(context).pop(state.booked);
       },

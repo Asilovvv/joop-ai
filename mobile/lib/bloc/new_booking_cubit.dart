@@ -107,8 +107,9 @@ class NewBookingCubit extends Cubit<NewBookingState> {
     if (slot == null || state.saving) return;
     emit(state.copyWith(saving: true, error: () => null));
     try {
-      final (moved, told) = await _repository.move(booking.id, slot.id);
-      this.told = told;
+      final (moved, telling) = await _repository.move(booking.id, slot.id);
+      told = telling.told;
+      tell = TellCustomer.from(telling, moved.customerPhone);
       emit(state.copyWith(saving: false, booked: moved));
     } on ApiException catch (e) {
       if (e.statusCode == 409 && !e.message.contains('Altegio')) await showDay(state.day); // the time went meanwhile
@@ -118,4 +119,7 @@ class NewBookingCubit extends Cubit<NewBookingState> {
 
   /// Whether the customer got the new time in their chat (after [move]).
   bool told = false;
+
+  /// After [move] nobody could tell: the customer for staff to call or write, with the words ready.
+  TellCustomer? tell;
 }

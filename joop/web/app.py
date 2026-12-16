@@ -39,7 +39,8 @@ from ..phone import display_phone, normalize_phone
 from .. import health as model_health  # `health` here is the /health route
 from .. import billing, cash, confirm, customers, deposits, free_plan, funnel, gaps, holidays, ig_comments, ig_login, order_status, period_end, quick_replies, samples, schedule, staff_reply, stock, waitlist, weekly_review
 from ..faq_gaps import open_gaps
-from ..reschedule import Cancelled, blocked as move_blocked, cancel as cancel_core, cancel_blocked, reschedule, tell_cancelled
+from ..reschedule import (Cancelled, blocked as move_blocked, cancel as cancel_core, cancel_blocked, reschedule, staff_cancel_message,
+                          tell_cancelled)
 from ..runtime import Runtime
 from ..scheduler import Scheduler
 from ..security import hash_password, new_link_code, new_secret, new_test_code, same_secret, verify_password
@@ -1412,7 +1413,8 @@ def cancel_booking(s: Session, rt: Runtime, b: Business, booking: Booking) -> Ca
     now_utc, now_local = utcnow(), _now_local(b)
     offered = waitlist.offer_freed_slot(s, rt, b, slot, now_utc) if slot is not None else 0
     told = tell_cancelled(s, rt, b, booking, now_local, now_utc)
-    return Cancelled(offered, told, tell_yourself=not told and booking.start > now_local)
+    tell_yourself = not told and booking.start > now_local
+    return Cancelled(offered, told, tell_yourself, staff_cancel_message(s, b, booking) if tell_yourself else "")
 
 
 MOVE_DAYS_AHEAD = 366  # how far the time picker goes; slots are not made further than that

@@ -87,6 +87,44 @@ class Account extends Equatable {
       [businessName, slug, niche, who, role, bookings, today, orders, leads, cash, stays, jobs, stayKind, peopleLabel];
 }
 
+/// What a staff cancel or move did for the customer: told in their chat, or left to staff with the words ready to send
+/// from their own phone (`message`, the business's name first). A server from before `tell_yourself`: left to staff
+/// whenever nobody was told.
+class Telling extends Equatable {
+  const Telling({this.told = false, this.tellYourself = false, this.message = ''});
+
+  factory Telling.fromJson(Map<String, dynamic> json) {
+    final told = (json['told'] as bool?) ?? false;
+    return Telling(
+      told: told,
+      tellYourself: (json['tell_yourself'] as bool?) ?? !told,
+      message: (json['message'] as String?) ?? '',
+    );
+  }
+
+  final bool told;
+  final bool tellYourself;
+  final String message;
+
+  @override
+  List<Object?> get props => [told, tellYourself, message];
+}
+
+/// A customer staff should tell themselves, with the words ready to send (ui/phone_actions.dart).
+class TellCustomer extends Equatable {
+  const TellCustomer({required this.phone, required this.text});
+
+  final String phone;
+  final String text;
+
+  /// Only when staff are to tell someone they can reach.
+  static TellCustomer? from(Telling telling, String phone) =>
+      telling.tellYourself && phone.isNotEmpty ? TellCustomer(phone: phone, text: telling.message) : null;
+
+  @override
+  List<Object?> get props => [phone, text];
+}
+
 class Booking extends Equatable {
   const Booking({
     required this.id,

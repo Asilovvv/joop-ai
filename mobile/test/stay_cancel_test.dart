@@ -26,8 +26,10 @@ void main() {
     },
     skip: 3, // loading, loaded, busy
     expect: () => [
-      isA<WorkState>().having((s) => s.notice, 'notice',
-          'Бронь отменена, номер на эти даты снова свободен. Гостю сообщите сами: написать из Joop нельзя.'),
+      isA<WorkState>()
+          .having((s) => s.notice, 'notice',
+              'Бронь отменена, номер на эти даты снова свободен. Гостю сообщите сами: написать из Joop нельзя.')
+          .having((s) => s.tell?.text, 'the words to send', 'Здравствуйте! Это «Уют». Ваша бронь отменена.'),
     ],
   );
 
@@ -42,7 +44,9 @@ void main() {
     },
     skip: 5, // loading, loaded, busy, told, busy
     expect: () => [
-      isA<WorkState>().having((s) => s.notice, 'notice', 'Бронь отменена, номер на эти даты снова свободен.'),
+      isA<WorkState>()
+          .having((s) => s.notice, 'notice', 'Бронь отменена, номер на эти даты снова свободен.')
+          .having((s) => s.tell, 'nobody to tell', isNull),
     ],
   );
 

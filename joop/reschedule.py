@@ -19,7 +19,7 @@ from sqlmodel import Session, update
 from . import waitlist
 from .confirm import fmt_slot_ky
 from .deposits import BEFORE_START
-from .followups import REVIEW_AFTER, _kyrgyz, deliver_to_chat
+from .followups import REVIEW_AFTER, _kyrgyz, deliver_to_chat, signed
 from .models import Booking, Business, Conversation, Slot, Staff
 from .niches import get_pack
 from .schedule import from_altegio
@@ -34,6 +34,7 @@ if TYPE_CHECKING:
 class Moved:
     problem: str = ""  # why it did not move, in the panel's words; empty when it did
     told: bool = False  # the customer got the new time in their chat
+    message: str = ""  # when not told: the words for staff to send from their own phone (the app's WhatsApp)
 
 
 def blocked(booking: Booking, now_local: datetime) -> str:
@@ -111,6 +112,7 @@ class Cancelled(NamedTuple):
     offered: int = 0  # waiting-list customers offered the freed time
     told: bool = False  # the customer got a word in the chat they booked in
     tell_yourself: bool = False  # nobody could write to them about a visit still ahead: staff call or write themselves
+    message: str = ""  # with tell_yourself: the words for staff to send from their own phone (the app's WhatsApp)
 
 
 def cancel_blocked(booking: Booking) -> str:
@@ -134,6 +136,13 @@ def tell_cancelled(s: Session, rt: "Runtime", business: Business, booking: Booki
     if conv is None:
         return False
     return deliver_to_chat(s, rt, business, conv, cancelled_text(business, booking, _kyrgyz(s, conv.id)), now_utc)
+
+
+def staff_cancel_message(s: Session, business: Business, booking: Booking) -> str:
+    """The cancel notice for staff to send from their own phone when Joop could not: in the chat's language when the
+    customer wrote in one, signed with the business's name."""
+    kyrgyz = bool(booking.conversation_id) and _kyrgyz(s, booking.conversation_id)
+    return signed(business, cancelled_text(business, booking, kyrgyz), kyrgyz)
 
 
 def cancelled_text(business: Business, booking: Booking, kyrgyz: bool) -> str:
@@ -174,10 +183,11 @@ def reschedule(s: Session, rt: "Runtime", business: Business, booking: Booking, 
     if done.old is not None:
         waitlist.offer_freed_slot(s, rt, business, done.old, now_utc)
     conv = s.get(Conversation, booking.conversation_id) if booking.conversation_id else None
-    if conv is None:
-        return Moved()
-    text = moved_text(business, slot, member, _kyrgyz(s, conv.id))
-    return Moved(told=deliver_to_chat(s, rt, business, conv, text, now_utc))
+    kyrgyz = conv is not None and _kyrgyz(s, conv.id)
+    text = moved_text(business, slot, member, kyrgyz)
+    if conv is not None and deliver_to_chat(s, rt, business, conv, text, now_utc):
+        return Moved(told=True)
+    return Moved(message=signed(business, text, kyrgyz))
 
 
 def moved_text(business: Business, slot: Slot, member: Staff, kyrgyz: bool) -> str:

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:joop_mobile/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -89,6 +90,38 @@ void main() {
     expect(server.calls, contains('POST /api/mobile/bookings/1/move'));
     expect(find.text('Перенесли на пт, 13 ноя, 17:00. Клиенту написали в чат.'), findsOneWidget);
     expect(server.bookings.first['start_local'], '2026-11-13T17:00:00');
+  });
+
+  testWidgets('a booking made by phone moves, and its notice opens WhatsApp with the words ready', (tester) async {
+    final opened = <String>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('kg.joop/browser'), (call) async {
+      opened.add('${call.method} ${call.arguments}');
+      return true;
+    });
+    addTearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('kg.joop/browser'), null));
+    final server = FakeJoop();
+    server.bookings.first['channel'] = ''; // booked by phone: Joop has no chat to write to
+    await signIn(tester, server);
+    await tester.tap(find.text('Записи').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('booking-menu-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Перенести'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('slot-32')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('new-booking-save')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Сообщите клиенту сами'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('snack-tell')));
+    await tester.pumpAndSettle();
+    expect(find.text('Здравствуйте! Это «Ак-Тиш Дент». Ваша запись перенесена на 2026-11-13T17:00:00.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('phone-whatsapp')));
+    await tester.pumpAndSettle();
+    expect(opened.single, startsWith('open https://wa.me/996'));
+    expect(Uri.decodeComponent(opened.single), contains('Ваша запись перенесена на'));
   });
 
   testWidgets('a paid visit has happened: its menu no longer offers to move it', (tester) async {

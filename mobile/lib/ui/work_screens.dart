@@ -73,7 +73,7 @@ class _WorkList<T, C extends Cubit<WorkState<T>>> extends StatelessWidget {
     return BlocConsumer<C, WorkState<T>>(
       listenWhen: (a, b) => b.notice != null || (b.error != null && b.status != LoadStatus.failure),
       listener: (context, state) =>
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(state.notice ?? state.error!))),
+          ScaffoldMessenger.of(context).showSnackBar(tellSnackBar(context, state.notice ?? state.error!, state.tell)),
       builder: (context, state) {
         final cubit = context.read<C>();
         Widget body;
