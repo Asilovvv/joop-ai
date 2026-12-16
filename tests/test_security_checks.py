@@ -64,6 +64,7 @@ SAMPLES = {
     "GitHub token": "gh" + "p_" + "aB3d" * 9,
     "Render API key": "rn" + "d_" + "aB3d" * 8,
     "Private key": "-----BEGIN " + "OPENSSH PRIVATE KEY-----",
+    "Instagram access token": "IG" + "AA" + "aB3d_" * 30,
 }
 
 
@@ -116,4 +117,19 @@ def test_no_file_of_the_repository_holds_a_key_of_a_service():
     unknown = [(name, s["line_number"], s["type"]) for name, items in check.found_shapes(names).items() for s in items
                if (name, s["hashed_secret"]) not in check.known()]
     assert unknown == [], "a string with the shape of a real key: take it out, and revoke the key if it was real"
+
+
+def test_a_token_in_a_bot_api_address_and_a_key_in_a_windows_1251_file(tmp_path, monkeypatch):
+    """Found by the independent review of 16 Dec: a Telegram token right after «/bot» in an address (the form the
+    Bot API is called with) was not found, nor anything in a text that is not UTF-8."""
+    check = secrets_check()
+    token = SAMPLES["Telegram bot token"]
+    assert [kind for _, kind, _ in check.shapes_in(f"curl https://api.telegram.org/bot{token}/getMe")] == ["Telegram bot token"]
+    assert check.shapes_in("https://t.me/joop_demo_bot?start=b12_0123456789abcdef") == []
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs/export.csv").write_bytes(f"Настройки бота;{token}\n".encode("cp1251"))
+    (tmp_path / "picture.png").write_bytes(b"\x89PNG\x00" + token.encode())  # a binary file is passed over
+    monkeypatch.setattr(check, "ROOT", tmp_path)
+    found = check.found_shapes(["docs/export.csv", "picture.png"])
+    assert [(name, s["type"]) for name, items in found.items() for s in items] == [("docs/export.csv", "Telegram bot token")]
 

@@ -34,8 +34,10 @@ SHAPES = {
     "Anthropic API key": r"sk-ant-[A-Za-z0-9_-]{20,}",
     "OpenAI-style API key": r"(?<![A-Za-z0-9_-])sk-(?!ant-)(?:proj-)?[A-Za-z0-9_-]{32,}",
     "Google API key": r"(?<![A-Za-z0-9_-])AIza[0-9A-Za-z_-]{35}",
-    "Telegram bot token": r"(?<![0-9A-Za-z_-])\d{8,10}:[A-Za-z0-9_-]{35}(?![0-9A-Za-z_-])",
+    # alone, or in a Bot API address: https://api.telegram.org/bot<token>/getMe
+    "Telegram bot token": r"(?:(?<=bot)|(?<![0-9A-Za-z_-]))\d{8,10}:[A-Za-z0-9_-]{35}(?![0-9A-Za-z_-])",
     "Meta access token": r"(?<![A-Za-z0-9])EAA[A-Za-z0-9]{60,}",
+    "Instagram access token": r"(?<![A-Za-z0-9])IG(?:AA|QV|QW)[A-Za-z0-9_-]{60,}",  # Instagram Login (joop/ig_login.py)
     "GitHub token": r"(?<![A-Za-z0-9_])(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{60,})",
     "Render API key": r"(?<![A-Za-z0-9_])rnd_[A-Za-z0-9]{28,}",
     "Private key": r"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----",
@@ -60,9 +62,13 @@ def found_shapes(names: list[str] | None = None) -> dict[str, list[dict]]:
     results: dict[str, list[dict]] = {}
     for name in files() if names is None else names:
         try:
-            text = (ROOT / name).read_text(encoding="utf-8")
-        except (UnicodeDecodeError, OSError):
+            data = (ROOT / name).read_bytes()
+        except OSError:
             continue
+        if b"\0" in data[:8192]:
+            continue  # a picture, an archive: no line to read
+        # A key is ASCII: a text in another encoding (a Windows-1251 export from 1C or Excel) still shows it.
+        text = data.decode("utf-8", errors="replace")
         for line, kind, secret in shapes_in(text):
             # SHA-1 because detect-secrets records its finds that way: one baseline for both readings. Not a signature.
             fingerprint = hashlib.sha1(secret.encode(), usedforsecurity=False).hexdigest()
