@@ -278,7 +278,8 @@ def test_a_table_and_a_pre_order_in_one_reply_keep_the_orders_total(engine):
                               "time": "", "name": "Айбек", "phone": "0555 123 456", "comment": ""})
     out = say(b, "стол на двоих и 2 плова, Айбек 0555123456", FakeLLM([reply]), "to1")
     assert out.booking_id and out.order_id
-    assert "1 500" not in out.reply and "Ваш заказ: 2 × Плов. Сумма заказа: 700 сом." in out.reply and "Ваша запись:" in out.reply
+    assert "1 500" not in out.reply and "Ваш заказ: 2 × Плов. Сумма заказа: 700 сом." in out.reply
+    assert "Ваша бронь: Чт 05.11 12:00, Стол 1." in out.reply  # a table is reserved, not «Ваша запись» (test_places_in_chat.py)
 
 
 def test_a_kyrgyz_chat_gets_the_code_lines_in_kyrgyz_though_the_last_message_is_only_a_name(engine):
