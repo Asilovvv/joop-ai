@@ -923,6 +923,8 @@ class CustomerCard extends Equatable {
     required this.upcoming,
     required this.bookings,
     required this.orders,
+    this.stays = const [],
+    this.stayKind = 'room',
   });
 
   factory CustomerCard.fromJson(Map<String, dynamic> json) => CustomerCard(
@@ -940,6 +942,8 @@ class CustomerCard extends Equatable {
           for (final b in (json['bookings'] as List? ?? const [])) Booking.fromJson(b as Map<String, dynamic>)
         ],
         orders: [for (final o in (json['orders'] as List? ?? const [])) Order.fromJson(o as Map<String, dynamic>)],
+        stays: [for (final st in (json['stays'] as List? ?? const [])) Stay.fromJson(st as Map<String, dynamic>)],
+        stayKind: (json['stay_kind'] as String?) ?? 'room',
       );
 
   final String key;
@@ -961,6 +965,12 @@ class CustomerCard extends Equatable {
   final List<Booking> bookings;
   final List<Order> orders;
 
+  /// A hotel's, a yurt camp's, a car hire's or a hall's bookings of this customer: counted in [visits] once begun.
+  final List<Stay> stays;
+
+  /// room | yurt | car | hall: a hall shows one date, a car no guests.
+  final String stayKind;
+
   CustomerCard withNote(String note, List<String> tags) => CustomerCard(
       key: key,
       name: name,
@@ -973,11 +983,13 @@ class CustomerCard extends Equatable {
       tags: tags,
       upcoming: upcoming,
       bookings: bookings,
-      orders: orders);
+      orders: orders,
+      stays: stays,
+      stayKind: stayKind);
 
   @override
   List<Object?> get props =>
-      [key, name, phone, channels, visits, spendSom, rating, note, tags, upcoming, bookings, orders];
+      [key, name, phone, channels, visits, spendSom, rating, note, tags, upcoming, bookings, orders, stays, stayKind];
 }
 
 /// A chat in the list (GET /api/mobile/conversations): who, where, the last message.

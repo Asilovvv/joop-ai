@@ -114,3 +114,4 @@ def test_the_api_and_the_app_see_the_guest(engine, settings, rt):
         token = c.post("/api/mobile/login", json={"company": "hotel", "password": "hotel-pass"}).json()["token"]
         card = c.get("/api/mobile/customers/555101202", headers={"Authorization": f"Bearer {token}"}).json()["customer"]
     assert card["visits"] == 1 and [(x["room"], x["nights"], x["manual"]) for x in card["stays"]] == [("Коттедж", 2, True)]
+    assert card["stay_kind"] == "room"  # the app shows a hall's one date and a car without guests by it
