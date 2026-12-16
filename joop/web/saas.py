@@ -28,7 +28,7 @@ from ..dispatch import admin_link, alert_chats
 from ..db import new_session
 from ..models import (
     Booking, Business, Conversation, Lead, Message, Order, Partner, PartnerPayout, Payment, Prospect, Service, Slot, Staff,
-    Subscription,
+    Stay, Subscription,
 )
 from ..niches import all_packs, get_pack, other_kind, picker_packs
 from ..presets import create_business
@@ -36,7 +36,7 @@ from .. import signup as signup_limit
 from ..signup import Refused, register
 from .. import page_booking, telegram_setup, try_chat
 from ..pricing import empty_usage
-from ..stats import not_test, real_conversation, test_conversations
+from ..stats import not_test, real_conversation, real_messages, test_conversations
 from ..timeutil import utc_to_local, utcnow
 from .app import _back, _base_url, _business, _check_csrf, _csrf, _flash, _render, _rt, _settings, client_ip, known_entry, login_key, owner_mark, remember_login, templates
 
@@ -608,8 +608,9 @@ def owner_logout(request: Request, csrf: str = Form("")):
     return _back("/owner/login")
 
 
-def _counts(s: Session, model: Any, since) -> dict[int, int]:
-    rows = s.exec(select(model.business_id, func.count()).where(model.created_at >= since).group_by(model.business_id)).all()
+def _counts(s: Session, model: Any, since, *where) -> dict[int, int]:
+    rows = s.exec(select(model.business_id, func.count()).where(model.created_at >= since, *where)
+                  .group_by(model.business_id)).all()
     return {bid: n for bid, n in rows}
 
 
@@ -637,10 +638,13 @@ def owner_home(request: Request, niche: str = ""):
     with new_session() as s:
         businesses = s.exec(select(Business).where(Business.slug.not_like("site-demo-%")).order_by(Business.id.desc())).all()
         subs = {x.business_id: x for x in s.exec(select(Subscription)).all()}
-        msgs = _counts(s, Message, since)
-        bookings = _counts(s, Booking, since)
-        leads = _counts(s, Lead, since)
-        orders = _counts(s, Order, since)
+        # What customers wrote and got: the test chats are left out, as from every number (joop/stats.py), and a
+        # hotel's, a car hire's or a hall's stays are results too (the AI's or staff's bookings of a room, car or hall)
+        msgs = _counts(s, Message, since, real_messages())
+        bookings = _counts(s, Booking, since, not_test(Booking))
+        leads = _counts(s, Lead, since, not_test(Lead))
+        orders = _counts(s, Order, since, not_test(Order))
+        stays = _counts(s, Stay, since, not_test(Stay))
         cost_rows = s.exec(
             select(Message.business_id, func.coalesce(func.sum(Message.cost_usd), 0.0)).where(Message.created_at >= since).group_by(Message.business_id)
         ).all()
@@ -661,7 +665,8 @@ def owner_home(request: Request, niche: str = ""):
             counts[st.code if st else "none"] += 1
         rows.append({
             "b": b, "sub": sub, "st": st, "pack": get_pack(b.niche).label,
-            "msgs": msgs.get(b.id, 0), "results": bookings.get(b.id, 0) + leads.get(b.id, 0) + orders.get(b.id, 0),
+            "msgs": msgs.get(b.id, 0),
+            "results": bookings.get(b.id, 0) + leads.get(b.id, 0) + orders.get(b.id, 0) + stays.get(b.id, 0),
             "cost": cost.get(b.id, 0.0), "price": billing.price_for(sub, settings.price_som),
             "example": demo_companies.is_example(sub),
         })
