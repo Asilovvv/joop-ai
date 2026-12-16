@@ -46,7 +46,7 @@ without the twins the app falls back to the phone's zone, as before.
 | `GET /api/mobile/conversations/{id}` | a request's dialogue (last 50 messages), `ai_paused`, `ai_paused_until` (UTC), `takeover_minutes` (the pause the owner chose), `quick_replies` (the panel's ready answers, `{id, title, text}` with the customer's name, address and company filled in), `reply_blocked`; masters get 403 |
 | `POST /api/mobile/conversations/{id}/ai` | `{on, hours?}` → staff take the chat over (the AI quiet for `hours`, 1 h – 30 days, 24 by default) or give it back; the panel's «Выключить ИИ» / «Включить ИИ»; returns the dialogue |
 | `POST /api/mobile/conversations/{id}/reply` | `{text}` → staff reply through the customer's channel, same code as the panel: pauses the AI, closes the open requests; 422 with the reason when the channel no longer allows it (WhatsApp/Instagram 24 h) |
-| `GET /api/mobile/services` | the price list |
+| `GET /api/mobile/services` | the price list; `altegio`: it comes from the salon's Altegio (rows are not added or edited here), also before the first sync, when there are no rows yet |
 | `GET /api/mobile/jobs?q=` | repair, car service, optics, furniture: the panel's «Заказы в работе» — `open` (accepted, in work, ready) and the last 50 issued or cancelled of 120 days, the niche's field `words`, `statuses`, a free `next_number`; `q` finds by receipt number, phone, item or name; masters 403, other niches 404 |
 | `POST /api/mobile/jobs` | a receipt taken at the counter: `item` and `customer_phone` required (400), `number` (empty: a free one; 409 when used), `customer_name`, `price`, `ready_by` (YYYY-MM-DD), `note`; returns the list and `job` |
 | `POST /api/mobile/jobs/{id}` | `{status, note, price, ready_by}`; becoming «готов» sends the customer the panel's message once, after the change is stored: `customer_told` true / false (staff call) / null (nothing to send) |
@@ -64,7 +64,7 @@ without the twins the app falls back to the phone's zone, as before.
 | `POST /api/mobile/setup/online` | `{on}` → the public page (price list, catalogue, QR menu); off also stops booking by link; owner only |
 | `GET /api/mobile/contacts` | address, phone, hours for customers, working hours, days off, `example` (fields still the sign-up example's); `orders`: the minimum order, delivery fee and free delivery from (som) for a niche that takes orders, with `example`, else null |
 | `POST /api/mobile/contacts` | the same fields; a field not sent keeps its value; 422 when the day ends before it starts or a sum is over 10 000 000; order terms are stored only where orders are taken (below 0 → 0, «не применять»); owner only |
-| `GET`/`POST /api/mobile/try`, `POST /api/mobile/try/reset` | the test chat (`joop/try_chat.py`): the owner writes as a customer; counted nowhere; reset cancels its test bookings |
+| `GET`/`POST /api/mobile/try`, `POST /api/mobile/try/reset` | the test chat (`joop/try_chat.py`): the owner writes as a customer; counted nowhere; reset cancels what the test left — bookings, stays, orders, requests — and returns `cancelled` (how many) and `what` («1 заказ и 1 заявка»; with `Accept-Language: ky` «1 буйрутма жана 1 өтүнмө») |
 | `POST /api/mobile/services`, `/services/{id}`, `/services/{id}/delete`, `/services/example/delete` | add, change (name, price, Kyrgyz name, note) or delete a price row, or the sign-up example's rows at once; masters and Altegio price lists refused |
 | `GET`/`POST /api/mobile/staff`, `/staff/{id}`, `/staff/{id}/delete`, `/staff/example/delete` | the business's people (tables, groups), or a hotel's room types, a rental's car models, a banquet's halls (`stay_kind`; `units`: how many such rooms or cars, `group_size` from 1; a hall is one), with the free plan's one-master limit; `example` rows marked |
 | `GET /api/mobile/accounts` | the panel's «Доступ сотрудников» (owner only): `company` (the company login staff type), `min_password`, `masters` (a login can be a master's), `people` (the business's own people, not the example's), `users` with `active`, `staff_name`, `last_login_local` (business time; set by the panel's and the app's sign-in) |
@@ -99,7 +99,7 @@ There is no list of all businesses: a business joined Joop for its AI administra
 
 | Method and path | What it does |
 | --- | --- |
-| `GET /api/mobile/places/{slug}` | the public card: name, address, phone, hours, whether it books, the price list (with Kyrgyz names), `book_url` (the booking page while customers can book there themselves) and `page_url` with `page_label` (the public page while it is open); with `Accept-Language: ky` both links open the pages in Kyrgyz and `page_label` is Kyrgyz |
+| `GET /api/mobile/places/{slug}` | the public card: name, address, phone, hours, whether it books, `books_places` (a table or a room is reserved: the button says so, as the counter card does), the price list (with Kyrgyz names), `book_url` (the booking page while customers can book there themselves) and `page_url` with `page_label` (the public page while it is open); with `Accept-Language: ky` both links open the pages in Kyrgyz and `page_label` is Kyrgyz |
 | `POST /c/{slug}/chat` | the web chat's own API: the same AI as in WhatsApp; `{"text", "visitor"}` → `{"reply"}` |
 | `GET /c/{slug}/updates?visitor=…&after=…` | replies staff wrote from the panel to this customer |
 
