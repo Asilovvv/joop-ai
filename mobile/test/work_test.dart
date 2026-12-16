@@ -295,7 +295,7 @@ void dialogueTests() {
     await tester.tap(find.byKey(const Key('confirm-cancel-stay')));
     await tester.pumpAndSettle();
     expect(hotel.calls, contains('POST /api/mobile/stays/7/cancel'));
-    expect(find.text('Бронь отменена, номер на эти даты снова свободен. Гостю сообщите сами.'), findsOneWidget);
+    expect(find.text('Бронь отменена, номер на эти даты снова свободен. Гостю написали в чат.'), findsOneWidget); // booked in Telegram
     expect(find.text('отменена'), findsOneWidget);
     expect(find.text('Действующих броней: 1'), findsOneWidget);
     expect(find.byKey(const Key('cancel-stay-7')), findsNothing);

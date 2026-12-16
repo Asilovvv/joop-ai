@@ -355,9 +355,10 @@ class JoopRepository {
   }
 
   /// The room, car or hall is free again for those dates; the customer is told by staff, as in the panel.
-  Future<Stay> cancelStay(int stayId) async {
+  /// Cancels a stay; returns it and whether the customer was told in their chat (an older server: not said).
+  Future<(Stay, bool)> cancelStay(int stayId) async {
     final data = await _api.post('/api/mobile/stays/$stayId/cancel') as Map<String, dynamic>;
-    return Stay.fromJson(data['stay'] as Map<String, dynamic>);
+    return (Stay.fromJson(data['stay'] as Map<String, dynamic>), (data['told'] as bool?) ?? false);
   }
 
   /// «Разбор недели»: the week's dialogues where the AI answered and the customer left with nothing.

@@ -14,7 +14,7 @@ from ..niches import get_pack
 from ..phone import normalize_phone
 from ..samples import example_staff_ids
 from ..timeutil import utcnow
-from .app import _back, _business, _check_csrf, _flash, _now_local, _own, _render
+from .app import _back, _business, _check_csrf, _flash, _now_local, _own, _render, _rt
 
 router = APIRouter()
 
@@ -78,10 +78,12 @@ def stay_cancel(request: Request, item_id: int, csrf: str = Form("")):
         stay = _own(s, Stay, item_id, b.id)
         if stay.status == "booked":
             stays.cancel(s, stay)
+            told = stays.tell_cancelled(s, _rt(request), b, stay, _now_local(b).date(), utcnow())
             s.commit()
             pack = get_pack(b.niche)
             freed = ("зал на эту дату снова свободен. Клиенту" if pack.by_day
                      else "машина на эти даты снова свободна. Клиенту" if pack.rental
                      else "номер на эти даты снова свободен. Гостю")
-            _flash(request, f"Бронь {stay.customer_name} отменена, {freed} сообщите сами.")
+            _flash(request, f"Бронь {stay.customer_name} отменена, {freed} "
+                   + ("написали в чат." if told else "сообщите сами: написать из Joop сейчас нельзя."))
     return _back("/panel/stays")
