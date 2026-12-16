@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'bloc/auth_bloc.dart';
 import 'bloc/language_cubit.dart';
 import 'core/api_client.dart';
+import 'core/clock.dart';
 import 'core/strings.dart';
 import 'data/customer_repository.dart';
 import 'data/joop_repository.dart';
@@ -50,7 +51,7 @@ class JoopApp extends StatelessWidget {
                 builder: (context, state) => switch (state) {
                   AuthInitial() => const Scaffold(body: Center(child: CircularProgressIndicator())),
                   AuthSignedIn() => HomeShell(
-                      key: ValueKey(state.account), account: state.account, today: today ?? DateTime.now()),
+                      key: ValueKey(state.account), account: state.account, today: today ?? BusinessClock.today()),
                   _ => const LoginScreen(),
                 },
               ),
