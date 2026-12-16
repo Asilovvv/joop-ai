@@ -64,10 +64,11 @@ def wanted(business: Business, text: str) -> bool:
     if "?" in t:
         return True
     m = _CLOSING.match(t)
-    if m:  # «Спасибо, скажите цену» still asks; «Записалась, спасибо!» and «Спасибо, запись прошла отлично» do not
-        t = t[m.end():]
-        if not _ASKING.search(t):
-            return False
+    # «Спасибо, скажите цену» still asks; «Записалась, спасибо!» and «Спасибо, запись прошла отлично» do not
+    if m and not _ASKING.search(t[m.end():]):
+        return False
+    # the keyword may be the verb the comment opens with: «Заказали торт на субботу, когда можно забрать» under a
+    # bakery's post, «Бронировали номер на август, можно ли перенести» under a hotel's
     return any(re.search(r"(?<!\w)" + re.escape(_stem(k)), t) for k in keywords(business))
 
 
