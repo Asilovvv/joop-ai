@@ -15,6 +15,7 @@ import 'customer_screen.dart';
 import 'deposit.dart';
 import 'new_booking_screen.dart';
 import 'payment_sheet.dart';
+import 'phone_actions.dart';
 
 /// Bookings of one day from every channel, with the day switcher and cancelling.
 class BookingsScreen extends StatelessWidget {
@@ -65,7 +66,7 @@ class BookingsScreen extends StatelessWidget {
       listenWhen: (a, b) => b.notice != null || (b.error != null && b.status != LoadStatus.failure),
       listener: (context, state) {
         if (state.notice != null) context.read<SummaryCubit>().load(); // the home screen's counts changed too
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(state.notice ?? state.error!)));
+        ScaffoldMessenger.of(context).showSnackBar(tellSnackBar(context, state.notice ?? state.error!, state.tell));
       },
       builder: (context, state) {
         final bloc = context.read<BookingsBloc>();

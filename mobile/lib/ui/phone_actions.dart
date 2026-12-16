@@ -5,6 +5,7 @@ import '../core/browser.dart';
 import '../core/format.dart';
 import '../core/phone_links.dart';
 import '../core/strings.dart';
+import '../data/models.dart';
 
 /// Call or write a customer: the dialer with the number ready, a WhatsApp chat (with [text] ready to send, when
 /// given) or the number copied. Where the phone can do neither, the number is copied and the owner is told so.
@@ -63,6 +64,20 @@ Future<void> showPhoneActions(BuildContext context, String phone, {String text =
     ),
   );
 }
+
+/// A notice after a cancel or a move; with [tell], the customer nobody could tell is a tap away, the words ready for
+/// WhatsApp, and the notice stays long enough to reach for it.
+SnackBar tellSnackBar(BuildContext context, String text, TellCustomer? tell) => SnackBar(
+      content: Text(text),
+      duration: tell == null ? const Duration(seconds: 4) : const Duration(seconds: 10),
+      action: tell == null
+          ? null
+          : SnackBarAction(
+              key: const Key('snack-tell'),
+              label: S.current.contactCustomer,
+              onPressed: () => showPhoneActions(context, tell.phone, text: tell.text),
+            ),
+    );
 
 /// A customer's phone among a card's tags: tapping it offers a call, WhatsApp or copying the number.
 class PhoneChip extends StatelessWidget {

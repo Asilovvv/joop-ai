@@ -564,7 +564,10 @@ class FakeJoop {
       freeSlots.remove(slot);
       b['start_local'] = slot['start_local'];
       b['staff'] = slot['staff'];
-      return json({'booking': b, 'told': (b['channel'] as String).isNotEmpty});
+      final told = (b['channel'] as String).isNotEmpty;
+      // nobody told: the words for staff to send themselves (joop/reschedule.py Moved.message)
+      return json({'booking': b, 'told': told,
+          'message': told ? '' : 'Здравствуйте! Это «Ак-Тиш Дент». Ваша запись перенесена на ${slot['start_local']}.'});
     }
     final pay = RegExp(r'^/api/mobile/bookings/(\d+)/pay$').firstMatch(path);
     if (pay != null) {
@@ -661,7 +664,8 @@ class FakeJoop {
       // tell_cancelled); of one ahead nobody could write to, staff are asked to tell them
       final ahead = !pastBookings.contains(b['id']);
       final told = ahead && const {'telegram', 'whatsapp', 'instagram'}.contains(b['channel']);
-      return json({'booking': b, 'waitlist_offered': 0, 'told': told, 'tell_yourself': ahead && !told});
+      return json({'booking': b, 'waitlist_offered': 0, 'told': told, 'tell_yourself': ahead && !told,
+          'message': ahead && !told ? 'Здравствуйте! Это «Ак-Тиш Дент». Ваша запись отменена.' : ''});
     }
     if (path == '/api/mobile/orders') {
       if (ordersFailures > 0) {
@@ -727,7 +731,8 @@ class FakeJoop {
       // the server tells a guest who booked in a messenger chat (joop/stays.py: tell_cancelled); a second cancel
       // changes nothing and asks nobody to tell anyone
       final told = wasBooked && x['conversation_id'] != null;
-      return json({'stay': x, 'told': told, 'tell_yourself': wasBooked && !told});
+      return json({'stay': x, 'told': told, 'tell_yourself': wasBooked && !told,
+          'message': wasBooked && !told ? 'Здравствуйте! Это «Уют». Ваша бронь отменена.' : ''});
     }
     final done = RegExp(r'^/api/mobile/leads/(\d+)/done$').firstMatch(path);
     if (done != null) {

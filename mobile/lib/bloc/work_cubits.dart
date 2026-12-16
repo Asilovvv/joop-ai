@@ -9,7 +9,8 @@ import 'load_status.dart';
 
 /// A list loaded from the server, with one item being changed and a one-off message for a snackbar.
 class WorkState<T> extends Equatable {
-  const WorkState({this.status = LoadStatus.initial, this.items = const [], this.busyId, this.notice, this.error});
+  const WorkState(
+      {this.status = LoadStatus.initial, this.items = const [], this.busyId, this.notice, this.error, this.tell});
 
   final LoadStatus status;
   final List<T> items;
@@ -17,17 +18,28 @@ class WorkState<T> extends Equatable {
   final String? notice;
   final String? error;
 
-  WorkState<T> copyWith({LoadStatus? status, List<T>? items, int? busyId, bool clearBusy = false, String? notice, String? error}) =>
+  /// With [notice]: a customer nobody could tell, for staff to call or write with the words ready.
+  final TellCustomer? tell;
+
+  WorkState<T> copyWith(
+          {LoadStatus? status,
+          List<T>? items,
+          int? busyId,
+          bool clearBusy = false,
+          String? notice,
+          String? error,
+          TellCustomer? tell}) =>
       WorkState<T>(
         status: status ?? this.status,
         items: items ?? this.items,
         busyId: clearBusy ? null : (busyId ?? this.busyId),
         notice: notice,
         error: error,
+        tell: tell,
       );
 
   @override
-  List<Object?> get props => [status, items, busyId, notice, error];
+  List<Object?> get props => [status, items, busyId, notice, error, tell];
 }
 
 /// Orders the AI collected (cafes, shops, delivery), moved through the panel's steps.
@@ -172,11 +184,12 @@ class StaysCubit extends Cubit<WorkState<Stay>> {
   Future<void> cancel(Stay stay) async {
     emit(state.copyWith(busyId: stay.id));
     try {
-      final (done, told, tellYourself) = await _repository.cancelStay(stay.id);
+      final (done, telling) = await _repository.cancelStay(stay.id);
       emit(state.copyWith(
         items: [for (final x in state.items) x.id == stay.id ? done : x],
         clearBusy: true,
-        notice: S.current.stayCancelled(kind, told: told, tellYourself: tellYourself),
+        notice: S.current.stayCancelled(kind, told: telling.told, tellYourself: telling.tellYourself),
+        tell: TellCustomer.from(telling, done.customerPhone),
       ));
     } on ApiException catch (e) {
       emit(state.copyWith(clearBusy: true, error: e.message));

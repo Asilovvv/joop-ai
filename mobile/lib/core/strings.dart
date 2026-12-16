@@ -202,6 +202,7 @@ class S {
     required this.writeWhatsApp,
     required this.copyNumber,
     required this.callOrWrite,
+    required this.contactCustomer,
     required this.numberCopied,
     required this.phoneActions,
     required this.channelSite,
@@ -657,6 +658,9 @@ class S {
   final String writeWhatsApp;
   final String copyNumber;
   final String callOrWrite;
+
+  /// A notice's action, short enough to sit beside its text: the call or WhatsApp.
+  final String contactCustomer;
   final String numberCopied;
 
   /// What a screen reader says of a tappable phone.
@@ -1117,6 +1121,7 @@ class S {
     writeWhatsApp: 'Написать в WhatsApp',
     copyNumber: 'Скопировать номер',
     callOrWrite: 'Позвонить или написать',
+    contactCustomer: 'Связаться',
     numberCopied: 'Номер скопирован',
     phoneActions: _ruPhoneActions,
     channelSite: 'Сайт',
@@ -1547,6 +1552,7 @@ class S {
     writeWhatsApp: 'WhatsAppка жазуу', // check with a native speaker
     copyNumber: 'Номерди көчүрүү', // check with a native speaker
     callOrWrite: 'Чалуу же жазуу', // check with a native speaker
+    contactCustomer: 'Байланышуу', // check with a native speaker
     numberCopied: 'Номер көчүрүлдү', // check with a native speaker
     phoneActions: _kyPhoneActions,
     channelSite: 'Сайт',
