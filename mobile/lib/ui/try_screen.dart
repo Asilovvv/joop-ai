@@ -68,8 +68,12 @@ class _TryScreenState extends State<TryScreen> {
 
   void _reset() {
     _load(() async {
-      final cancelled = await context.read<JoopRepository>().tryReset();
-      return (const <DialogueMessage>[], [if (cancelled > 0) (S.current.testBookingsCancelled(cancelled), true)]);
+      final (cancelled, what) = await context.read<JoopRepository>().tryReset();
+      // what the test left, in the server's words: an order and a request were «Тестовые записи … время снова свободно»
+      final note = what.isNotEmpty
+          ? S.current.testCancelled(what)
+          : (cancelled > 0 ? S.current.testBookingsCancelled(cancelled) : '');
+      return (const <DialogueMessage>[], [if (note.isNotEmpty) (note, true)]);
     });
   }
 

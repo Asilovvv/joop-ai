@@ -8,7 +8,13 @@ import 'load_status.dart';
 
 class ServicesState extends Equatable {
   const ServicesState(
-      {this.status = LoadStatus.initial, this.services = const [], this.error, this.switching, this.notice, this.saving = false});
+      {this.status = LoadStatus.initial,
+      this.services = const [],
+      this.error,
+      this.switching,
+      this.notice,
+      this.saving = false,
+      this.altegio = false});
 
   final LoadStatus status;
   final List<Service> services;
@@ -23,6 +29,9 @@ class ServicesState extends Equatable {
   /// An edit of the price list is in flight.
   final bool saving;
 
+  /// The price list comes from the salon's Altegio: nothing is added or edited here, also before its first sync.
+  final bool altegio;
+
   /// The same state with some fields changed. `notice` is one-off, so it is dropped unless given; `switching` and
   /// `saving` stay as they are, so one call in flight never clears the other's flag.
   ServicesState copy({LoadStatus? status, List<Service>? services, String? error, Object? switching = _keep, String? notice, bool? saving}) =>
@@ -33,12 +42,13 @@ class ServicesState extends Equatable {
         switching: identical(switching, _keep) ? this.switching : switching as int?,
         notice: notice,
         saving: saving ?? this.saving,
+        altegio: altegio,
       );
 
   static const _keep = Object();
 
   @override
-  List<Object?> get props => [status, services, error, switching, notice, saving];
+  List<Object?> get props => [status, services, error, switching, notice, saving, altegio];
 }
 
 /// The business's price list, as the AI quotes it.
@@ -50,8 +60,9 @@ class ServicesCubit extends Cubit<ServicesState> {
   Future<void> load() async {
     emit(state.copy(status: LoadStatus.loading));
     try {
-      final services = await _repository.services();
-      emit(ServicesState(status: LoadStatus.success, services: services, switching: state.switching, saving: state.saving));
+      final (services, altegio) = await _repository.services();
+      emit(ServicesState(
+          status: LoadStatus.success, services: services, switching: state.switching, saving: state.saving, altegio: altegio));
     } on ApiException catch (e) {
       emit(state.copy(status: LoadStatus.failure, error: e.message));
     }

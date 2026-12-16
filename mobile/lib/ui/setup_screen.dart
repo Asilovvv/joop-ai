@@ -224,7 +224,7 @@ class _SetupScreenState extends State<SetupScreen> {
                   },
                 ),
               )
-            else if (step.key == 'prices' && !step.done)
+            else if (step.key == 'prices' && !step.done && !step.altegio) // Altegio's prices load in the panel
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(S.current.pricesInApp, key: const Key('prices-in-app'),

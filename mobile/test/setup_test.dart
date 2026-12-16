@@ -23,6 +23,30 @@ Future<FakeJoop> _signIn(WidgetTester tester, {String role = 'owner', double hei
 }
 
 void main() {
+  testWidgets('«Новый диалог» says what the test left, not «записи» for an order and a request', (tester) async {
+    final server = await _signIn(tester);
+    server.tryWhat = '1 заказ и 1 заявка';
+    await tester.tap(find.byKey(const Key('menu-setup')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('open-try')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open-try')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('try-reset')));
+    await tester.pumpAndSettle();
+    expect(find.text('Из теста отменено: 1 заказ и 1 заявка.'), findsOneWidget);
+    expect(find.textContaining('время снова свободно'), findsNothing);
+  });
+
+  testWidgets('an Altegio salon is not offered the app\'s price editor for its price step', (tester) async {
+    final server = await _signIn(tester, height: 4200);
+    server.pricesAltegio = true;
+    await tester.tap(find.byKey(const Key('menu-setup')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('prices-in-app')), findsNothing);
+    expect(find.textContaining('https://joop.test/panel/services'), findsOneWidget); // where Altegio's prices load
+  });
+
   testWidgets('the owner connects the Telegram bot and turns on booking by link from the phone', (tester) async {
     final server = await _signIn(tester, height: 4200); // the whole list on one screen
     await tester.tap(find.byKey(const Key('menu-setup')));
