@@ -30,7 +30,7 @@ from ..models import (
     Booking, Business, Conversation, Lead, Message, Order, Partner, PartnerPayout, Payment, Prospect, Service, Slot, Staff,
     Stay, Subscription,
 )
-from ..niches import all_packs, get_pack, other_kind, picker_packs
+from ..niches import all_packs, get_pack, joined, other_kind, picker_packs
 from ..presets import create_business
 from .. import signup as signup_limit
 from ..signup import Refused, register
@@ -233,8 +233,9 @@ def checklist(s: Session, b: Business, now) -> list[dict[str, Any]]:
          "hint": "Одно действие: вставьте токен от @BotFather ниже. WhatsApp и Instagram — в разделе «Каналы»."},
         {"done": bool(alert_chats(b)), "title": "Получайте заявки в Telegram", "key": "admin",
          "href": admin_link(b) or "/panel/settings", "external": bool(admin_link(b)),
-         "hint": "Нажмите — откроется ваш бот; нажмите в нём «Start», и новые записи и заявки будут приходить вам."
-                 if admin_link(b) else "Сначала подключите бота: потом здесь будет кнопка, которая привяжет ваш Telegram."},
+         # what this business gets, as the bot says it once linked (joop/agent/engine.py): a shop's orders, a hotel's stays
+         "hint": f"Нажмите — откроется ваш бот; нажмите в нём «Start», и новые {joined(pack.results('nom', leads=True))} "
+                 "будут приходить вам." if admin_link(b) else "Сначала подключите бота: потом здесь будет кнопка, которая привяжет ваш Telegram."},
         {"done": real > 0, "title": "Первый настоящий клиент", "key": "real",
          "href": "/panel/cards" if pack.comes_to_client else "/panel/card",  # no counter: the QR goes on business cards
          **({"action": "Визитки с QR-кодом"} if pack.comes_to_client else {}),

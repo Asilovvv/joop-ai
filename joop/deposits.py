@@ -215,8 +215,9 @@ def check_deadlines(session: Session, rt: "Runtime", business: Business, now_utc
         else:
             booking.deposit_status = "overdue"
             session.add(booking)
-            notes.append(f"Предоплата не пришла к сроку: {who}, запись {fmt_slot(booking.start)}. "
-                         "Свяжитесь с клиентом или отмените запись в панели.")
+            what = "бронь" if get_pack(business.niche).books_places else "запись"  # a table or a room: as the request said
+            notes.append(f"Предоплата не пришла к сроку: {who}, {what} {fmt_slot(booking.start)}. "
+                         f"Свяжитесь с клиентом или отмените {what} в панели.")
             overdue += 1
     notify_admins(rt, business, notes, session=session)
     return {"released": released, "overdue": overdue}

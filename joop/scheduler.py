@@ -226,13 +226,15 @@ def weekly_report_text(session: Session, business: Business, now_utc: datetime) 
         f"Ответил {st['conversations']} клиентам, из них {st['off_hours_conversations']} — в нерабочее время, когда никого не было на месте.",
     ]
     parts = []
+    place = get_pack(business.niche).books_places  # a café's or a karaoke's tables and rooms: «брони», as its staff notes say
     if st["bookings"]:
-        parts.append(f"записей {st['bookings']} (ночью и в выходные: {st['off_hours_bookings']})")
+        parts.append(f"{'броней' if place else 'записей'} {st['bookings']} (ночью и в выходные: {st['off_hours_bookings']})")
     if st["stays"]:
         what = f"броней {get_pack(business.niche).stay_noun}"
         parts.append(f"{what} {st['stays']} (ночью и в выходные: {st['off_hours_stays']})")
     if st["requests"]:
-        parts.append(f"заявок на запись {st['requests']}" if get_pack(business.niche).has("booking") else f"заявок {st['requests']}")
+        what = "заявок на бронь" if place else "заявок на запись" if get_pack(business.niche).has("booking") else "заявок"
+        parts.append(f"{what} {st['requests']}")
     if st["orders"]:
         parts.append(f"заказов {st['orders']}")
     if st["qualified"]:
