@@ -27,7 +27,7 @@
   {% if c.bookings or c.orders or c.stays %}
   <div class="list">
     {% for st in c.stays %}
-    <div class="item"><div class="main">{{ st.check_in.strftime('%d.%m.%Y') }}{% if not pack.by_day %}–{{ st.check_out.strftime('%d.%m.%Y') }}{% endif %} — {{ st.room_name or 'бронь' }}{% if st.guests > 1 %}, гостей: {{ st.guests }}{% endif %}
+    <div class="item"><div class="main">{{ st.check_in.strftime('%d.%m.%Y') }}{% if not pack.by_day %}–{{ st.check_out.strftime('%d.%m.%Y') }}{% endif %} — {{ st.room_name or 'бронь' }}{% if st.guests > 1 and not pack.rental %}, гостей: {{ st.guests }}{% endif %}
       {% if st.status == 'cancelled' %}<span class="chip warn">отменено</span>{% endif %}
       <span class="muted small"> · {{ st|origin }}</span></div></div>
     {% endfor %}
@@ -37,7 +37,7 @@
       <span class="muted small"> · {{ b|origin }}</span></div></div>
     {% endfor %}
     {% for o in c.orders %}
-    <div class="item"><div class="main">{{ o.created_at | local(business.timezone) }} — заказ{% if o.total %} на {{ o.total }} сом{% endif %} <span class="muted small">· {{ o.status }}</span></div></div>
+    <div class="item"><div class="main">{{ o.created_at | local(business.timezone) }} — заказ{% if o.total %} на {{ o.total }} сом{% endif %} <span class="muted small">· {{ order_label(o) }}</span></div></div>
     {% endfor %}
   </div>
   {% else %}<p class="muted">{{ (['записей', 'заказов'] if pack.promise == 'request' else pack.results('gen'))|joined|capitalize }} пока нет.</p>{% endif %}
