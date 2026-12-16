@@ -105,6 +105,26 @@
   </form>
 </section>
 
+{% if business_os_ready %}
+<section class="card stack" id="business-os">
+  <h2>Business OS {% if business.bos_key %}<span class="chip ok">подключено</span>{% endif %}</h2>
+  <p class="small muted">{% set to_bos = ([('бронь' if pack.books_places else 'запись')] if pack.has('booking') else []) + ['заявка'] + (['заказ'] if pack.has('order') else []) %}{% if to_bos|length == 1 %}Каждая заявка, которую принял ИИ, появится{% else %}Каждая {{ to_bos|joined }}, которые принял ИИ, появятся{% endif %} в Business OS как сделка в первом этапе воронки, с контактом клиента и заметкой: что он хотел и ссылка на диалог. В Business OS откройте «Настройки → Интеграции», создайте ключ и вставьте его сюда.</p>
+  {% if business.bos_key %}
+  <p class="small">{{ business.bos_company or 'Компания в Business OS' }}{% if business.bos_synced_at %} · последняя сделка {{ business.bos_synced_at|local(business.timezone) }}{% endif %}</p>
+  {% if business.bos_error %}<p class="flash error">{{ business.bos_error }}</p>{% endif %}
+  {% endif %}
+  <form method="post" action="/panel/business-os" class="stack">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="bos-key">Ключ API {% if business.bos_key %}<span class="chip ok">задан</span>{% endif %}
+      <input id="bos-key" name="key" type="password" autocomplete="off" placeholder="{{ 'оставьте пустым, чтобы не менять' if business.bos_key else 'bos_…' }}"></label>
+    <div class="row-tail">
+      <button class="btn" type="submit" name="action" value="connect">{{ 'Сохранить и проверить' if business.bos_key else 'Подключить Business OS' }}</button>
+      {% if business.bos_key %}<button class="btn ghost" type="submit" name="action" value="disconnect" formnovalidate>Отключить</button>{% endif %}
+    </div>
+  </form>
+</section>
+{% endif %}
+
 <section class="card stack" id="meta">
   <h2>WhatsApp и Instagram Direct</h2>
   {% if ig_login_ready %}

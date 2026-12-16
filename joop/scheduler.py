@@ -8,7 +8,7 @@ from datetime import datetime, time, timedelta
 
 from sqlmodel import Session, select
 
-from . import altegio, api, billing, broadcasts, cash, confirm, crm, demo_companies, deposits, founder_calls, founder_digest, funnel, health, holds, holidays, missed_calls, nudges, offsite, ops, period_end, recovery, reorders, restock, samples, trust, unfinished
+from . import altegio, api, billing, broadcasts, business_os, cash, confirm, crm, demo_companies, deposits, founder_calls, founder_digest, funnel, health, holds, holidays, missed_calls, nudges, offsite, ops, period_end, recovery, reorders, restock, samples, trust, unfinished
 from . import gaps as empty_slots
 from . import weekly_review
 from .db import free, new_session
@@ -516,6 +516,10 @@ def run_due_jobs(session: Session, rt: Runtime, business: Business, now_utc: dat
         client = rt.crm(business)
         return crm.push_due(session, client, business, now_utc, rt.settings.public_base_url) if client is not None else None
 
+    def push_business_os():
+        client = rt.business_os(business)
+        return business_os.push_due(session, client, business, now_utc, rt.settings.public_base_url) if client is not None else None
+
     if not business.bot_enabled:
         # the AI is off, but the booking page still books (joop/page_booking.py): its bookings are reminded, staff
         # get the morning summary and partners their webhooks; nothing that speaks to customers for the AI
@@ -537,6 +541,7 @@ def run_due_jobs(session: Session, rt: Runtime, business: Business, now_utc: dat
     step("broadcast", lambda: broadcasts.send_due(session, rt, business, now_utc))
     step("reviews", lambda: send_review_requests(session, rt, business, now_utc))
     step("crm", push_crm)
+    step("business_os", push_business_os)
     step("webhooks", lambda: api.send_due(session, rt.http, business, now_utc))
     step("altegio", lambda: sync_altegio(session, rt, business, now_utc) if altegio.due(business, now_utc) else None)
     step("instagram_token", lambda: refresh_instagram_token(rt, business, now_utc))

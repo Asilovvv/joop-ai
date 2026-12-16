@@ -219,11 +219,12 @@ changed or sent, and every route that takes a row's number tells its own rows fr
 | `joop/period_end.py` | The owner told in the morning summary before the trial or paid month ends and the AI stops; staff notes for customers who write after the stop |
 | `joop/web/demo.py`, `joop/web/studio.py`, `joop/web/menu.py` | Live demo on the site, AI-drafted business sites, online menu with QR codes |
 | `joop/altegio.py` | Altegio integration: prices, team and free times in, bookings out |
-| `joop/crm.py` | amoCRM / Kommo: bookings, requests and orders sent as deals with contact and note |
+| `joop/crm.py` | amoCRM / Kommo: bookings, requests and orders sent as deals with contact and note; `entries()` is the selection every CRM sends |
+| `joop/business_os.py` | Business OS: the same entries sent as idempotent inbound events (stable event ids), key checked before it is saved |
 | `joop/retention.py` | Retention at 30/90 days and first-week dialogues the owner checked, for the pilot page |
 | `joop/stats.py` | Numbers for the dashboard, reports and the pilot; test chats are left out of all of them and of amoCRM and the API: the panel test chat (`TEST_CHANNEL`) and Telegram chats where the owner or staff try their own bot (`Conversation.staff_test`: the alerts chat, `/start test_<Business.test_link_code>` from «Каналы» (secret, so customers cannot mark their own chat), or the web chat in a browser logged in to the panel). No test reaches Altegio or broadcasts; a Telegram or web test still gets reminders and holds a real slot (prepayment deadlines release it), so the owner sees the flow work. «Считать клиентом» in the dialogue undoes the mark. Use `not_test()`, `real_conversation()` and `real_messages()` for any new number |
 | **Operations** | |
-| `joop/scheduler.py` | Reminders, summaries, weekly, monthly and day-7 reports, broadcast batches, prepayment deadlines, request reminders, amoCRM deals, Altegio sync, daily backup |
+| `joop/scheduler.py` | Reminders, summaries, weekly, monthly and day-7 reports, broadcast batches, prepayment deadlines, request reminders, amoCRM and Business OS deals, Altegio sync, daily backup |
 | `joop/stock.py` | Stock for goods sold in the chat: the order checks the count, takes it, returns it on cancel, takes the item off sale at zero, warns at the minimum; recount = inventory with history; an item is deleted with its history and its waiting customers (`delete_item`) |
 | `joop/cash.py` | Visit payments (amount pre-filled from the price list, method) and the day's/month's cash by method, master and service; a line in the morning summary |
 | `joop/funnel.py` | Sales funnel for requests (new → contacted → booked → visited / lost) moved from bookings, orders and staff replies; 30-day conversions |
@@ -242,7 +243,7 @@ changed or sent, and every route that takes a row's number tells its own rows fr
 | `joop/crypto.py`, `joop/security.py` | Channel tokens encrypted at rest; password hashing |
 | `joop/migrations/` | Alembic migrations, run on start |
 | **Quality** | |
-| `tests/` | 1919 tests with a frozen clock (`timeutil.clock`), with a fake model, fake channels and a fake Altegio API |
+| `tests/` | 1929 tests with a frozen clock (`timeutil.clock`), with a fake model, fake channels and a fake Altegio API |
 | `eval/` | Scripted dialogues on the real model; results on the `eval-results` branch |
 | `scripts/record_demo.py` | The demo walk-through recorded as a captioned MP4 on a server of its own and the real model; refuses to film a broken flow or a stand-in as the AI (workflow `demo-video.yml`, by hand) |
 | `eval/coverage.py` | Which of today's dialogues the real model has ever answered (from the result files of the `eval-results` branch), and stored runs by language: the numbers the README and the slides quote |

@@ -74,9 +74,12 @@ def test_staff_reminders_and_crm_skip_the_test_chat(engine):
         b = s.get(Business, bid)
         waiting = nudges.overdue(s, b, NOON_UTC)
         items = crm.due_items(s, b, NOON_UTC)
+        to_business_os = crm.entries(s, b, NOON_UTC, marker="bos_id")  # Business OS sends the same selection
     assert [x.channel for x in waiting] == ["telegram"]
     assert sorted(type(i.row).__name__ + ":" + i.row.channel for i in items) == ["Booking:telegram", "Lead:telegram",
                                                                                  "Order:telegram"]
+    assert sorted(type(e.row).__name__ + ":" + e.channel for e in to_business_os) == ["Booking:telegram", "Lead:telegram",
+                                                                                      "Order:telegram"]
 
 
 def test_a_test_booking_gives_staff_no_reminder_digest_or_prepayment_note(business, rt):
