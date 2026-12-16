@@ -106,6 +106,31 @@ def move(s: Session, business: Business, booking: Booking, slot: Slot, now_local
     return Move(old=old, member=member)
 
 
+def tell_cancelled(s: Session, rt: "Runtime", business: Business, booking: Booking, now_local: datetime,
+                   now_utc: datetime) -> bool:
+    """Tell the customer in their chat that staff cancelled their visit, as a move is told: whether it went out.
+
+    Only a visit still ahead (cancelling yesterday's no-show tells nobody) of a booking made in a chat the channel
+    lets the business write to now; staff call the others themselves, and the panel and the app say so."""
+    if booking.start <= now_local or not booking.conversation_id:
+        return False
+    conv = s.get(Conversation, booking.conversation_id)
+    if conv is None:
+        return False
+    return deliver_to_chat(s, rt, business, conv, cancelled_text(business, booking, _kyrgyz(s, conv.id)), now_utc)
+
+
+def cancelled_text(business: Business, booking: Booking, kyrgyz: bool) -> str:
+    """What the customer is told when staff cancel their visit: the time, whose it was, and how to pick another."""
+    place = get_pack(business.niche).books_places
+    who = f" ({booking.staff_name})" if booking.staff_name else ""
+    if kyrgyz:  # проверить носителем
+        return (f"{'Брондооңуз' if place else 'Жазылууңуз'} {fmt_slot_ky(booking.start)}{who} жокко чыгарылды. "
+                "Башка убакыт керек болсо, ушул жерге жазыңыз.")
+    return (f"Ваша {'бронь' if place else 'запись'} на {fmt_slot(booking.start)}{who} отменена. "
+            "Если хотите выбрать другое время — напишите сюда.")
+
+
 def cancel(s: Session, booking: Booking) -> tuple[bool, Slot | None]:
     """Cancel a booked visit and give its time back: whether it was still booked, and the slot freed (free unless
     staff closed it). Atomic, so two quick cancels free the time once. Nothing is sent from here; the caller commits."""

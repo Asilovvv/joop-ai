@@ -81,9 +81,25 @@ void main() {
         isA<BookingsState>().having((s) => s.cancelling, 'cancelling', 2),
         isA<BookingsState>()
             .having((s) => s.activeCount, 'active', 1)
-            .having((s) => s.notice, 'notice', 'Запись отменена, время снова свободно'),
+            .having((s) => s.notice, 'notice', 'Запись отменена, время снова свободно. Клиенту написали в чат.'),
         isA<BookingsState>().having((s) => s.bookings, 'cleared for the new day', isEmpty),
         isA<BookingsState>().having((s) => s.bookings.single.customerName, 'tomorrow', 'Нурлан'),
+      ],
+    );
+
+    blocTest<BookingsBloc, BookingsState>(
+      'a booking without a chat: the notice asks staff to call the customer themselves',
+      build: () => BookingsBloc(repository, today: DateTime(2026, 11, 13, 9)),
+      setUp: () => server.bookings[1]['channel'] = '',
+      act: (bloc) async {
+        bloc.add(BookingsDayChanged(DateTime(2026, 11, 13)));
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const BookingCancelRequested(2));
+      },
+      skip: 3, // loading, the day, cancelling
+      expect: () => [
+        isA<BookingsState>().having((s) => s.notice, 'notice',
+            'Запись отменена, время снова свободно. Сообщите клиенту сами: написать ему из Joop нельзя.'),
       ],
     );
 
