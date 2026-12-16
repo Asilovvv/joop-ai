@@ -3,6 +3,7 @@ name: mobile
 
 on:
   push:
+    branches: [main]  # main only: a branch is checked by its pull request; a push to a branch with an open one ran every job twice
     paths: ["mobile/**", ".github/workflows/mobile.yml", "deploy/app_release.py"]
   pull_request:
     paths: ["mobile/**", ".github/workflows/mobile.yml", "deploy/app_release.py"]
