@@ -150,3 +150,23 @@ def test_a_key_in_a_utf16_file_or_a_percent_encoded_address(tmp_path, monkeypatc
         ("docs/bom.txt", "Telegram bot token", 1), ("docs/le.txt", "Instagram access token", 1),
         ("docs/log.txt", "Telegram bot token", 1)}
 
+
+
+def test_a_russian_utf16_text_without_a_byte_order_mark_and_a_pgp_key(tmp_path, monkeypatch):
+    """The review of 16 Dec after #459: in UTF-16 a Cyrillic letter's high byte is 4, not 0, so a mostly Russian text
+    without a byte-order mark was taken for a picture; and an armored PGP private key block had no shape."""
+    check = secrets_check()
+    token = SAMPLES["Telegram bot token"]
+    russian = f"Настройки бота для салона красоты «Айгерим» на проспекте Чуй, токен ниже\r\n{token}\r\n" * 3
+    pgp = "-----BEGIN " + "PGP PRIVATE KEY BLOCK-----"
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs/ru_le.csv").write_bytes(russian.encode("utf-16-le"))
+    (tmp_path / "docs/ru_be.txt").write_bytes(russian.encode("utf-16-be"))
+    (tmp_path / "docs/key.asc").write_text(f"{pgp}\n\nlQOYBF...\n")
+    (tmp_path / "photo.jpg").write_bytes(bytes(range(256)) * 8 + token.encode())  # every byte value: not a text
+    monkeypatch.setattr(check, "ROOT", tmp_path)
+    found = check.found_shapes(["docs/ru_le.csv", "docs/ru_be.txt", "docs/key.asc", "photo.jpg"])
+    assert {(name, s["type"], s["line_number"]) for name, items in found.items() for s in items} == {
+        *((name, "Telegram bot token", line) for name in ("docs/ru_le.csv", "docs/ru_be.txt") for line in (2, 4, 6)),
+        ("docs/key.asc", "Private key", 1)}
+    assert [k for _, k, _ in check.shapes_in("-----BEGIN " + "RSA PRIVATE KEY-----")] == ["Private key"]

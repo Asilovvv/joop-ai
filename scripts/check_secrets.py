@@ -41,7 +41,7 @@ SHAPES = {
     "Instagram access token": r"(?<![A-Za-z0-9])IG(?:AA|QV|QW)[A-Za-z0-9_-]{60,}",  # Instagram Login (joop/ig_login.py)
     "GitHub token": r"(?<![A-Za-z0-9_])(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{60,})",
     "Render API key": r"(?<![A-Za-z0-9_])rnd_[A-Za-z0-9]{28,}",
-    "Private key": r"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----",
+    "Private key": r"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----",  # RSA, EC, OPENSSH, ENCRYPTED, PGP … BLOCK
 }
 
 
@@ -68,11 +68,19 @@ def text_of(data: bytes) -> str | None:
     if b"\0" not in head:
         return data.decode("utf-8", errors="replace")
     even, odd = head[0::2], head[1::2]
-    if len(head) >= 4 and odd.count(0) > 0.9 * len(odd) and even.count(0) < 0.1 * len(even):
+    if len(head) >= 4 and _high_bytes(odd) and even.count(0) < 0.1 * len(even):
         return data.decode("utf-16-le", errors="replace")
-    if len(head) >= 4 and even.count(0) > 0.9 * len(even) and odd.count(0) < 0.1 * len(odd):
+    if len(head) >= 4 and _high_bytes(even) and odd.count(0) < 0.1 * len(odd):
         return data.decode("utf-16-be", errors="replace")
     return None  # a picture, an archive: no line to read
+
+
+def _high_bytes(half: bytes) -> bool:
+    """The high bytes of UTF-16 text: a letter's script is one or two values (0 for Latin, digits and spaces; 4 for
+    Cyrillic), so a Russian text without a byte-order mark has few zeros here but almost nothing else. A picture or
+    an archive spreads over every value."""
+    counts = sorted((half.count(v) for v in set(half)), reverse=True)
+    return 0 in half and sum(counts[:2]) > 0.9 * len(half)
 
 
 def files() -> list[str]:
