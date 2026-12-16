@@ -52,6 +52,8 @@ log = logging.getLogger(__name__)
 BASE_DIR = Path(__file__).parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 templates.env.filters["local"] = lambda dt, tz: fmt_dt(utc_to_local(dt, tz)) if dt else ""
+templates.env.globals["customers_counted"] = customers.counted  # «Заказов» for a shop, «Визитов» for a salon
+templates.env.filters["local_day"] = lambda dt, tz, fmt="%d.%m.%Y": utc_to_local(dt, tz).strftime(fmt) if dt else ""
 templates.env.filters["slot"] = lambda dt: fmt_slot(dt) if dt else ""
 templates.env.filters["dt"] = fmt_dt
 templates.env.globals["takeover_words"] = takeover_words
@@ -1687,7 +1689,8 @@ def customers_page(request: Request, q: str = "", tag: str = ""):
 def customers_csv(request: Request):
     with new_session() as s:
         b = _business(s, request)
-        text = customers.export_csv(customers.listing(s, b, staff_id=_staff_scope(s, request)), b.timezone)
+        text = customers.export_csv(customers.listing(s, b, staff_id=_staff_scope(s, request)), b.timezone,
+                                    customers.counted(get_pack(b.niche)) or "visits")
     return PlainTextResponse(text, media_type="text/csv; charset=utf-8",
                              headers={"Content-Disposition": 'attachment; filename="customers.csv"'})
 

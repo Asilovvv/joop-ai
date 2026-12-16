@@ -1037,7 +1037,7 @@ class S {
     onlineTablesHint: 'Гости открывают меню по QR-коду и заказывают в чат. QR-коды для каждого стола (с номером) печатаются в панели: «QR-меню» → «Печать QR-кодов».',
     tryTitle: 'Тестовый чат',
     newDialogue: 'Новый диалог',
-    tryHint: 'Напишите как клиент: по-русски и по-кыргызски, спросите цену, попробуйте записаться. Эти сообщения нигде не считаются.',
+    tryHint: 'Напишите как клиент: по-русски и по-кыргызски, спросите цену, попробуйте записаться, заказать или забронировать — как у вас принято. Эти сообщения нигде не считаются.',
     tryInputHint: 'Сообщение как от клиента',
     openTry: 'Открыть тестовый чат',
     testBookingsCancelled: _ruTestBookingsCancelled,
@@ -1460,7 +1460,7 @@ class S {
     onlineTablesHint: "Коноктор менюну QR-код аркылуу ачып, чатка буйрутма беришет. Ар бир үстөлдүн QR-коддору (номери менен) панелде басылат: «QR-меню» → «QR-коддорду басуу».", // check with a native speaker
     tryTitle: 'Сынак чат', // check with a native speaker
     newDialogue: 'Жаңы диалог', // check with a native speaker
-    tryHint: 'Кардар катары жазыңыз: орусча жана кыргызча, баасын сураңыз, жазылып көрүңүз. Бул билдирүүлөр эч жерде эсептелбейт.', // check with a native speaker
+    tryHint: 'Кардар катары жазыңыз: орусча жана кыргызча, баасын сураңыз, жазылып, буйрутма берип же брондоп көрүңүз. Бул билдирүүлөр эч жерде эсептелбейт.', // check with a native speaker
     tryInputHint: 'Кардардын атынан билдирүү', // check with a native speaker
     openTry: 'Сынак чатты ачуу', // check with a native speaker
     testBookingsCancelled: _kyTestBookingsCancelled,
