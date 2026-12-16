@@ -45,7 +45,7 @@ from ..runtime import Runtime
 from ..scheduler import Scheduler
 from ..security import hash_password, new_link_code, new_secret, new_test_code, same_secret, verify_password
 from ..slots import CLOSED, add_slots, close_dates, drop_slots, free_on_day, generate_slots, parse_times, release_slot, resize_group, seats_left, seats_needed
-from ..stats import TEST_CHANNEL, activity, by_hour, hour_bars
+from ..stats import TEST_CHANNEL, activity, by_hour, hour_bars, made_in_test
 from ..timeutil import (WEEKDAYS_SHORT, fmt_date_long, fmt_dt, fmt_slot, local_now, parse_days_off, parse_hhmm, read_closed_dates,
                         show_closed_dates, utc_to_local, utcnow)
 
@@ -818,6 +818,8 @@ def dashboard(request: Request):
             arrivals=arrivals,
             recent_orders=recent_orders,
             leads=leads,
+            tests={"booking": made_in_test(s, b.id, upcoming), "stay": made_in_test(s, b.id, arrivals),
+                   "order": made_in_test(s, b.id, recent_orders), "lead": made_in_test(s, b.id, leads)},
             counts=counts,
             example=example,
             ai=ai_chip(s, b, now, _rt(request).can_answer),
@@ -1550,10 +1552,11 @@ def leads_page(request: Request):
         done = s.exec(
             select(Lead).where(Lead.business_id == b.id, Lead.status == "done").order_by(Lead.id.desc()).limit(50)
         ).all()
-        from .deals import from_test_chats, leads_with_deals
+        from .deals import leads_with_deals
 
+        # test chats' requests stay listed, marked «Тест», with no «В сделку» (made_in_test: a staff test on Telegram too)
         return _render(request, "leads.html", "leads", b, new=new, done=done, channel_names=CHANNEL_NAMES,
-                       lead_deals=leads_with_deals(s, b, new + done), test_leads=from_test_chats(s, b, new + done))
+                       lead_deals=leads_with_deals(s, b, new + done), test_leads=made_in_test(s, b.id, new + done))
 
 
 @router.post("/panel/leads/{item_id}/done")
