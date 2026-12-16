@@ -341,6 +341,12 @@ WhatsApp message fees for reminders.
   scheduler tick. A deal the CRM rejects is skipped and shown; a revoked token stops sending until it is replaced.
   The API is reached only on amocrm.ru / amocrm.com / kommo.com addresses; the token is encrypted at rest.
   Tested against a fake amoCRM API.
+- **Business OS** ("Каналы", owner only, shown when the server sets `BUSINESS_OS_URL`): the same bookings, requests
+  and orders become deals in the company's Business OS, the CRM that runs next to Joop AI. The owner pastes an API
+  key made in Business OS; it is checked with Business OS before it is saved and encrypted at rest. Each item is one
+  event with a stable id, so a lost answer never makes a second deal; a rejected item is skipped and shown, a revoked
+  key stops sending until it is replaced. Only the server's own Business OS address is ever called. Tested against a
+  fake Business OS API.
 - **Staff logins** ("Доступ сотрудников", owner only): each administrator gets their own login (company login +
   own login + password). Staff work with dialogues, bookings, requests, the price list and the FAQ; settings,
   channels, payment, broadcasts and logins stay with the owner, who logs in with the company password as before.
@@ -544,7 +550,7 @@ All settings are environment variables; see [.env.example](.env.example).
 ## Development
 
 ```bash
-python -m pytest -n auto  # 1913 tests: engine, niches, orders, migrations, channels, panel, webhooks, evaluation
+python -m pytest -n auto  # 1917 tests: engine, niches, orders, migrations, channels, panel, webhooks, evaluation
 ```
 
 The tests use a fake model and fake channels, so they need no keys or network.

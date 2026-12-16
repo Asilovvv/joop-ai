@@ -79,6 +79,14 @@ class Runtime:
             return None
         return AmoClient(self.http, base, business.crm_token)
 
+    def business_os(self, business: Business):
+        """Business OS client for the company's key, or None when it is not connected (joop/business_os.py)."""
+        from .business_os import BosClient
+
+        if not self.settings.business_os_url or not business.bos_key:
+            return None
+        return BosClient(self.http, self.settings.business_os_url, business.bos_key)
+
     def telegram(self, business: Business) -> TelegramClient | None:
         if not business.telegram_bot_token:
             return None

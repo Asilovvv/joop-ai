@@ -119,6 +119,7 @@ class Settings:
     founder_chat_id: str = ""
     altegio_partner_token: str = ""  # Joop's partner token for the Altegio API (joop/altegio.py); a salon may set its own
     altegio_api_base: str = "https://api.alteg.io/api/v1"
+    business_os_url: str = ""  # Business OS this server sends deals to (joop/business_os.py); "" = not offered
     stt_provider: str = ""  # speech-to-text for voice messages (joop/voice.py): "" = off, "elevenlabs"
     stt_api_key: str = ""
     stt_model: str = "scribe_v2"
@@ -187,6 +188,7 @@ def settings_from_env() -> Settings:
         founder_chat_id=env.get("FOUNDER_CHAT_ID", "").strip(),
         altegio_partner_token=env.get("ALTEGIO_PARTNER_TOKEN", "").strip(),
         altegio_api_base=env.get("ALTEGIO_API_BASE", "https://api.alteg.io/api/v1").rstrip("/"),
+        business_os_url=env.get("BUSINESS_OS_URL", "").strip().rstrip("/"),
         stt_provider=env.get("STT_PROVIDER", "").strip().lower(),
         stt_api_key=env.get("STT_API_KEY", "").strip(),
         stt_model=env.get("STT_MODEL", "scribe_v2").strip() or "scribe_v2",

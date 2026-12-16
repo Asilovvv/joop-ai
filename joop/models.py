@@ -78,6 +78,10 @@ class Business(SQLModel, table=True):
     crm_pipeline_id: int = 0  # 0 = the account's main pipeline
     crm_synced_at: Optional[NaiveDatetime] = None
     crm_error: str = ""
+    bos_key: str = Field(default="", sa_type=EncryptedString)  # Business OS API key (joop/business_os.py); encrypted
+    bos_company: str = ""  # the Business OS company the key belongs to, as Business OS named it when connecting
+    bos_synced_at: Optional[NaiveDatetime] = None
+    bos_error: str = ""
     # Joop's own API and webhooks (joop/api.py): off until the owner makes a key or saves an address
     api_key_hash: str = Field(default="", index=True)  # sha256 of the key; the key itself is shown once
     api_key_hint: str = ""  # its last four characters, to tell keys apart
@@ -270,6 +274,7 @@ class Booking(SQLModel, table=True):
     deposit_status: str = ""  # "" | awaiting | check | paid | overdue | expired
     deposit_deadline: Optional[NaiveDatetime] = None  # UTC
     crm_id: str = ""  # deal id in amoCRM ("-" = the CRM rejected it), joop/crm.py
+    bos_id: str = ""  # deal id in Business OS ("-" = it rejected the item), joop/business_os.py
     upsell_status: str = ""  # "" | offered | accepted | declined (joop/upsell.py)
     upsell_service: str = ""
     upsell_price: int = 0
@@ -299,6 +304,7 @@ class Lead(SQLModel, table=True):
     closed_by: str = ""  # who marked it done
     stage: str = "new"  # sales funnel: new | contacted | booked | visited | lost (joop/funnel.py)
     crm_id: str = ""  # deal id in amoCRM ("-" = the CRM rejected it), joop/crm.py
+    bos_id: str = ""  # deal id in Business OS ("-" = it rejected the item), joop/business_os.py
 
 
 class Order(SQLModel, table=True):
@@ -321,6 +327,7 @@ class Order(SQLModel, table=True):
     created_at: NaiveDatetime = Field(default_factory=utcnow)
     created_off_hours: bool = False
     crm_id: str = ""  # deal id in amoCRM ("-" = the CRM rejected it), joop/crm.py
+    bos_id: str = ""  # deal id in Business OS ("-" = it rejected the item), joop/business_os.py
     sent_at: Optional[NaiveDatetime] = None  # marked «В пути» / «Готов к выдаче»: an uncollected pickup counts from here
     reminded_at: Optional[NaiveDatetime] = None  # «пора повторить заказ?» tried after this order (joop/reorders.py)
     reminder_ok: bool = False  # ...and the channel took it: only then is a bare «стоп» an answer to it

@@ -238,7 +238,8 @@ def _bid(request: Request) -> int:
 
 
 # Panel sections only the owner (the company password) opens; staff logins (PanelUser) do the daily work.
-OWNER_ONLY = ("/panel/settings", "/panel/channels", "/panel/altegio", "/panel/crm", "/panel/api", "/panel/setup", "/panel/billing",
+OWNER_ONLY = ("/panel/settings", "/panel/channels", "/panel/altegio", "/panel/crm", "/panel/business-os", "/panel/api",
+              "/panel/setup", "/panel/billing",
               "/panel/accounts", "/panel/broadcasts", "/panel/example", "/panel/deals/settings")
 # The site chat (webchat.py) runs in an iframe on the business's own site; every other page refuses to be framed.
 EMBEDDABLE = ("/c/",)
@@ -2263,6 +2264,7 @@ def channels_page(request: Request):
             meta_ready=bool(settings.meta_verify_token and (settings.meta_app_secret or settings.instagram_app_secret)),
             ig_login_ready=ig_login.ready(settings),
             altegio_shared=bool(settings.altegio_partner_token),
+            business_os_ready=bool(settings.business_os_url),
             chat_url=f"{base or str(request.base_url).rstrip('/')}/c/{b.slug}",
             chat_qr=_chat_qr(f"{base or str(request.base_url).rstrip('/')}/c/{b.slug}"),
             altegio_synced=utc_to_local(b.altegio_synced_at, b.timezone) if b.altegio_synced_at else None,
@@ -2371,6 +2373,41 @@ def crm_save(request: Request, domain: str = Form(""), token: str = Form(""), pi
         s.commit()
         name = str(account.get("name") or "").strip()
         _flash(request, f"amoCRM подключён{(': ' + name) if name else ''}. Новые записи, заявки и заказы будут появляться там как сделки в течение нескольких минут.")
+    return _back("/panel/channels")
+
+
+@router.post("/panel/business-os")
+def business_os_save(request: Request, key: str = Form(""), action: str = Form("connect"), csrf: str = Form("")):
+    """Connect Business OS: check the key with this server's Business OS right away; deals follow with the scheduler."""
+    from .. import business_os
+
+    _check_csrf(request, csrf)
+    settings = _settings(request)
+    with new_session() as s:
+        b = _business(s, request)
+        if action == "disconnect":
+            b.bos_key, b.bos_company, b.bos_error = "", "", ""
+            s.add(b)
+            s.commit()
+            _flash(request, "Business OS отключён: новые записи и заявки туда больше не уходят.")
+            return _back("/panel/channels")
+        if not settings.business_os_url:
+            _flash(request, "Business OS пока не подключён к Joop AI на этом сервере.", "error")
+            return _back("/panel/channels")
+        value = key.strip()[:200] or b.bos_key
+        if not value:
+            _flash(request, "Вставьте ключ из Business OS: «Настройки → Интеграции → Создать ключ».", "error")
+            return _back("/panel/channels")
+        try:
+            info = business_os.BosClient(_rt(request).http, settings.business_os_url, value).connection()
+        except business_os.BosError as exc:
+            _flash(request, f"Business OS не принял ключ ({exc.status or 'нет связи'}). Проверьте, что ключ скопирован целиком.", "error")
+            return _back("/panel/channels")
+        b.bos_key, b.bos_company, b.bos_error = value, str(info.get("organization") or "").strip()[:200], ""
+        s.add(b)
+        s.commit()
+        name = b.bos_company
+        _flash(request, f"Business OS подключён{(': ' + name) if name else ''}. Новые записи, заявки и заказы будут появляться там как сделки в течение нескольких минут.")
     return _back("/panel/channels")
 
 
