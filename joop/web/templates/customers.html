@@ -18,7 +18,7 @@
     <tr><th>Клиент</th><th>Визитов</th><th>Последний визит</th><th>Последнее обращение</th><th>По прайсу, сом</th><th>Оценка</th><th>Теги</th></tr>
     {% for c in rows %}
     <tr>
-      <td><a href="/panel/customers/{{ c.key }}"><b>{{ c.name or 'без имени' }}</b></a><br><span class="muted small">{{ c.phone or '—' }} · {% for ch in c.channels | sort %}{{ channel_names.get(ch, ch) }}{% if not loop.last %}, {% endif %}{% endfor %}</span></td>
+      <td><a href="/panel/customers/{{ c.key }}"><b>{{ c.name or 'без имени' }}</b></a><br><span class="muted small">{{ c.phone or '—' }}{% if c.channels %} · {% for ch in c.channels | sort %}{{ channel_names.get(ch, ch) }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</span></td>
       <td class="mono">{{ c.visits }}</td>
       <td>{{ c.last_visit.strftime('%d.%m.%Y') if c.last_visit else '—' }}</td>
       <td>{{ c.last_contact | local(business.timezone) if c.last_contact else '—' }}</td>
