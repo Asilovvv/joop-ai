@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../core/clock.dart';
 import '../core/strings.dart';
 
 /// The signed-in person and their business, as /api/mobile/login and /api/mobile/me return them.
@@ -21,8 +22,11 @@ class Account extends Equatable {
     this.peopleLabel = '',
   }) : today = today ?? bookings;
 
+  /// Also sets [BusinessClock] from the account's `now_local`: every screen after it writes the business's hours.
   factory Account.fromJson(Map<String, dynamic> json) {
     final business = json['business'] as Map<String, dynamic>;
+    final now = json['now_local'];
+    if (now is String) BusinessClock.learn(DateTime.parse(now));
     final sections = (json['sections'] as Map?) ?? const {};
     final bookings = (sections['bookings'] as bool?) ?? true;
     return Account(
@@ -125,9 +129,7 @@ class Booking extends Equatable {
       movable: (json['movable'] as bool?) ?? true,
       depositDue: ((json['deposit'] as Map?)?['due'] as int?) ?? 0,
       depositStatus: ((json['deposit'] as Map?)?['status'] as String?) ?? '',
-      depositDeadline: (json['deposit'] as Map?)?['deadline'] == null
-          ? null
-          : DateTime.parse((json['deposit'] as Map)['deadline'] as String).toLocal(),
+      depositDeadline: json['deposit'] == null ? null : localTime(json['deposit'] as Map, 'deadline'),
       source: (json['source'] as String?) ?? '',
     );
   }
@@ -488,7 +490,7 @@ class Order extends Equatable {
     final customer = (json['customer'] as Map?) ?? const {};
     return Order(
       id: json['id'] as int,
-      createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
+      createdAt: localTime(json, 'created_at')!,
       status: json['status'] as String,
       label: (json['label'] as String?) ?? json['status'] as String,
       delivery: json['mode'] == 'delivery',
@@ -566,7 +568,7 @@ class ReviewItem extends Equatable {
 
   factory ReviewItem.fromJson(Map<String, dynamic> json) => ReviewItem(
         id: json['id'] as int,
-        at: DateTime.parse(json['at'] as String).toLocal(),
+        at: localTime(json, 'at')!,
         channel: (json['channel'] as String?) ?? '',
         customer: (json['customer'] as String?) ?? '',
         question: (json['question'] as String?) ?? '',
@@ -615,7 +617,7 @@ class Lead extends Equatable {
     final customer = (json['customer'] as Map?) ?? const {};
     return Lead(
       id: json['id'] as int,
-      createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
+      createdAt: localTime(json, 'created_at')!,
       kind: (json['kind'] as String?) ?? 'handoff',
       summary: (json['summary'] as String?) ?? '',
       details: (json['details'] as String?) ?? '',
@@ -740,7 +742,7 @@ class DialogueMessage extends Equatable {
         id: json['id'] as int,
         role: json['role'] as String,
         text: json['text'] as String,
-        at: DateTime.parse(json['created_at'] as String).toLocal(),
+        at: localTime(json, 'created_at')!,
         author: (json['author'] as String?) ?? '',
       );
 
@@ -795,8 +797,7 @@ class Dialogue extends Equatable {
       customerName: (customer['name'] as String?) ?? '',
       customerPhone: (customer['phone'] as String?) ?? '',
       aiPaused: (json['ai_paused'] as bool?) ?? false,
-      aiPausedUntil:
-          json['ai_paused_until'] == null ? null : DateTime.parse(json['ai_paused_until'] as String).toLocal(),
+      aiPausedUntil: localTime(json, 'ai_paused_until'),
       takeoverMinutes: (json['takeover_minutes'] as int?) ?? 720,
       quickReplies: [
         for (final r in (json['quick_replies'] as List? ?? const []))
@@ -1001,7 +1002,7 @@ class ChatSummary extends Equatable {
       channel: (json['channel'] as String?) ?? '',
       customerName: (customer['name'] as String?) ?? '',
       customerPhone: (customer['phone'] as String?) ?? '',
-      lastAt: DateTime.parse(json['last_message_at'] as String).toLocal(),
+      lastAt: localTime(json, 'last_message_at')!,
       lastRole: (last?['role'] as String?) ?? '',
       lastText: (last?['text'] as String?) ?? '',
       aiPaused: (json['ai_paused'] as bool?) ?? false,

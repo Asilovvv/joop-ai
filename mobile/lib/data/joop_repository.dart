@@ -1,6 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api_client.dart';
+import '../core/clock.dart';
 import 'models.dart';
 
 /// Everything the app asks the Joop server. The token is kept on the device between launches.
@@ -187,6 +188,7 @@ class JoopRepository {
 
   Future<void> logout() async {
     _api.token = null;
+    BusinessClock.reset();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tokenKey);
   }

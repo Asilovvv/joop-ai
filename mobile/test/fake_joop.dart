@@ -25,6 +25,9 @@ class FakeJoop {
   /// A repair shop: receipts in work («В работе»), requests, no cash.
   final bool repair;
 
+  /// The business's clock the account carries (`now_local`); null is a server from before it.
+  String? nowLocal;
+
   /// Receipts (/api/mobile/jobs): the sign-up example's two, one of them ready.
   final jobs = <Map<String, dynamic>>[
     {
@@ -349,6 +352,7 @@ class FakeJoop {
             'sections': {'bookings': true, 'orders': false, 'leads': role != 'master', 'cash': true},
             'people_label': role == 'master' || altegio ? '' : languages[path] == 'ky' ? 'Дарыгерлер' : 'Врачи',
           };
+    if (nowLocal != null) account['now_local'] = nowLocal!;
     if (path == '/api/mobile/places/aktish') {
       return json({
         'slug': 'aktish', 'name': 'Ак-Тиш Дент', 'niche': 'dental', 'description': 'Семейная стоматология',
