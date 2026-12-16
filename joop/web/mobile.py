@@ -739,7 +739,7 @@ def mobile_cancel(request: Request, item_id: int):
         s.commit()
         s.refresh(booking)
         return {"booking": booking_json(booking), "waitlist_offered": done.offered, "told": done.told,
-                "tell_yourself": done.tell_yourself}
+                "tell_yourself": done.tell_yourself, "message": done.message}
 
 
 # --- the customer card (the panel's Клиенты) -------------------------------------------------------------
@@ -859,7 +859,7 @@ def mobile_move(request: Request, item_id: int, body: MoveIn):
             return _fail(409, moved.problem)
         s.commit()
         s.refresh(booking)
-        return {"booking": _booking(s, booking), "told": moved.told}
+        return {"booking": _booking(s, booking), "told": moved.told, "message": moved.message}
 
 
 # --- closing and opening times by hand (joop/schedule.py) ------------------------------------------------
@@ -1622,13 +1622,15 @@ def mobile_stay_cancel(request: Request, item_id: int):
         if stay is None or stay.business_id != who.business.id:
             return _fail(404, "Бронь не найдена.")
         told = tell_yourself = False
+        message = ""
         if stay.status == "booked" and stays.cancel(s, stay):  # a second cancel changes nothing and tells nobody
             today = local_now(who.business.timezone).date()
             told = stays.tell_cancelled(s, _rt(request), who.business, stay, today, utcnow())
             tell_yourself = not told and stays.ahead(stay, today)
+            message = stays.staff_cancel_message(s, who.business, stay) if tell_yourself else ""
             s.commit()
             s.refresh(stay)
-        return {"stay": _stay(s, stay), "told": told, "tell_yourself": tell_yourself}
+        return {"stay": _stay(s, stay), "told": told, "tell_yourself": tell_yourself, "message": message}
 
 
 def _lead(x: Lead, tz: str | None) -> dict:
