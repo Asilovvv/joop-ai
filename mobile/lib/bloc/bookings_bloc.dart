@@ -142,11 +142,11 @@ class BookingsBloc extends Bloc<BookingsEvent, BookingsState> {
   Future<void> _onCancel(BookingCancelRequested event, Emitter<BookingsState> emit) async {
     emit(state.copyWith(cancelling: event.bookingId));
     try {
-      final updated = await _repository.cancel(event.bookingId);
+      final (updated, told) = await _repository.cancel(event.bookingId);
       emit(state.copyWith(
         bookings: [for (final b in state.bookings) b.id == updated.id ? updated : b],
         clearCancelling: true,
-        notice: S.current.bookingCancelled,
+        notice: told ? S.current.cancelledTold : S.current.cancelledCallYourself,
       ));
     } on ApiException catch (e) {
       emit(state.copyWith(clearCancelling: true, error: e.message));

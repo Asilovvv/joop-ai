@@ -38,7 +38,7 @@ from ..phone import display_phone, normalize_phone
 from .. import health as model_health  # `health` here is the /health route
 from .. import billing, cash, confirm, customers, deposits, free_plan, funnel, gaps, holidays, ig_comments, ig_login, order_status, period_end, quick_replies, samples, schedule, staff_reply, stock, waitlist, weekly_review
 from ..faq_gaps import open_gaps
-from ..reschedule import blocked as move_blocked, cancel as cancel_core, reschedule
+from ..reschedule import blocked as move_blocked, cancel as cancel_core, reschedule, tell_cancelled
 from ..runtime import Runtime
 from ..scheduler import Scheduler
 from ..security import hash_password, new_link_code, new_secret, new_test_code, same_secret, verify_password
@@ -1382,26 +1382,29 @@ def booking_cancel(request: Request, item_id: int, csrf: str = Form("")):
     with new_session() as s:
         b = _business(s, request)
         booking = _own_booking(s, request, item_id, b.id)
-        told = cancel_booking(s, _rt(request), b, booking)
-        if told is not None:
+        done = cancel_booking(s, _rt(request), b, booking)
+        if done is not None:
+            offered, told = done
             s.commit()
-            _flash(request, "Запись отменена, время снова свободно. Клиенту сообщите сами."
-                   + (f" Время предложено клиентам из листа ожидания: {told}." if told else ""))
+            _flash(request, "Запись отменена, время снова свободно. "
+                   + ("Клиенту написали в чат." if told else "Сообщите клиенту сами: написать ему из Joop сейчас нельзя.")
+                   + (f" Время предложено клиентам из листа ожидания: {offered}." if offered else ""))
     return _back("/panel/bookings")
 
 
-def cancel_booking(s: Session, rt: Runtime, b: Business, booking: Booking) -> int | None:
-    """Cancel a booked visit and free its time; the panel and the mobile app share it.
+def cancel_booking(s: Session, rt: Runtime, b: Business, booking: Booking) -> tuple[int, bool] | None:
+    """Cancel a booked visit, free its time and tell the customer in their chat where the channel allows it (as a
+    move is told); the panel and the mobile app share it.
 
-    Returns how many waiting-list customers were offered the freed time, or None when the booking was not active.
-    The caller commits.
+    Returns how many waiting-list customers were offered the freed time and whether the customer was told, or None
+    when the booking was not active. The caller commits.
     """
     done, slot = cancel_core(s, booking)
     if not done:
         return None
-    if slot is None:
-        return 0
-    return waitlist.offer_freed_slot(s, rt, b, slot, utcnow())
+    now_utc = utcnow()
+    told = tell_cancelled(s, rt, b, booking, _now_local(b), now_utc)
+    return (waitlist.offer_freed_slot(s, rt, b, slot, now_utc) if slot is not None else 0), told
 
 
 MOVE_DAYS_AHEAD = 366  # how far the time picker goes; slots are not made further than that
