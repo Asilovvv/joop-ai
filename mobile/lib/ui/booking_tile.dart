@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/clock.dart';
 import '../core/format.dart';
 import '../core/strings.dart';
 import '../data/models.dart';
@@ -157,7 +158,7 @@ String depositLabel(Booking b) {
         amount,
         b.depositDeadline == null
             ? ''
-            : (DateUtils.isSameDay(b.depositDeadline, DateTime.now())
+            : (BusinessClock.isToday(b.depositDeadline!)
                 ? formatTime(b.depositDeadline!)
                 : '${formatDay(b.depositDeadline!)}, ${formatTime(b.depositDeadline!)}')),
     'check' => s.depositCheck(amount),

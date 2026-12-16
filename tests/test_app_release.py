@@ -423,6 +423,18 @@ def test_the_try_on_a_phone_build_opens_the_deployed_server():
         assert words("https://joop.kg/a b")[2:] == ["--dart-define=API_URL=https://joop.kg/a b"]  # one word whatever it holds
 
 
+def test_the_try_on_a_phone_build_keeps_gradle_s_downloads_and_the_release_does_not():
+    """Maven Central refuses GitHub's shared runners now and then (429): the check of every change keeps Gradle's
+    downloads between runs so it asks for nothing new; the release, which signs with the owner's key, starts clean."""
+    java = [s for s in _workflow("mobile.yml")["jobs"]["android"]["steps"] if s.get("uses", "").startswith("actions/setup-java")]
+    assert len(java) == 1 and java[0]["with"]["cache"] == "gradle"
+    paths = java[0]["with"]["cache-dependency-path"].split()
+    assert "mobile/android/gradle/wrapper/gradle-wrapper.properties" in paths and all(p.startswith("mobile/android/") for p in paths)
+    release = [s for job in _workflow("mobile-release.yml")["jobs"].values() for s in job["steps"]
+               if s.get("uses", "").startswith("actions/setup-java")]
+    assert release and all("cache" not in s.get("with", {}) for s in release)
+
+
 @needs_keytool
 def test_a_key_password_a_pkcs12_keystore_ignores_is_refused(keystores, tmp_path, capsys):
     """Review of #269: keytool ignores -keypass for the guide's keystore format, so a wrong ANDROID_KEY_PASSWORD

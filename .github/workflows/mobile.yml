@@ -34,10 +34,18 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
+      # Gradle's downloads (its plugins, Kotlin, AndroidX) kept between runs: Maven Central answers 429 to GitHub's
+      # shared runners, and on 15 Dec it refused all four of app_release.py's tries. With the cache a run asks it for
+      # nothing that did not change. The release workflow keeps none: it signs with the owner's key from clean downloads.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle
+          cache-dependency-path: |
+            mobile/android/*.gradle*
+            mobile/android/app/*.gradle*
+            mobile/android/gradle/wrapper/gradle-wrapper.properties
       - uses: subosito/flutter-action@v2
         with:
           channel: stable

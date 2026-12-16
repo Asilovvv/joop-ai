@@ -110,7 +110,9 @@ class Who:
                              "jobs": pack.offers("jobs") and not master},  # «Заказы в работе»: receipts at the counter
                 "stay_kind": _stay_kind(pack) if pack.has("stay") else None,
                 # the app's people screen (/api/mobile/staff): its title, "" where the app does not edit them
-                "people_label": "" if master or b.altegio_location_id else _people_word(pack)}
+                "people_label": "" if master or b.altegio_location_id else _people_word(pack),
+                # the business's wall clock now: the app's «сегодня» and «14:05 today» follow it, not the phone's zone
+                "now_local": local_now(b.timezone).replace(tzinfo=None).isoformat(timespec="seconds")}
 
 
 def _people_word(pack) -> str:
@@ -471,7 +473,8 @@ class TryIn(BaseModel):
 
 
 def _try_messages(s: Session, b: Business) -> list[dict]:
-    return [{"id": m.id, "role": m.role, "text": m.text, "created_at": m.created_at.isoformat() + "Z", "author": m.author}
+    return [{"id": m.id, "role": m.role, "text": m.text, "created_at": m.created_at.isoformat() + "Z",
+             "created_at_local": _local(m.created_at, b.timezone), "author": m.author}
             for m in try_chat.messages(s, b) if m.role in ("customer", "ai", "staff")]
 
 
@@ -526,6 +529,12 @@ def _day(text: str, today: date) -> date | None:
         return None
 
 
+def _local(dt_utc: datetime | None, tz: str | None) -> str | None:
+    """A stored UTC time as the business's wall clock shows it: the app writes times as the panel does, in the
+    business's zone, whatever zone the phone is in (an owner abroad, a phone set to Moscow)."""
+    return utc_to_local(dt_utc, tz).isoformat(timespec="seconds") if dt_utc else None
+
+
 MAX_SPAN_DAYS = 3 * 366  # a date further away is a typo, and 9999-12-31 + 1 day overflows
 
 
@@ -537,9 +546,11 @@ def _booking(s: Session, b: Booking) -> dict:
     if not key and b.conversation_id:
         conv = s.get(Conversation, b.conversation_id)
         key = customers.key_of(conv.customer_phone, conv.channel, conv.chat_id) if conv else ""
-    now_local = local_now(s.get(Business, b.business_id).timezone).replace(tzinfo=None)
+    tz = s.get(Business, b.business_id).timezone
+    now_local = local_now(tz).replace(tzinfo=None)
     deposit = {"due": b.deposit_due, "status": b.deposit_status,
-               "deadline": b.deposit_deadline.isoformat() + "Z" if b.deposit_deadline else None} if b.deposit_status else None
+               "deadline": b.deposit_deadline.isoformat() + "Z" if b.deposit_deadline else None,
+               "deadline_local": _local(b.deposit_deadline, tz)} if b.deposit_status else None
     return {**booking_json(b), "customer_key": key, "deposit": deposit,
             "movable": not move_blocked(b, now_local),  # «Перенести» is offered only for a visit that has not happened
             "suggested_som": 0 if b.paid_som or b.status != "booked" else cash.suggested(s, b)}
@@ -644,7 +655,8 @@ class ReviewIn(BaseModel):
 
 def _review(s: Session, business: Business) -> list[dict]:
     """The week's dialogues to read (joop/weekly_review.py), as the panel's «Вопросы» → «Разбор недели» lists them."""
-    return [{"id": i.conversation_id, "at": local_to_utc(i.at, business.timezone).isoformat() + "Z", "channel": i.channel,
+    return [{"id": i.conversation_id, "at": local_to_utc(i.at, business.timezone).isoformat() + "Z",
+             "at_local": i.at.isoformat(timespec="seconds"), "channel": i.channel,
              "customer": i.customer, "question": i.question, "kyrgyz": i.kyrgyz,
              "lines": [{"role": role, "text": text} for role, text in i.lines]}
             for i in weekly_review.pending(s, business, utcnow())]
@@ -771,7 +783,9 @@ def mobile_customer(request: Request, key: str):
         return {"customer": {**customer_json(card), "rating": card.rating,
                              "upcoming": _booking(s, upcoming) if upcoming else None,
                              "bookings": [_booking(s, b) for b in card.bookings[:CARD_BOOKINGS]],
-                             "orders": [{**order_json(s, o), "label": order_status.label(o)} for o in card.orders[:CARD_ORDERS]]}}
+                             "orders": [{**order_json(s, o), "label": order_status.label(o),
+                                         "created_at_local": _local(o.created_at, who.business.timezone)}
+                                        for o in card.orders[:CARD_ORDERS]]}}
 
 
 class NoteIn(BaseModel):
@@ -1448,6 +1462,7 @@ ACTIONS = {"accepted": "Принять", "done": "Выполнен", "cancelled"
 
 def _order(s: Session, o: Order) -> dict:
     return {**order_json(s, o), "label": order_status.label(o),
+            "created_at_local": _local(o.created_at, s.get(Business, o.business_id).timezone),
             "next": [{"status": x, "label": order_status.sent_label(o) if x == "sent" else ACTIONS[x]}
                      for x in order_status.NEXT.get(o.status, ())]}
 
@@ -1605,8 +1620,9 @@ def mobile_stay_cancel(request: Request, item_id: int):
         return {"stay": _stay(s, stay)}
 
 
-def _lead(x: Lead) -> dict:
-    return {**lead_json(x), "closed_by": x.closed_by, "conversation_id": x.conversation_id}
+def _lead(x: Lead, tz: str | None) -> dict:
+    return {**lead_json(x), "created_at_local": _local(x.created_at, tz), "closed_by": x.closed_by,
+            "conversation_id": x.conversation_id}
 
 
 @router.get("/api/mobile/leads")
@@ -1619,7 +1635,7 @@ def mobile_leads(request: Request):
         mine = [Lead.business_id == who.business.id, not_test(Lead, who.business.id)]
         new = s.exec(select(Lead).where(*mine, Lead.status == "new").order_by(Lead.id.desc())).all()
         done = s.exec(select(Lead).where(*mine, Lead.status == "done").order_by(Lead.id.desc()).limit(RECENT)).all()
-        return {"leads": [_lead(x) for x in [*new, *done]]}
+        return {"leads": [_lead(x, who.business.timezone) for x in [*new, *done]]}
 
 
 @router.post("/api/mobile/leads/{item_id}/done")
@@ -1636,7 +1652,7 @@ def mobile_lead_done(request: Request, item_id: int):
             s.add(lead)
             s.commit()
             s.refresh(lead)
-        return {"lead": _lead(lead)}
+        return {"lead": _lead(lead, who.business.timezone)}
 
 
 # --- answering a customer --------------------------------------------------------------------------
@@ -1661,6 +1677,7 @@ def _dialogue(s: Session, conv: Conversation) -> dict:
     return {"id": conv.id, "channel": conv.channel, "customer": {"name": conv.customer_name, "phone": conv.customer_phone},
             "ai_paused": paused is not None,
             "ai_paused_until": paused.isoformat() + "Z" if paused else None,
+            "ai_paused_until_local": _local(paused, b.timezone),
             # how long a staff reply keeps the AI out of the chat, as the owner chose in the settings
             "takeover_minutes": b.takeover_minutes,
             # the panel's «Готовые ответы», filled for this customer: one tap puts the text into the reply box
@@ -1668,7 +1685,8 @@ def _dialogue(s: Session, conv: Conversation) -> dict:
                               for r in quick_replies.listing(s, b)],
             "reply_blocked": staff_reply.blocked(conv, now),
             "messages": [{"id": m.id, "role": m.role, "text": m.text, "created_at": m.created_at.isoformat() + "Z",
-                          "author": m.author} for m in rows if m.role in ("customer", "ai", "staff")]}
+                          "created_at_local": _local(m.created_at, b.timezone), "author": m.author}
+                         for m in rows if m.role in ("customer", "ai", "staff")]}
 
 
 CHATS = 100
@@ -1697,6 +1715,7 @@ def mobile_conversations(request: Request, q: str = ""):
         return {"conversations": [{
             "id": c.id, "channel": c.channel, "customer": {"name": c.customer_name or c.display_name, "phone": c.customer_phone},
             "last_message_at": c.last_message_at.isoformat() + "Z",
+            "last_message_at_local": _local(c.last_message_at, who.business.timezone),
             "last": {"role": last[c.id].role, "text": last[c.id].text[:200]} if c.id in last else None,
             "ai_paused": bool(c.ai_paused_until and c.ai_paused_until > now),
             "blocked": c.blocked_at is not None,
