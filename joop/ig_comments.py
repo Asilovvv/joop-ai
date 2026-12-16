@@ -3,8 +3,8 @@
 In Bishkek a salon sells in Instagram, and the first question is often a comment under a post, not a message.
 Meta lets a business answer a comment privately, once, within seven days (a "private reply" addressed by the
 comment id); from then on the person's Direct thread is an ordinary conversation. Code decides which comments
-deserve a Direct message: a question (there is a «?») or one of the business's keywords («цена», «запись»…) at
-the start of a word; «Красиво!», «Записалась, спасибо!» and «Не стоит благодарности» are left alone. The AI
+deserve a Direct message: a question (there is a «?») or one of the business's keywords («цена», «запись»…; by
+default the sphere's own: «заказать» under a flower shop's post, «забронировать» under a hotel's) at the start of a word; «Красиво!», «Записалась, спасибо!» and «Не стоит благодарности» are left alone. The AI
 answers the question as it would in Direct, a short public reply under the comment («Ответили вам в Директ»)
 tells the person where to look, and anything further is the usual dialogue. The business's own comments — the
 pointer Joop posts, the owner answering under a post — never come back as questions (joop/web/app.py).
@@ -17,15 +17,38 @@ from __future__ import annotations
 import re
 
 from .models import Business
+from .niches import get_pack
 
-DEFAULT_KEYWORDS = "цена, прайс, сколько, запись, записаться, запиши, свободно, окно, канча, баасы, жазыл"
+DEFAULT_KEYWORDS = "цена, прайс, сколько, запись, записаться, запиши, свободно, окно, канча, баасы, жазыл"  # booking
+# What a customer writes under a post when they want what this sphere gives: a time, a table, goods, a room, a call
+# back. (Russian, Kyrgyz); «жеткир» (жеткирүү) and «брон» (брондоо): проверить носителю.
+_ASKED = (["цена", "прайс", "сколько"], ["канча", "баасы"])
+_WANTS = {
+    "booking": (["запись", "записаться", "запиши", "свободно", "окно"], ["жазыл"]),
+    "place": (["бронь", "забронировать", "свободно"], ["брон"]),  # a café adds «столик» (Pack.serves_tables)
+    "order": (["заказ", "заказать", "доставка", "наличие"], ["жеткир"]),
+    "stay": (["бронь", "забронировать", "свободно", "даты"], ["брон"]),
+    "request": (["стоимость", "заявка", "заказ", "свободно"], []),
+}
 DEFAULT_PUBLIC_REPLY = "Ответили вам в Директ"
 _CLOSING = re.compile(r"^\W*(спасибо|благодарю|рахмат|записал)", re.I)  # «Спасибо, запись прошла отлично», «Записалась!»
 _ASKING = re.compile(r"скажите|подскажите|можно|есть|хочу|хотим|сколько|какая|какой|когда|канча|барбы|болобу", re.I)
 
 
+def default_keywords(niche: str | None) -> str:
+    """The list used while the owner typed none: a salon's «запись» means nothing under a flower shop's post,
+    where people write «заказать» and «доставка»."""
+    pack = get_pack(niche)
+    kinds = ((["place" if pack.books_places else "booking"] if pack.has("booking") else [])
+             + (["order"] if pack.has("order") else []) + (["stay"] if pack.has("stay") else []))
+    wants = [_WANTS[k] for k in kinds or ["request"]]
+    words = (_ASKED[0] + [w for ru, _ in wants for w in ru] + (["столик"] if pack.serves_tables else [])
+             + _ASKED[1] + [w for _, ky in wants for w in ky])
+    return ", ".join(dict.fromkeys(words))
+
+
 def keywords(business: Business) -> list[str]:
-    raw = business.ig_comment_keywords if business.ig_comment_keywords.strip() else DEFAULT_KEYWORDS
+    raw = business.ig_comment_keywords if business.ig_comment_keywords.strip() else default_keywords(business.niche)
     return [k.strip().lower() for k in raw.split(",") if k.strip()]
 
 
