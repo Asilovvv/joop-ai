@@ -361,9 +361,9 @@ def _try_send(request: Request, form):
 def try_reset(request: Request, csrf: str = Form("")):
     _check_csrf(request, csrf)
     with new_session() as s:
-        cancelled = try_chat.reset(s, _rt(request), _business(s, request))
-    if cancelled:
-        _flash(request, f"Тестовые записи отменены, время снова свободно: {cancelled}.")
+        undone = try_chat.reset(s, _rt(request), _business(s, request))
+    if undone.total:
+        _flash(request, f"Из теста отменено: {undone.words()}.")
     return _back("/panel/try")
 
 

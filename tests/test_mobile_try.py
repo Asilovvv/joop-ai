@@ -45,7 +45,7 @@ def test_the_owner_tries_the_ai_and_a_new_dialogue_cancels_the_test_booking(clie
     assert next(x for x in steps if x["key"] == "try")["done"] is True
 
     r = client.post("/api/mobile/try/reset", headers=h)
-    assert r.json() == {"cancelled": 1, "messages": []}
+    assert r.json() == {"cancelled": 1, "what": "1 запись", "messages": []}
     assert client.get("/api/mobile/try", headers=h).json() == {"messages": []}
     with db.new_session() as s:
         assert s.exec(select(Booking)).one().status == "cancelled" and s.get(Slot, slot.id).status == "free"
