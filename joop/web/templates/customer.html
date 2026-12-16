@@ -21,10 +21,16 @@
     <button class="btn" type="submit">Сохранить</button>
   </form>
 </section>
+{% set kinds = ['визиты', 'заказы'] if pack.promise == 'request' else pack.results('nom') %}
 <section class="card">
-  <h2>Визиты и заказы</h2>
-  {% if c.bookings or c.orders %}
+  <h2>{{ kinds|joined|capitalize }}</h2>
+  {% if c.bookings or c.orders or c.stays %}
   <div class="list">
+    {% for st in c.stays %}
+    <div class="item"><div class="main">{{ st.check_in.strftime('%d.%m.%Y') }}{% if not pack.by_day %}–{{ st.check_out.strftime('%d.%m.%Y') }}{% endif %} — {{ st.room_name or 'бронь' }}{% if st.guests > 1 %}, гостей: {{ st.guests }}{% endif %}
+      {% if st.status == 'cancelled' %}<span class="chip warn">отменено</span>{% endif %}
+      <span class="muted small"> · {{ st|origin }}</span></div></div>
+    {% endfor %}
     {% for b in c.bookings %}
     <div class="item"><div class="main">{{ b.start.strftime('%d.%m.%Y %H:%M') }} — {{ b.service or 'визит' }}{% if b.staff_name %} у {{ b.staff_name }}{% endif %}
       {% if b.status == 'cancelled' %}<span class="chip warn">отменено</span>{% endif %}{% if b.rating %} · оценка {{ b.rating }}{% endif %}
@@ -34,7 +40,7 @@
     <div class="item"><div class="main">{{ o.created_at | local(business.timezone) }} — заказ{% if o.total %} на {{ o.total }} сом{% endif %} <span class="muted small">· {{ o.status }}</span></div></div>
     {% endfor %}
   </div>
-  {% else %}<p class="muted">Записей и заказов пока нет.</p>{% endif %}
+  {% else %}<p class="muted">{{ (['записей', 'заказов'] if pack.promise == 'request' else pack.results('gen'))|joined|capitalize }} пока нет.</p>{% endif %}
 </section>
 {% if not master %}<section class="card">
   <h2>Диалоги</h2>
