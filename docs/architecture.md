@@ -227,6 +227,7 @@ changed or sent, and every route that takes a row's number tells its own rows fr
 | `joop/stock.py` | Stock for goods sold in the chat: the order checks the count, takes it, returns it on cancel, takes the item off sale at zero, warns at the minimum; recount = inventory with history; an item is deleted with its history and its waiting customers (`delete_item`) |
 | `joop/cash.py` | Visit payments (amount pre-filled from the price list, method) and the day's/month's cash by method, master and service; a line in the morning summary |
 | `joop/funnel.py` | Sales funnel for requests (new → contacted → booked → visited / lost) moved from bookings, orders and staff replies; 30-day conversions |
+| `joop/deals.py`, `joop/web/deals.py` | Deals for long sales: a board of stages per business (open, won, lost), deals moved by people (drag or list), sums per currency by code, history of every change; requests become deals with one click, never from a test chat; the AI never reads them |
 | `joop/customers.py` | Customer cards assembled from bookings, orders and dialogues by phone; notes and tags; CSV export |
 | `joop/stories.py` | Instagram stories for Joop's own account: slide texts, rendered by `story.html` at 1080 × 1920, exported by `scripts/export_stories.py` |
 | `joop/annual.py` | The year offer at the end of the second paid month: who is due, the text in their numbers, the console reminder |

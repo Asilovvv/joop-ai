@@ -22,12 +22,14 @@ ROUTE_WORDS = {"", "passengers"}  # what a priced route carries: goods (cargo) o
 # seats), memberships (passes and packages of visits, joop/memberships.py), jobs (order status for items
 # left for work, joop/jobs.py), area_price (estimates for prices per m², joop/area_price.py),
 # repeat_order (the last order ready to repeat, joop/repeat_order.py), route_price (prices by route, joop/routes.py),
-# prescription (prescription medicines are not delivered, joop/prescription.py).
+# prescription (prescription medicines are not delivered, joop/prescription.py), deals (a board of stages for sales that
+# take weeks and a manager — a flat, a wholesale batch, a banquet — moved by people, joop/deals.py; the AI never sees it).
 # The settings field the AI reads as how a customer is served (Business.booking_policy), named by what the customers
 # of this business come for (Pack.promise); joop/web/app.POLICY_LABEL is the same with an example.
 POLICY_WORDS = {"booking": "порядок записи", "order": "порядок заказа", "stay": "порядок брони",
                 "request": "порядок работы с заявкой"}
-FEATURES = {"level_test", "group_classes", "memberships", "jobs", "area_price", "repeat_order", "route_price", "prescription"}
+FEATURES = {"level_test", "group_classes", "memberships", "jobs", "area_price", "repeat_order", "route_price", "prescription",
+            "deals"}
 
 
 @dataclass(frozen=True)

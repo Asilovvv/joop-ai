@@ -304,3 +304,47 @@ form.row.chat-input > span:empty { display: none; }
   .item:has(.actions form) .actions { width: 100%; justify-content: flex-start; align-items: center; }
 }
 .calls { margin: 8px 0 12px; padding-left: 22px; display: grid; gap: 10px; }
+
+/* «Сделки» (joop/web/deals.py): a board of stages, one column each; a phone swipes the columns sideways. */
+.js .nojs { display: none; }
+.deal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.deal-new > summary { cursor: pointer; list-style: none; }
+.deal-new > summary::-webkit-details-marker { display: none; }
+.deal-new > summary h2 { display: inline; margin: 0; }
+.deal-new > summary::after { content: " +"; color: var(--muted); }
+.deal-new[open] > summary { margin-bottom: 12px; }
+.deal-new[open] > summary::after { content: ""; }
+.deal-amount-input { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+.deal-amount-input select { width: auto; }
+.deal-area { display: flex; flex-direction: column; gap: 12px; }
+.deal-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(240px, 1fr); gap: 12px; overflow-x: auto;
+  padding: 2px 2px 12px; scroll-snap-type: x proximity; }
+.deal-board.deal-closed { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); overflow: visible; padding-top: 0; }
+.deal-col { background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; min-width: 0;
+  display: flex; flex-direction: column; gap: 8px; scroll-snap-align: start; }
+.deal-col.won { border-top: 3px solid var(--ok); }
+.deal-col.lost { border-top: 3px solid var(--err); }
+.deal-col-head { display: flex; flex-direction: column; gap: 2px; padding: 2px 4px 4px; }
+.deal-col-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.deal-col-title b { overflow-wrap: anywhere; }
+.deal-cards { display: flex; flex-direction: column; gap: 8px; min-height: 64px; border-radius: 10px; transition: background .12s; }
+.deal-cards.over { background: var(--accent-soft); }
+.deal-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; box-shadow: var(--shadow);
+  display: flex; flex-direction: column; gap: 3px; cursor: grab; }
+.deal-card.dragging { opacity: .45; }
+.deal-title { font-weight: 600; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.deal-title:hover { color: var(--accent); }
+.deal-money { font-variant-numeric: tabular-nums; }
+.deal-move { display: flex; gap: 6px; margin-top: 4px; }
+.deal-move select { padding: 4px 8px; font-size: 13px; }
+.deal-empty { margin: 0; padding: 8px 4px; }
+.deal-quick { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.deal-lost { display: flex; gap: 6px; flex: 1; min-width: 260px; }
+.deal-note { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 8px; }
+.deal-stage-name { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.deal-stage-row { align-items: center; }
+@media (max-width: 720px) {
+  .deal-board:not(.deal-closed) { grid-auto-columns: 82%; scroll-snap-type: x mandatory; }
+  .deal-stage-row { flex-direction: column; align-items: stretch; }
+  .deal-stage-row .actions { justify-content: flex-start; }
+}
