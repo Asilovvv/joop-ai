@@ -12,7 +12,6 @@ from .. import deals
 from ..db import new_session
 from ..models import Business, Conversation, Deal, DealStage, Lead, PanelUser
 from ..niches import get_pack
-from ..stats import TEST_CHANNEL, test_conversations
 from ..timeutil import utcnow
 from .app import _back, _business, _check_csrf, _flash, _is_owner, _own, _render, _who
 
@@ -290,11 +289,3 @@ def leads_with_deals(s: Session, b: Business, leads: list[Lead]) -> dict[int, in
     if not get_pack(b.niche).offers("deals"):
         return {}
     return deals.deal_of_lead(s, b, [lead.id for lead in leads])
-
-
-def from_test_chats(s: Session, b: Business, leads: list[Lead]) -> set[int]:
-    """Requests from a test chat: no «В сделку» button, the board counts real customers only."""
-    if not get_pack(b.niche).offers("deals"):
-        return set()
-    tests = set(s.exec(test_conversations(b.id)).all())
-    return {lead.id for lead in leads if lead.channel == TEST_CHANNEL or lead.conversation_id in tests}
