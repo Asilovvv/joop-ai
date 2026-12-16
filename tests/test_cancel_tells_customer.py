@@ -85,3 +85,17 @@ def test_a_table_is_a_bronь_and_a_booking_without_a_person_names_nobody():
     assert table.startswith("Ваша бронь на ") and "(Стол 4)" in table and "19:00" in table
     nobody = cancelled_text(Business(name="Ак-Тиш", slug="aktish", niche="dental"), Booking(start=start, staff_name=""), False)
     assert nobody.startswith("Ваша запись на ") and "()" not in nobody
+
+
+def test_a_cafes_cancel_in_the_panel_is_a_reservation(client, business, rt):  # noqa: F811
+    """The review of 16 Dec after #469: the panel said «Запись отменена» to a café or a karaoke whose customer is told
+    «Ваша бронь … отменена»."""
+    by_hand = book(business.id, tomorrow_slots(business.id)[1], name="Бакыт", channel="")
+    with db.new_session() as s:
+        b = s.get(Business, business.id)
+        b.niche = "restaurant"
+        s.add(b)
+        s.commit()
+    token = login(client)
+    r = client.post(f"/panel/bookings/{by_hand}/cancel", data={"csrf": token})
+    assert "Бронь отменена, время снова свободно." in r.text and "Запись отменена" not in r.text
