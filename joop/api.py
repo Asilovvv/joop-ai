@@ -121,11 +121,15 @@ def lead_json(x: Lead) -> dict:
             "stage": x.stage, "status": x.status, "channel": x.channel, "customer": {"name": x.customer_name, "phone": x.customer_phone}}
 
 
-def customer_json(c, counts: str = "visits") -> dict:
+def customer_json(c, counts: str = "visits", tz: str = "") -> dict:
     """`counts`: what the sphere counts (customers.counted): «visits» where customers book, «orders» where they order
-    (a shop's customer with 2 orders read «визитов: 0»), "" where they only leave requests."""
+    (a shop's customer with 2 orders read «визитов: 0»), "" where they only leave requests. `tz`: the business's zone,
+    for `last_order_local`, the twin of the UTC time the app shows (as every `*_local`)."""
+    from .timeutil import utc_to_local
+
     return {"key": c.key, "name": c.name, "phone": c.phone, "channels": sorted(c.channels), "visits": c.visits,
             "last_visit_local": _iso(c.last_visit, utc=False), "order_count": len(c.placed), "last_order": _iso(c.last_order),
+            **({"last_order_local": _iso(utc_to_local(c.last_order, tz), utc=False) if c.last_order else None} if tz else {}),
             "counts": counts, "spend_som": c.spend_som, "last_contact": _iso(c.last_contact),
             "tags": [t.strip() for t in c.tags.split(",") if t.strip()], "note": c.note}
 
@@ -134,7 +138,7 @@ def customers_page(session: Session, business: Business, offset: int = 0) -> lis
     from .customers import counted, listing
 
     counts = counted(get_pack(business.niche))
-    return [customer_json(c, counts) for c in listing(session, business)[max(0, offset):max(0, offset) + PAGE]]
+    return [customer_json(c, counts, business.timezone) for c in listing(session, business)[max(0, offset):max(0, offset) + PAGE]]
 
 
 def _since(value: str) -> datetime | None:

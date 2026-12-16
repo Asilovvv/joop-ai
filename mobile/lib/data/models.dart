@@ -407,6 +407,7 @@ class Place extends Equatable {
     this.bookUrl = '',
     this.pageUrl = '',
     this.pageLabel = '',
+    this.booksPlaces = false,
   });
 
   factory Place.fromJson(Map<String, dynamic> json) => Place(
@@ -421,6 +422,7 @@ class Place extends Equatable {
         bookUrl: (json['book_url'] as String?) ?? '',
         pageUrl: (json['page_url'] as String?) ?? '',
         pageLabel: (json['page_label'] as String?) ?? '',
+        booksPlaces: (json['books_places'] as bool?) ?? false,
         services: [
           for (final row in (json['services'] as List? ?? const []))
             Service.fromJson({...(row as Map<String, dynamic>), 'available': true}),
@@ -446,9 +448,12 @@ class Place extends Equatable {
   final String pageUrl;
   final String pageLabel;
 
+  /// A table or a room is reserved here (a café, a karaoke): the button says so, as the counter card does.
+  final bool booksPlaces;
+
   @override
   List<Object?> get props =>
-      [slug, name, niche, description, address, phone, hours, booking, services, bookUrl, pageUrl, pageLabel];
+      [slug, name, niche, description, address, phone, hours, booking, services, bookUrl, pageUrl, pageLabel, booksPlaces];
 }
 
 /// A business the customer opened before, kept on the device.
@@ -963,6 +968,8 @@ class CustomerCard extends Equatable {
     required this.orders,
     this.stays = const [],
     this.stayKind = 'room',
+    this.counts = 'visits',
+    this.orderCount = 0,
   });
 
   factory CustomerCard.fromJson(Map<String, dynamic> json) => CustomerCard(
@@ -982,6 +989,8 @@ class CustomerCard extends Equatable {
         orders: [for (final o in (json['orders'] as List? ?? const [])) Order.fromJson(o as Map<String, dynamic>)],
         stays: [for (final st in (json['stays'] as List? ?? const [])) Stay.fromJson(st as Map<String, dynamic>)],
         stayKind: (json['stay_kind'] as String?) ?? 'room',
+        counts: (json['counts'] as String?) ?? 'visits',
+        orderCount: (json['order_count'] as int?) ?? 0,
       );
 
   final String key;
@@ -1009,6 +1018,10 @@ class CustomerCard extends Equatable {
   /// room | yurt | car | hall: a hall shows one date, a car no guests.
   final String stayKind;
 
+  /// What the sphere counts (`visits`, `orders` or ''), and the customer's orders that stand (not only the last 10).
+  final String counts;
+  final int orderCount;
+
   CustomerCard withNote(String note, List<String> tags) => CustomerCard(
       key: key,
       name: name,
@@ -1023,11 +1036,15 @@ class CustomerCard extends Equatable {
       bookings: bookings,
       orders: orders,
       stays: stays,
-      stayKind: stayKind);
+      stayKind: stayKind,
+      counts: counts,
+      orderCount: orderCount);
 
   @override
-  List<Object?> get props =>
-      [key, name, phone, channels, visits, spendSom, rating, note, tags, upcoming, bookings, orders, stays, stayKind];
+  List<Object?> get props => [
+        key, name, phone, channels, visits, spendSom, rating, note, tags, upcoming, bookings, orders, stays, stayKind,
+        counts, orderCount,
+      ];
 }
 
 /// A chat in the list (GET /api/mobile/conversations): who, where, the last message.
@@ -1177,6 +1194,9 @@ class CustomerRow extends Equatable {
     required this.spendSom,
     required this.lastVisit,
     required this.tags,
+    this.counts = 'visits',
+    this.orderCount = 0,
+    this.lastOrder,
   });
 
   factory CustomerRow.fromJson(Map<String, dynamic> json) => CustomerRow(
@@ -1188,6 +1208,9 @@ class CustomerRow extends Equatable {
         spendSom: (json['spend_som'] as int?) ?? 0,
         lastVisit: json['last_visit_local'] == null ? null : DateTime.parse(json['last_visit_local'] as String),
         tags: [for (final t in (json['tags'] as List? ?? const [])) t as String],
+        counts: (json['counts'] as String?) ?? 'visits',
+        orderCount: (json['order_count'] as int?) ?? 0,
+        lastOrder: localTime(json, 'last_order'),
       );
 
   final String key;
@@ -1199,14 +1222,26 @@ class CustomerRow extends Equatable {
   final DateTime? lastVisit;
   final List<String> tags;
 
+  /// What the sphere counts, as the panel's list: `visits` (bookings, stays), `orders` (a shop, a water delivery)
+  /// or '' (requests only). A shop's customer with two orders read «визитов: 0».
+  final String counts;
+  final int orderCount;
+
+  /// When the last order that stands was placed, in the business's zone.
+  final DateTime? lastOrder;
+
+  /// The day the list shows beside the customer: the last visit, or the last order where orders are counted.
+  DateTime? get lastDay => counts == 'orders' ? lastOrder : (counts == 'visits' ? lastVisit : null);
+
   @override
-  List<Object?> get props => [key, name, phone, channels, visits, spendSom, lastVisit, tags];
+  List<Object?> get props => [key, name, phone, channels, visits, spendSom, lastVisit, tags, counts, orderCount, lastOrder];
 }
 
 
 /// One step of the panel's launch checklist («Запуск»), as /api/mobile/setup gives it.
 class SetupStep extends Equatable {
-  const SetupStep({required this.key, required this.done, required this.title, required this.hint, this.panel = ''});
+  const SetupStep(
+      {required this.key, required this.done, required this.title, required this.hint, this.panel = '', this.altegio = false});
 
   factory SetupStep.fromJson(Map<String, dynamic> json) => SetupStep(
         key: json['key'] as String,
@@ -1214,6 +1249,7 @@ class SetupStep extends Equatable {
         title: json['title'] as String,
         hint: (json['hint'] as String?) ?? '',
         panel: (json['panel'] as String?) ?? '',
+        altegio: (json['altegio'] as bool?) ?? false,
       );
 
   final String key;
@@ -1224,8 +1260,11 @@ class SetupStep extends Equatable {
   /// The panel's page for this step, for steps the app does not take itself.
   final String panel;
 
+  /// The price list comes from the salon's Altegio: loaded in the panel, not typed in the app.
+  final bool altegio;
+
   @override
-  List<Object?> get props => [key, done, title, hint, panel];
+  List<Object?> get props => [key, done, title, hint, panel, altegio];
 }
 
 /// Two of the owner's settings say different things to the AI (the server's joop/conflicts.py); fixed in the panel.

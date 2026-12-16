@@ -122,12 +122,17 @@ class _CustomersState extends State<_Customers> {
                                 style: const TextStyle(fontWeight: FontWeight.w600)),
                             subtitle: Text([
                               if (c.phone.isNotEmpty) formatPhone(c.phone),
-                              s.customerLine(c.visits, formatSom(c.spendSom)),
+                              if (c.counts == 'orders')
+                                s.customerOrdersLine(c.orderCount, formatSom(c.spendSom))
+                              else if (c.counts == 'visits')
+                                s.customerLine(c.visits, formatSom(c.spendSom))
+                              else if (c.spendSom > 0)
+                                formatSom(c.spendSom),
                               if (c.tags.isNotEmpty) c.tags.join(', '),
                             ].join('\n')),
-                            trailing: c.lastVisit == null
+                            trailing: c.lastDay == null
                                 ? null
-                                : Text(formatDay(c.lastVisit!), style: theme.textTheme.bodySmall),
+                                : Text(formatDay(c.lastDay!), style: theme.textTheme.bodySmall),
                           ),
                         );
                       },

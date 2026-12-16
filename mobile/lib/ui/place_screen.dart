@@ -210,7 +210,7 @@ class _About extends StatelessWidget {
               key: const Key('place-book'),
               onPressed: () => _open(context, place.bookUrl),
               icon: const Icon(Icons.event_available_outlined),
-              label: Text(S.current.bookYourself),
+              label: Text(place.booksPlaces ? S.current.reserveYourself : S.current.bookYourself),
             ),
           ),
         if (place.pageUrl.isNotEmpty)

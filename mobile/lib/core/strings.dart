@@ -136,6 +136,7 @@ class S {
     required this.aiDownLine,
     required this.aiNoKeyLine,
     required this.bookYourself,
+    required this.reserveYourself,
     required this.linkCopied,
     required this.openPublicPage,
     required this.onlineHint,
@@ -146,6 +147,7 @@ class S {
     required this.tryInputHint,
     required this.openTry,
     required this.testBookingsCancelled,
+    required this.testCancelled,
     required this.setupProgress,
     required this.trialNote,
     required this.signUpNext,
@@ -312,8 +314,10 @@ class S {
     required this.stopListed,
     required this.soldOutStock,
     required this.fromAltegioNote,
+    required this.altegioNotLoaded,
     required this.stopListNote,
     required this.visitsLabel,
+    required this.ordersLabel,
     required this.spentLabel,
     required this.ratingLabel,
     required this.noteLabel,
@@ -368,6 +372,7 @@ class S {
     required this.menu,
     required this.allTags,
     required this.customerLine,
+    required this.customerOrdersLine,
     required this.shownOf,
     required this.answer,
     required this.answerHint,
@@ -582,6 +587,9 @@ class S {
 
   // the customer's card of a business: its booking page and public page
   final String bookYourself;
+
+  /// The same button where a table or a room is reserved (a café, a karaoke), as the counter card says.
+  final String reserveYourself;
   final String linkCopied;
   final String Function(String label) openPublicPage;
   final String onlineHint;
@@ -592,6 +600,9 @@ class S {
   final String tryInputHint;
   final String openTry;
   final String Function(int n) testBookingsCancelled;
+
+  /// After «Новый диалог»: what the test left and the server cancelled, in its words («1 заказ и 1 заявка»).
+  final String Function(String what) testCancelled;
   final String Function(int done, int total) setupProgress;
   final String signUp;
   final String signUpTitle;
@@ -801,8 +812,12 @@ class S {
   final String stopListed;
   final String soldOutStock;
   final String fromAltegioNote;
+
+  /// An Altegio salon's price list before its first sync: loaded in the panel, not typed here.
+  final String altegioNotLoaded;
   final String stopListNote;
   final String visitsLabel;
+  final String ordersLabel;
   final String spentLabel;
   final String ratingLabel;
   final String noteLabel;
@@ -859,6 +874,9 @@ class S {
   final String menu;
   final String allTags;
   final String Function(int visits, String spent) customerLine;
+
+  /// A customer of a shop or a water delivery, whose «visits» are orders.
+  final String Function(int orders, String spent) customerOrdersLine;
   final String Function(int shown, int total) shownOf;
   final String answer;
   final String answerHint;
@@ -1058,6 +1076,7 @@ class S {
     aiNoKeyLine: 'ИИ не отвечает: у этого сервера нет ключа модели ИИ. Всё остальное работает, а сообщения клиентов '
         'приходят вам как заявки. Ключ задаёт тот, кто запускает сервер.',
     bookYourself: 'Записаться самому — 24/7',
+    reserveYourself: 'Забронировать самому — 24/7',
     linkCopied: 'Ссылка скопирована — откройте её в браузере.',
     openPublicPage: _ruOpenPublicPage,
     onlineHint: 'Страница с ценами, адресом и кнопками в ваши чаты. Ссылку — в шапку Instagram и в 2ГИС:',
@@ -1068,6 +1087,7 @@ class S {
     tryInputHint: 'Сообщение как от клиента',
     openTry: 'Открыть тестовый чат',
     testBookingsCancelled: _ruTestBookingsCancelled,
+    testCancelled: _ruTestCancelled,
     setupProgress: _ruSetupProgress,
     signUp: 'Зарегистрировать компанию',
     signUpTitle: 'Новая компания',
@@ -1240,8 +1260,10 @@ class S {
     stopListed: 'Стоп-лист: ИИ не предлагает',
     soldOutStock: 'Закончилось на складе',
     fromAltegioNote: 'Прайс берётся из Altegio — меняйте его там.',
+    altegioNotLoaded: 'Прайс берётся из Altegio и ещё не загружен: нажмите «Обновить сейчас» в разделе «Каналы» панели.',
     stopListNote: 'Выключите позицию — ИИ перестанет её предлагать. Цены меняются в панели Joop.',
     visitsLabel: 'Визитов',
+    ordersLabel: 'Заказов',
     spentLabel: 'Всего потрачено',
     ratingLabel: 'Оценка',
     noteLabel: 'Заметка (видят сотрудники)',
@@ -1296,6 +1318,7 @@ class S {
     menu: 'Меню',
     allTags: 'Все',
     customerLine: _ruCustomerLine,
+    customerOrdersLine: _ruCustomerOrdersLine,
     shownOf: _ruShownOf,
     answer: 'Ответить',
     answerHint: 'Ответ клиенту',
@@ -1489,6 +1512,7 @@ class S {
     aiNoKeyLine: 'ИИ жооп бербейт: бул серверде ИИ моделинин ачкычы жок. Калганынын баары иштейт, ал эми кардарлардын '
         'билдирүүлөрү сизге өтүнмө болуп келет. Ачкычты серверди иштеткен адам коёт.', // check with a native speaker
     bookYourself: 'Өзүңүз жазылыңыз — 24/7', // check with a native speaker
+    reserveYourself: 'Өзүңүз брондоңуз — 24/7', // check with a native speaker
     linkCopied: 'Шилтеме көчүрүлдү — аны браузерде ачыңыз.', // check with a native speaker
     openPublicPage: _kyOpenPublicPage,
     onlineHint: "Бааларыңыз, дарегиңиз жана чаттарыңызга баскычтар бар барак. Шилтемени Instagram'дын башына жана 2ГИСке коюңуз:", // check with a native speaker
@@ -1499,6 +1523,7 @@ class S {
     tryInputHint: 'Кардардын атынан билдирүү', // check with a native speaker
     openTry: 'Сынак чатты ачуу', // check with a native speaker
     testBookingsCancelled: _kyTestBookingsCancelled,
+    testCancelled: _kyTestCancelled,
     setupProgress: _kySetupProgress,
     signUp: 'Компанияны каттоо', // check with a native speaker
     signUpTitle: 'Жаңы компания', // check with a native speaker
@@ -1671,8 +1696,11 @@ class S {
     stopListed: 'Стоп-тизме: ИИ сунуштабайт',
     soldOutStock: 'Кампада түгөндү',
     fromAltegioNote: "Прайс Altegio'дон алынат — ошол жерден өзгөртүңүз.",
+    altegioNotLoaded: "Прайс Altegio'дон келет жана азырынча жүктөлө элек: панелдеги «Каналы» бөлүмүндө «Обновить сейчас» "
+        'баскычын басыңыз.', // check with a native speaker
     stopListNote: 'Позицияны өчүрсөңүз, ИИ аны сунуштабай калат. Баалар Joop панелинде өзгөрөт.',
     visitsLabel: 'Визиттер',
+    ordersLabel: 'Буйрутмалар', // check with a native speaker
     spentLabel: 'Жалпы сарпталды',
     ratingLabel: 'Баа',
     noteLabel: 'Эскертме (кызматкерлер көрөт)',
@@ -1727,6 +1755,7 @@ class S {
     menu: 'Меню',
     allTags: 'Баары',
     customerLine: _kyCustomerLine,
+    customerOrdersLine: _kyCustomerOrdersLine,
     shownOf: _kyShownOf,
     answer: 'Жооп берүү',
     answerHint: 'Кардарга жооп',
@@ -1910,6 +1939,8 @@ String _ruDepPaid(String amount) => 'предоплата $amount получен
 String _kyDepPaid(String amount) => '$amount алдын ала төлөм алынды';
 String _ruCustomerLine(int visits, String spent) => 'визитов: $visits · $spent';
 String _kyCustomerLine(int visits, String spent) => 'визит: $visits · $spent';
+String _ruCustomerOrdersLine(int orders, String spent) => 'заказов: $orders · $spent';
+String _kyCustomerOrdersLine(int orders, String spent) => 'буйрутма: $orders · $spent'; // check with a native speaker
 String _ruShownOf(int shown, int total) => 'Показаны $shown из $total — уточните поиск';
 String _kyShownOf(int shown, int total) => '$total ичинен $shown көрсөтүлдү — издөөнү тактаңыз';
 String _ruHttpsOnly(String server) =>
@@ -2034,6 +2065,8 @@ String _kySetupProgress(int done, int total) => '$total кадамдан $done �
 
 String _ruTestBookingsCancelled(int n) => 'Тестовые записи отменены, время снова свободно: $n.';
 String _kyTestBookingsCancelled(int n) => 'Сынак жазылуулар жокко чыгарылды, убакыт кайра бош: $n.'; // check with a native speaker
+String _ruTestCancelled(String what) => 'Из теста отменено: $what.';
+String _kyTestCancelled(String what) => 'Тесттен жокко чыгарылды: $what.'; // check with a native speaker
 
 String _ruExampleDeleted(int n) => n == 0 ? 'Примера в прайсе нет.' : 'Пример удалён: $n. Добавьте свои позиции с ценами.';
 String _kyExampleDeleted(int n) => n == 0 ? 'Прайста мисал жок.' : 'Мисал өчүрүлдү: $n. Өзүңүздүн позицияларды баалары менен кошуңуз.'; // check with a native speaker

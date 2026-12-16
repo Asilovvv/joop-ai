@@ -99,7 +99,10 @@ class _CustomerState extends State<_Customer> {
                         ]),
                       const SizedBox(height: 12),
                       Row(children: [
-                        _Figure(label: s.visitsLabel, value: '${card.visits}'),
+                        if (card.counts == 'orders')
+                          _Figure(label: s.ordersLabel, value: '${card.orderCount}')
+                        else if (card.counts == 'visits')
+                          _Figure(label: s.visitsLabel, value: '${card.visits}'),
                         _Figure(label: s.spentLabel, value: formatSom(card.spendSom)),
                         if (card.rating != null) _Figure(label: s.ratingLabel, value: '${card.rating} ★'),
                       ]),
