@@ -18,8 +18,10 @@ router = APIRouter()
 
 
 def _books(business) -> bool:
-    pack = get_pack(business.niche)
-    return pack.has("booking") or pack.has("request")
+    """The groups by visits («Были у нас», «Писали, но не записались») read bookings: only a sphere that books a time
+    has them. A request without a time is a lead, not a booking (engine._booking_request), so a repair shop's or a
+    flower shop's «не записались» was everyone who wrote, those who ordered too."""
+    return get_pack(business.niche).has("booking")
 
 
 def _page(request: Request, s, b, form: dict | None = None, pv: broadcasts.Preview | None = None):
