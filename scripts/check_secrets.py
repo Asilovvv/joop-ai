@@ -22,6 +22,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parent.parent
 BASELINE = ROOT / ".secrets.baseline"
@@ -45,9 +46,33 @@ SHAPES = {
 
 
 def shapes_in(text: str) -> list[tuple[int, str, str]]:
-    """(line, kind, the string) for every key shape in the text."""
-    return sorted((text.count("\n", 0, m.start()) + 1, kind, m.group(0))
-                  for kind, pattern in SHAPES.items() for m in re.finditer(pattern, text))
+    """(line, kind, the string) for every key shape in the text; a line with percent-escapes is read decoded too
+    (…/bot<id>%3A<secret>/getMe in a logged or pasted address)."""
+    found = {(text.count("\n", 0, m.start()) + 1, kind, m.group(0))
+             for kind, pattern in SHAPES.items() for m in re.finditer(pattern, text)}
+    if "%" in text:
+        for number, line in enumerate(text.split("\n"), 1):
+            plain = unquote(line) if "%" in line else line
+            if plain != line:
+                found |= {(number, kind, m.group(0)) for kind, pattern in SHAPES.items() for m in re.finditer(pattern, plain)}
+    return sorted(found)
+
+
+def text_of(data: bytes) -> str | None:
+    """A file's text, or None for a binary file. A key is ASCII, so a text in another 8-bit encoding (a Windows-1251
+    export from 1C or Excel) still shows it read as UTF-8; UTF-16 (Excel's «Юникод-текст», PowerShell's `>`) has a
+    zero byte in every ASCII letter and is decoded as such, with its byte-order mark or without one."""
+    if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        return data.decode("utf-16", errors="replace")
+    head = data[:8192]
+    if b"\0" not in head:
+        return data.decode("utf-8", errors="replace")
+    even, odd = head[0::2], head[1::2]
+    if len(head) >= 4 and odd.count(0) > 0.9 * len(odd) and even.count(0) < 0.1 * len(even):
+        return data.decode("utf-16-le", errors="replace")
+    if len(head) >= 4 and even.count(0) > 0.9 * len(even) and odd.count(0) < 0.1 * len(odd):
+        return data.decode("utf-16-be", errors="replace")
+    return None  # a picture, an archive: no line to read
 
 
 def files() -> list[str]:
@@ -62,13 +87,11 @@ def found_shapes(names: list[str] | None = None) -> dict[str, list[dict]]:
     results: dict[str, list[dict]] = {}
     for name in files() if names is None else names:
         try:
-            data = (ROOT / name).read_bytes()
+            text = text_of((ROOT / name).read_bytes())
         except OSError:
             continue
-        if b"\0" in data[:8192]:
-            continue  # a picture, an archive: no line to read
-        # A key is ASCII: a text in another encoding (a Windows-1251 export from 1C or Excel) still shows it.
-        text = data.decode("utf-8", errors="replace")
+        if text is None:
+            continue
         for line, kind, secret in shapes_in(text):
             # SHA-1 because detect-secrets records its finds that way: one baseline for both readings. Not a signature.
             fingerprint = hashlib.sha1(secret.encode(), usedforsecurity=False).hexdigest()

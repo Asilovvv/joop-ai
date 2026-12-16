@@ -133,3 +133,20 @@ def test_a_token_in_a_bot_api_address_and_a_key_in_a_windows_1251_file(tmp_path,
     found = check.found_shapes(["docs/export.csv", "picture.png"])
     assert [(name, s["type"]) for name, items in found.items() for s in items] == [("docs/export.csv", "Telegram bot token")]
 
+
+def test_a_key_in_a_utf16_file_or_a_percent_encoded_address(tmp_path, monkeypatch):
+    """The second review of 16 Dec: a file with a zero byte in its first 8 KB was taken for a picture, so a UTF-16
+    text (Excel's «Юникод-текст», PowerShell's `>`) was never read; and …/bot<id>%3A<secret>/getMe has no «:»."""
+    check = secrets_check()
+    token, ig = SAMPLES["Telegram bot token"], SAMPLES["Instagram access token"]
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs/bom.txt").write_bytes(f"Токен бота: {token}\r\n".encode("utf-16"))  # with its byte-order mark
+    (tmp_path / "docs/le.txt").write_bytes(f"token={ig}\n".encode("utf-16-le"))  # without one
+    (tmp_path / "docs/log.txt").write_text("GET https%3A%2F%2Fapi.telegram.org%2Fbot" + token.replace(":", "%3A") + "%2FgetMe\n")
+    (tmp_path / "picture.png").write_bytes(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + token.encode())
+    monkeypatch.setattr(check, "ROOT", tmp_path)
+    found = check.found_shapes(["docs/bom.txt", "docs/le.txt", "docs/log.txt", "picture.png"])
+    assert {(name, s["type"], s["line_number"]) for name, items in found.items() for s in items} == {
+        ("docs/bom.txt", "Telegram bot token", 1), ("docs/le.txt", "Instagram access token", 1),
+        ("docs/log.txt", "Telegram bot token", 1)}
+
