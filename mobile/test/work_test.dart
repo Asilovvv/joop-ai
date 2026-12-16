@@ -262,6 +262,10 @@ void dialogueTests() {
     expect(find.byKey(const Key('reply-input')), findsNothing);
     expect(find.textContaining('только 24 часа'), findsOneWidget);
     expect(find.textContaining('+996 700 111 222'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('blocked-call'))); // the phone, a tap away
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('phone-call')), findsOneWidget);
+    expect(find.byKey(const Key('phone-whatsapp')), findsOneWidget);
   });
 
   testWidgets('a guest house sees its room bookings and cancels one, which frees the dates', (tester) async {
