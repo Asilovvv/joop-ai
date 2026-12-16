@@ -61,8 +61,9 @@ in the code. Every line below names code that exists; none of it is a plan.
   a password (the tests are skipped there: they log in with made-up passwords). And every file, the tests and the
   docs too, is read for the shape of a key of a service the project talks to: Anthropic, an OpenAI-style provider,
   Google, a Telegram bot (also inside a Bot API address, percent-encoded or not), Meta and Instagram, GitHub, Render,
-  a private key. A text that is not UTF-8 is read as well: Windows-1251 (an export from 1C or Excel) and UTF-16
-  (Excel's «Юникод-текст», PowerShell's `>`); only binary files are passed over.
+  a private key (PEM or a PGP key block). A text that is not UTF-8 is read as well: Windows-1251 (an export from 1C
+  or Excel) and UTF-16 (Excel's «Юникод-текст», PowerShell's `>`), with a byte-order mark or without one, Russian
+  text included; only binary files are passed over.
   That second reading also runs with the ordinary tests (`tests/test_security_checks.py`). What neither reading sees: a made-up-looking password in a test, and a
   key of a service not on that list.
 
