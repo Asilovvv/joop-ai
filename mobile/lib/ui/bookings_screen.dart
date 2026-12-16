@@ -6,6 +6,7 @@ import '../bloc/bookings_bloc.dart';
 import '../bloc/cash_cubit.dart';
 import '../bloc/load_status.dart';
 import '../bloc/summary_cubit.dart';
+import '../core/clock.dart';
 import '../core/format.dart';
 import '../core/strings.dart';
 import '../data/models.dart';
@@ -38,7 +39,7 @@ class BookingsScreen extends StatelessWidget {
     final bloc = context.read<BookingsBloc>();
     final summary = context.read<SummaryCubit>();
     final moved = await Navigator.of(context).push<Booking>(MaterialPageRoute(
-      builder: (_) => NewBookingScreen(day: booking.start, today: DateTime.now(), moving: booking),
+      builder: (_) => NewBookingScreen(day: booking.start, today: BusinessClock.today(), moving: booking),
     ));
     if (moved == null) return;
     bloc.add(BookingsDayChanged(moved.start)); // show the day it moved to
