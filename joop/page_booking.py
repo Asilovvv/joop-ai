@@ -39,11 +39,12 @@ MAX_PARTY = 20  # the guests field of a table booking
 
 
 def unavailable(session: Session, business: Business, now_utc: datetime) -> str:
-    """"" when customers can book on the page, else why not: page | niche | altegio | off | unpaid."""
-    if not business.menu_enabled:
-        return "page"
+    """"" when customers can book on the page, else why not: niche | page | altegio | off | unpaid. The sphere comes
+    first: a shop or a hotel never books on the page, whether or not its page is open."""
     if not get_pack(business.niche).has("booking"):
         return "niche"
+    if not business.menu_enabled:
+        return "page"
     if business.altegio_location_id:
         return "altegio"  # the salon's schedule and its own online booking live in Altegio
     if not business.page_booking:
