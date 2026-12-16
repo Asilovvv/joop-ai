@@ -2181,7 +2181,8 @@ def settings_password(request: Request, current: str = Form(""), new: str = Form
             s.add(b)
             s.commit()
             request.session["opw"] = owner_mark(b)  # this session stays; every other one ends
-            _flash(request, "Пароль изменён. Все другие входы в панель закрыты.")
+            # the app's too: every token carries this password's mark (mobile.py: _fingerprint), the staff's as well
+            _flash(request, "Пароль изменён. Все другие входы закрыты — и в панели, и в приложении.")
     return _back("/panel/settings")
 
 
