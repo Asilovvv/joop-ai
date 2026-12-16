@@ -17,7 +17,9 @@ from sqlmodel import Session, select
 from .agent.engine import handle_incoming
 from .channels.base import IncomingMessage
 from .db import new_session
-from .models import Booking, Business, Conversation, Message, Order, Slot, Stay, WaitlistEntry
+from .lang import plural
+from .models import Booking, Business, Conversation, Lead, Message, Order, Slot, Stay, WaitlistEntry
+from .niches import get_pack, joined
 from .slots import release_slot, seats_needed
 from .timeutil import utcnow
 
@@ -89,46 +91,76 @@ def send(rt, business_id: int, text: str, base_url: str, limit: int | None = Non
     return done
 
 
-def reset(s: Session, rt, b: Business) -> int:
-    """«Новый диалог»: the test's bookings, stays and orders cancelled, a fresh chat; the old dialogue stays in the panel. Commits
-    first, then offers the freed times to the waiting list: no message goes out while the writes are held."""
+@dataclass
+class Undone:
+    """What «Новый диалог» cancelled: counted for the owner, with the freed slots for the waiting list."""
+    slots: list[int] = field(default_factory=list)  # one per cancelled booking (0 without a slot)
+    stays: int = 0
+    orders: int = 0
+    leads: int = 0
+    place: bool = False  # a table or a room: a booking of it is a «бронь»
+
+    @property
+    def total(self) -> int:
+        return len(self.slots) + self.stays + self.orders + self.leads
+
+    def words(self) -> str:
+        """«1 бронь и 1 заказ»: what the owner reads after «Новый диалог»."""
+        forms = [(len(self.slots), ("бронь", "брони", "броней") if self.place else ("запись", "записи", "записей")),
+                 (self.stays, ("бронь", "брони", "броней")), (self.orders, ("заказ", "заказа", "заказов")),
+                 (self.leads, ("заявка", "заявки", "заявок"))]
+        return joined([f"{n} {plural(n, *f)}" for n, f in forms if n]) if self.total else ""
+
+
+def reset(s: Session, rt, b: Business) -> Undone:
+    """«Новый диалог»: the test's bookings, stays, orders and requests cancelled, a fresh chat; the old dialogue stays
+    in the panel. Commits first, then offers the freed times to the waiting list: no message goes out while the
+    writes are held."""
     conv = conversation(s, b)
     if conv is None:
-        return 0
-    freed = undo_test_bookings(s, conv)
+        return Undone()
+    undone = undo_test_bookings(s, conv)
+    undone.place = get_pack(b.niche).books_places
     conv.chat_id = f"{CHAT_ID}-{secrets.token_hex(4)}"  # keep the dialogue in the panel, start a fresh chat
     s.add(conv)
     s.commit()
-    if freed:
+    if undone.slots:
         from .dispatch import offer_freed
 
-        offer_freed(rt, b, [x for x in freed if x])
-    return len(freed)
+        offer_freed(rt, b, [x for x in undone.slots if x])
+    return undone
 
 
-def undo_test_bookings(s: Session, conv: Conversation) -> list[int]:
+def undo_test_bookings(s: Session, conv: Conversation) -> Undone:
     """A new test dialogue leaves nothing behind: the test's bookings are cancelled and their times freed, its stays
     cancelled and their rooms freed (joop/stays.py), its open orders cancelled and their goods put back on the shelf
-    (joop/stock.py; one already marked «Выполнен» is history), and its waiting-list entries closed. Returns one slot
-    id per cancelled booking, for the caller to offer to customers on the waiting list (as after any cancellation)
-    once this is committed."""
+    (joop/stock.py; one already marked «Выполнен» is history), its open requests closed (the panel's «Заявки» lists
+    open ones; a test one is in no number anyway) and its waiting-list entries closed. Returns what was cancelled,
+    with one slot id per cancelled booking for the caller to offer to customers on the waiting list (as after any
+    cancellation) once this is committed."""
     from . import stays, stock
 
+    undone = Undone()
     for stay in s.exec(select(Stay).where(Stay.conversation_id == conv.id, Stay.status == "booked")).all():
         stays.cancel(s, stay)
+        undone.stays += 1
     for order in s.exec(select(Order).where(Order.conversation_id == conv.id, Order.status.not_in(["cancelled", "done"]))).all():
         order.status = "cancelled"
         s.add(order)
         stock.return_for_order(s, order.id, "Новый диалог в тестовом чате", utcnow())
-    freed: list[int] = []
+        undone.orders += 1
     for booking in s.exec(select(Booking).where(Booking.conversation_id == conv.id, Booking.status == "booked")).all():
         booking.status = "cancelled"
         s.add(booking)
         slot = s.get(Slot, booking.slot_id) if booking.slot_id else None
         release_slot(s, booking.slot_id, seats_needed(slot, booking.party_size) if slot else 1)
-        freed.append(booking.slot_id or 0)
+        undone.slots.append(booking.slot_id or 0)
+    for lead in s.exec(select(Lead).where(Lead.conversation_id == conv.id, Lead.status == "new")).all():
+        lead.status = "done"
+        s.add(lead)
+        undone.leads += 1
     for entry in s.exec(select(WaitlistEntry).where(WaitlistEntry.conversation_id == conv.id,
                                                     WaitlistEntry.status.in_(["waiting", "notified"]))).all():
         entry.status = "cancelled"
         s.add(entry)
-    return freed
+    return undone
