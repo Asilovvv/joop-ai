@@ -209,8 +209,11 @@ def checklist(s: Session, b: Business, now) -> list[dict[str, Any]]:
                  + "ИИ отвечает только тем, что здесь написано."},
         {"done": services > 0 and not example, "count": services, "example_count": len(example),
          "title": f"{label}: {services}" + (f", из них пример: {len(example)}" if example else ""), "href": "/panel/services", "key": "prices",
+         # what is true of these prices: the sign-up example's are hidden from customers; one's own are what the AI says
          "hint": "Мы добавили пример, чтобы тестовый чат отвечал сразу. Настоящим клиентам ИИ его не называет: замените"
-                 " цены и названия на свои — кыргызские по желанию."},
+                 " цены и названия на свои — кыргызские по желанию." if example else
+                 "ИИ называет клиентам цены только отсюда. Цена изменилась — поменяйте её здесь, и ИИ сразу ответит по-новому."
+                 if services else "ИИ называет клиентам цены только отсюда: добавьте свои — кыргызские названия по желанию."},
         *people,
         {"done": tested > 0, "title": "Проверьте ИИ в тестовом чате", "href": "/panel/try", "key": "try",
          "hint": f"Напишите как клиент: по-русски и по-кыргызски, спросите цену, {act}."},

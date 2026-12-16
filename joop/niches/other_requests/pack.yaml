@@ -7,6 +7,7 @@ catalog_item: услуга
 resource_label: Менеджеры
 resource_item: менеджер
 outcomes: [request, lead, handoff]
+features: [deals]
 lead_fields: [что нужно, когда, как с вами связаться]
 lead_label: Заявка на услугу
 rules:

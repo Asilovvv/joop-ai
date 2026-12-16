@@ -5,7 +5,7 @@ catalog_item: изделие
 resource_label: Мастера
 resource_item: мастер
 outcomes: [booking, request, lead, handoff]
-features: [jobs]
+features: [jobs, deals]
 lead_fields: [что шить (изделие), количество, ткань своя или наша, размеры или размерная сетка, к какому сроку]
 lead_label: Заявка на пошив партии
 job_words:
