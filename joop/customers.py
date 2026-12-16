@@ -69,6 +69,16 @@ class Card:
         return len(self._came())
 
     @property
+    def placed(self) -> list[Order]:
+        """The customer's orders that stand: a shop's or a water delivery's «visits»."""
+        return [o for o in self.orders if o.status != "cancelled"]
+
+    @property
+    def last_order(self) -> datetime | None:
+        """When the last standing order was placed, in UTC."""
+        return max((o.created_at for o in self.placed), default=None)
+
+    @property
     def upcoming(self) -> Booking | None:
         ahead = [b for b in self.bookings if b.status == "booked" and self.now_local is not None and b.start > self.now_local]
         return min(ahead, key=lambda b: b.start) if ahead else None
@@ -201,16 +211,28 @@ def _cell(value) -> str:
     return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
 
 
-def export_csv(rows: list[Card], tz: str) -> str:
+def counted(pack) -> str:
+    """What a customer's history counts on «Клиенты»: «visits» where customers book a time or a stay, «orders» where
+    they only order (a shop's customer had «Визитов: 0» however much they bought), or nothing (a request is no visit)."""
+    if pack.has("booking") or pack.has("stay"):
+        return "visits"
+    return "orders" if pack.has("order") else ""
+
+
+def export_csv(rows: list[Card], tz: str, counts: str = "visits") -> str:
     from .timeutil import utc_to_local
 
     buf = io.StringIO()
     w = csv.writer(buf, delimiter=";")
-    w.writerow(["Имя", "Телефон", "Каналы", "Визитов", "Последний визит", "Последнее обращение", "Сумма по прайсу, сом", "Оценка", "Теги", "Заметка"])
+    head = ["Заказов", "Последний заказ"] if counts == "orders" else ["Визитов", "Последний визит"]
+    w.writerow(["Имя", "Телефон", "Каналы", *head, "Последнее обращение", "Сумма по прайсу, сом", "Оценка", "Теги", "Заметка"])
     for c in rows:
         phone = c.phone if re.fullmatch(r"\+?[\d ()-]{5,20}", c.phone or "") else _cell(c.phone)  # a real phone stays dialable
-        w.writerow([_cell(c.name), phone, ", ".join(sorted(c.channels)), c.visits,
-                    c.last_visit.strftime("%d.%m.%Y") if c.last_visit else "",
+        if counts == "orders":
+            many, last = len(c.placed), utc_to_local(c.last_order, tz).strftime("%d.%m.%Y") if c.last_order else ""
+        else:
+            many, last = c.visits, c.last_visit.strftime("%d.%m.%Y") if c.last_visit else ""
+        w.writerow([_cell(c.name), phone, ", ".join(sorted(c.channels)), many, last,
                     utc_to_local(c.last_contact, tz).strftime("%d.%m.%Y") if c.last_contact else "",
                     c.spend_som, c.rating or "", _cell(c.tags), _cell(c.note)])
     return "﻿" + buf.getvalue()  # the BOM makes Excel read UTF-8
