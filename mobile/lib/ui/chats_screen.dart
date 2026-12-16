@@ -1,10 +1,10 @@
 import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../bloc/chats_cubit.dart';
 import '../bloc/load_status.dart';
+import '../core/clock.dart';
 import '../core/format.dart';
 import '../core/strings.dart';
 import '../data/joop_repository.dart';
@@ -131,8 +131,7 @@ class _ChatsState extends State<_Chats> {
 
 /// "14:05" today, "12 ноя" before.
 String _when(DateTime at) {
-  final now = DateTime.now();
-  if (at.year == now.year && at.month == now.month && at.day == now.day) return formatTime(at);
+  if (BusinessClock.isToday(at)) return formatTime(at);
   final day = formatDay(at);
   final comma = day.indexOf(', ');
   return comma < 0 ? day : day.substring(comma + 2);
