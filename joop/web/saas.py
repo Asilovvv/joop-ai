@@ -263,8 +263,9 @@ def _people_steps(s: Session, b: Business, pack, now) -> list[dict[str, Any]]:
     done = (bool(own) if booking else True) and not example
     steps = [{"done": done, "key": "staff", "href": "/panel/staff", "count": len(active), "example_count": len(example),
               "title": f"{label}: {len(active)}" + (f", из них пример: {len(example)}" if example else ""),
-              "hint": "Это пример из вашей сферы: настоящим клиентам ИИ этих людей не называет и к ним не записывает. "
-                      "Впишите своих — имя и чем занимается" + ("." if booking else " — или просто уберите пример.")
+              "hint": "Это пример из вашей сферы: настоящим клиентам ИИ этих людей не называет"
+                      + (" и к ним не записывает. " if booking else ". ")
+                      + "Впишите своих — имя и чем занимается" + ("." if booking else " — или просто уберите пример.")
                       if example else "Впишите тех, к кому записываются клиенты." if booking
                       else "Своих людей можно вписать, если клиенты спрашивают о них по имени."}]
     if pack.has("booking"):

@@ -1778,6 +1778,8 @@ def _print_target(request: Request, via: str) -> dict:
              "whatsapp": ("Укажите телефон для клиентов в «Настройках» — тот, что подключён к WhatsApp: на него поведёт ссылка."
                           if whatsapp_on else "WhatsApp ещё не подключён — подключите его в «Каналах», и ссылка появится."),
              "book": ("Запись по ссылке сейчас не принимает записи: нужна подписка или пробный период." if booking_why == "unpaid"
+                      else f"Запись по ссылке выключена — откройте страницу в разделе «{get_pack(b.niche).online_label}» "
+                           "и включите там «Клиенты записываются сами», и код появится." if booking_why == "page"
                       else f"Запись по ссылке выключена — включите её в разделе «{get_pack(b.niche).online_label}» "
                            "(«Клиенты записываются сами») или в приложении, и код появится.")}
     note = "" if via in options or via not in notes else notes[via]
