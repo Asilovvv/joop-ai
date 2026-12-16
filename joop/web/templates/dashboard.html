@@ -126,7 +126,7 @@
           <div><span class="mono">{% if pack.by_day %}{{ st.check_in.strftime('%d.%m.%Y') }}{% else %}{{ st.check_in.strftime('%d.%m') }}–{{ st.check_out.strftime('%d.%m') }}{% endif %}</span> · {{ st.customer_name }}</div>
           <div class="muted small">{{ st.room_name }}{% if not pack.rental %} · гостей: {{ st.guests }}{% endif %} · {{ st.customer_phone|phone }}</div>
         </div>
-        <span class="chip">{{ channel_names.get(st.channel, 'вручную') }}</span>
+        <span class="chip">{{ 'Тест' if st.id in tests.stay else channel_names.get(st.channel, 'вручную') }}</span>
       </div>
       {% endfor %}
     </div>
@@ -143,7 +143,7 @@
           <div><a href="/panel/orders">№{{ o.id }}</a> · {{ o.customer_name or 'без имени' }}{% if o.total %} · {{ o.total }} сом{% endif %}</div>
           <div class="muted small">{{ o.customer_phone|phone }} · {{ o.created_at|local(business.timezone) }}</div>
         </div>
-        <span class="chip">{{ channel_names.get(o.channel, 'вручную') }}</span>
+        <span class="chip">{{ 'Тест' if o.id in tests.order else channel_names.get(o.channel, 'вручную') }}</span>
       </div>
       {% endfor %}
     </div>
@@ -160,7 +160,7 @@
           <div><span class="mono">{{ b.start|slot }}</span> · {{ b.customer_name }}</div>
           <div class="muted small">{{ b.service or 'приём' }} · {{ b.staff_name }} · {{ b.customer_phone|phone }}</div>
         </div>
-        <span class="chip">{{ b|origin }}</span>
+        <span class="chip">{{ 'Тест' if b.id in tests.booking else b|origin }}</span>
       </div>
       {% endfor %}
     </div>
@@ -177,7 +177,7 @@
           <div>{{ l.summary }}</div>
           <div class="muted small">{{ l.customer_name or 'без имени' }} {{ l.customer_phone|phone }} · {{ l.created_at|local(business.timezone) }}</div>
         </div>
-        {% if l.off_hours %}<span class="chip warn">ночью</span>{% endif %}
+        {% if l.id in tests.lead %}<span class="chip">Тест</span>{% elif l.off_hours %}<span class="chip warn">ночью</span>{% endif %}
       </div>
       {% endfor %}
     </div>
