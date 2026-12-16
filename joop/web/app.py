@@ -1395,7 +1395,8 @@ def booking_cancel(request: Request, item_id: int, csrf: str = Form("")):
         done = cancel_booking(s, _rt(request), b, booking)
         if done is not None:
             s.commit()
-            _flash(request, "Запись отменена, время снова свободно."
+            what = "Бронь" if get_pack(b.niche).books_places else "Запись"  # a table or a room, as the customer is told
+            _flash(request, f"{what} отменена, время снова свободно."
                    + (" Клиенту написали в чат." if done.told else "")
                    + (" Сообщите клиенту сами: написать ему из Joop сейчас нельзя." if done.tell_yourself else "")
                    + (f" Время предложено клиентам из листа ожидания: {done.offered}." if done.offered else ""))
