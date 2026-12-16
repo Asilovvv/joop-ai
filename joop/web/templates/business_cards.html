@@ -55,8 +55,8 @@ body { margin: 0; background: #f4f3ee; color: #10201f; font: 15px/1.35 "Golos Te
     <div class="text">
       <div class="name">{{ b.name }}</div>
       {% if chosen == 'book' %}
-      <div class="promise">Запишитесь сами — 24/7</div>
-      <div class="ky">Өзүңүз жазылыңыз — 24/7</div>
+      <div class="promise">{{ 'Забронируйте сами — 24/7' if place else 'Запишитесь сами — 24/7' }}</div>
+      <div class="ky">{{ 'Өзүңүз брондоңуз — 24/7' if place else 'Өзүңүз жазылыңыз — 24/7' }}</div>
       {% else %}
       <div class="promise">{{ title }}</div>
       <div class="ky">{{ title_ky }}</div>
