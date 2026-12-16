@@ -35,6 +35,26 @@ void main() {
     expect(BusinessClock.today(), DateTime(2026, 11, 13));
   });
 
+  test("the phone's own zone moving (summer time, a flight) does not move the business's clock", () {
+    // Meaningful with the phone in a zone with summer time: TZ=Europe/Berlin flutter test test/business_clock_test.dart
+    // (it changed on 29 Mar 2026). Bishkek keeps UTC+6 all year.
+    var phoneUtc = DateTime.utc(2026, 3, 28, 17, 0); // Sat 28 Mar: Bishkek 23:00, Berlin 18:00 (winter time)
+    BusinessClock.phone = () => phoneUtc.toLocal();
+    BusinessClock.learn(DateTime.parse('2026-03-28T23:00:00'));
+    expect(BusinessClock.now(), DateTime(2026, 3, 28, 23));
+    phoneUtc = DateTime.utc(2026, 3, 29, 17, 30); // a day later, the app still open; Berlin is on summer time now
+    expect(BusinessClock.now(), DateTime(2026, 3, 29, 23, 30));
+    expect(BusinessClock.today(), DateTime(2026, 3, 29));
+    expect(BusinessClock.isToday(DateTime.parse('2026-03-29T23:10:00')), isTrue);
+  });
+
+  test('a phone a few minutes off or a slow answer does not shift the hour', () {
+    BusinessClock.phone = () => DateTime.utc(2026, 11, 13, 6, 3, 40); // the phone runs 3 min 40 s fast
+    BusinessClock.learn(DateTime.parse('2026-11-13T12:00:00')); // Bishkek, UTC+6
+    BusinessClock.phone = () => DateTime.utc(2026, 11, 13, 17, 59);
+    expect(BusinessClock.now(), DateTime(2026, 11, 13, 23, 59)); // the phone's UTC time, moved by six hours exactly
+  });
+
   testWidgets("a phone in another zone shows the chats' and messages' hours of the business", (tester) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(1080, 2340);

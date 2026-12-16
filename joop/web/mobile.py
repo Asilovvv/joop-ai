@@ -26,7 +26,7 @@ from pydantic import BaseModel
 from sqlmodel import Session, func, select
 
 from .. import altegio, cash, customers, deposits, order_status, quick_replies, schedule, staff_reply, stays
-from ..reschedule import blocked as move_blocked, reschedule
+from ..reschedule import blocked as move_blocked, cancel_blocked, reschedule
 from ..api import _iso, booking_json, customer_json, lead_json, order_json
 from ..db import free, new_session
 from ..memberships import phone_key
@@ -731,13 +731,15 @@ def mobile_cancel(request: Request, item_id: int):
         if booking is None or booking.business_id != who.business.id \
                 or (who.master_staff_id and booking.staff_id != who.master_staff_id):
             return _fail(404, "Запись не найдена.")
+        if cancel_blocked(booking):
+            return _fail(409, cancel_blocked(booking))
         done = cancel_booking(s, _rt(request), who.business, booking)
         if done is None:
             return _fail(409, "Запись уже отменена.")
-        offered, told = done
         s.commit()
         s.refresh(booking)
-        return {"booking": booking_json(booking), "waitlist_offered": offered, "told": told}
+        return {"booking": booking_json(booking), "waitlist_offered": done.offered, "told": done.told,
+                "tell_yourself": done.tell_yourself}
 
 
 # --- the customer card (the panel's Клиенты) -------------------------------------------------------------
@@ -1618,14 +1620,14 @@ def mobile_stay_cancel(request: Request, item_id: int):
         stay = s.get(Stay, item_id)
         if stay is None or stay.business_id != who.business.id:
             return _fail(404, "Бронь не найдена.")
-        told = False
-        if stay.status == "booked":
-            stays.cancel(s, stay)
-            told = stays.tell_cancelled(s, _rt(request), who.business, stay,
-                                        local_now(who.business.timezone).date(), utcnow())
+        told = tell_yourself = False
+        if stay.status == "booked" and stays.cancel(s, stay):  # a second cancel changes nothing and tells nobody
+            today = local_now(who.business.timezone).date()
+            told = stays.tell_cancelled(s, _rt(request), who.business, stay, today, utcnow())
+            tell_yourself = not told and stays.ahead(stay, today)
             s.commit()
             s.refresh(stay)
-        return {"stay": _stay(s, stay), "told": told}
+        return {"stay": _stay(s, stay), "told": told, "tell_yourself": tell_yourself}
 
 
 def _lead(x: Lead, tz: str | None) -> dict:
