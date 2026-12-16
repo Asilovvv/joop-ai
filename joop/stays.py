@@ -19,7 +19,7 @@ from datetime import date, datetime, timedelta
 from sqlalchemy.exc import IntegrityError
 from typing import TYPE_CHECKING
 
-from sqlmodel import Session, delete, select
+from sqlmodel import Session, delete, select, update
 
 from .followups import _kyrgyz, deliver_to_chat
 from .models import Business, Conversation, Message, RoomNight, Staff, Stay
@@ -316,17 +316,27 @@ def _options(session: Session, business: Business, check_in: date, check_out: da
     return f"Свободно на {dates}: " + "; ".join(r.name for r in fits[:4]) + ". " + w.choose
 
 
-def cancel(session: Session, stay: Stay) -> None:
-    stay.status = "cancelled"
-    session.add(stay)
-    session.exec(delete(RoomNight).where(RoomNight.stay_id == stay.id))
+def cancel(session: Session, stay: Stay) -> bool:
+    """Cancel a booked stay and free its nights: whether this call cancelled it. Atomic, so of two quick cancels (two
+    taps, the app and the panel at once) one frees the dates and tells the guest, the other changes nothing."""
+    done = session.exec(update(Stay).where(Stay.id == stay.id, Stay.status == "booked")
+                        .values(status="cancelled")).rowcount == 1
+    session.refresh(stay)
+    if done:
+        session.exec(delete(RoomNight).where(RoomNight.stay_id == stay.id))
+    return done
+
+
+def ahead(stay: Stay, today: date) -> bool:
+    """The stay has not begun: a cancel is news to the customer. A guest already in the room hears it in person."""
+    return stay.check_in >= today
 
 
 def tell_cancelled(session: Session, rt: "Runtime", business: Business, stay: Stay, today: date, now_utc: datetime) -> bool:
     """Tell the customer in their chat that staff cancelled their stay, as a cancelled visit is told
     (joop/reschedule.py): whether it went out. Only a stay that has not begun, booked in a chat the channel lets the
     business write to now; staff call the others themselves, and the panel and the app say so."""
-    if stay.check_in < today or not stay.conversation_id:
+    if not ahead(stay, today) or not stay.conversation_id:
         return False
     conv = session.get(Conversation, stay.conversation_id)
     if conv is None:
