@@ -73,4 +73,6 @@ def test_the_app_and_the_api_send_a_shops_orders(engine, settings, rt):
     for got in (listed, card, public):
         assert (got["counts"], got["order_count"], got["visits"]) == ("orders", 2, 0)
         assert got["last_order"].startswith(last[:16])
+        # and its twin in the business's zone, as every time the app shows (Bishkek: UTC+6)
+        assert got["last_order_local"] == (NOW_UTC - timedelta(days=3) + timedelta(hours=6)).isoformat()
     assert (salon_row["counts"], salon_row["order_count"]) == ("visits", 0)

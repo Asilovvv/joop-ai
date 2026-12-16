@@ -302,8 +302,10 @@ def _setup(s: Session, request: Request, b: Business) -> dict:
     if ky:  # the panel's steps are Russian; an owner who chose Kyrgyz reads them in Kyrgyz
         steps = checklist_ky.kyrgyz(steps, b, pack)
     return {
+        # `altegio`: the price list comes from the salon's Altegio, so the app does not offer to fill it in itself
         "steps": [{"key": i["key"], "done": bool(i["done"]), "title": i["title"], "hint": i["hint"],
-                   "panel": f"{base}{i['href']}" if str(i.get("href", "")).startswith("/") else ""}
+                   "panel": f"{base}{i['href']}" if str(i.get("href", "")).startswith("/") else "",
+                   "altegio": bool(i.get("altegio"))}
                   for i in steps],
         "telegram": {"connected": bool(b.telegram_bot_token), "username": b.telegram_bot_username},
         "page_booking": {"available": pack.has("booking") and why != "altegio", "on": bool(b.page_booking and b.menu_enabled),
@@ -772,7 +774,7 @@ def mobile_customers(request: Request, q: str = "", tag: str = ""):
         rows = customers.listing(s, who.business, q.strip()[:60], tag.strip()[:60], staff_id=who.master_staff_id)
         everyone = rows if not (q.strip() or tag.strip()) else customers.listing(s, who.business, staff_id=who.master_staff_id)
         counts = customers.counted(get_pack(who.business.niche))
-        return {"customers": [customer_json(c, counts) for c in rows[:CUSTOMERS]], "total": len(rows),
+        return {"customers": [customer_json(c, counts, who.business.timezone) for c in rows[:CUSTOMERS]], "total": len(rows),
                 "tags": sorted({t for c in everyone for t in c.tag_list})}
 
 
@@ -786,7 +788,8 @@ def mobile_customer(request: Request, key: str):
         if card is None:
             return _fail(404, "Клиент не найден.")
         upcoming = card.upcoming
-        return {"customer": {**customer_json(card, customers.counted(get_pack(who.business.niche))), "rating": card.rating,
+        return {"customer": {**customer_json(card, customers.counted(get_pack(who.business.niche)), who.business.timezone),
+                             "rating": card.rating,
                              "upcoming": _booking(s, upcoming) if upcoming else None,
                              "bookings": [_booking(s, b) for b in card.bookings[:CARD_BOOKINGS]],
                              "stays": [_stay(s, st) for st in card.stays[:CARD_BOOKINGS]],  # a hotel's, a car hire's, a hall's

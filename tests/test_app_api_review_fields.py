@@ -83,3 +83,20 @@ def test_a_cafes_card_says_a_table_is_reserved(engine, settings, rt):
         salon = c.get("/api/mobile/places/a-beauty").json()
     assert (cafe["booking"], cafe["books_places"]) == (True, True)
     assert (salon["booking"], salon["books_places"]) == (True, False)
+
+
+def test_the_apps_price_step_says_altegio(engine, settings, rt):
+    """The app offered «Это можно сделать прямо в приложении: вкладка «Прайс»» to an Altegio salon's price step: the
+    step now says `altegio`, and the app shows where the prices load instead."""
+    with db.new_session() as s:
+        salon = _company(s, "beauty", altegio_location_id="12345")
+        s.exec(delete(Service).where(Service.business_id == salon.id))
+        _company(s, "dental")
+        s.commit()
+    _login_fails.clear()
+    with TestClient(create_app(settings, rt, init=False)) as c:
+        steps = {slug: {x["key"]: x for x in c.get("/api/mobile/setup", headers=_headers(c, slug)).json()["steps"]}
+                 for slug in ("a-beauty", "a-dental")}
+    assert steps["a-beauty"]["prices"]["altegio"] is True and steps["a-beauty"]["prices"]["panel"].endswith("/panel/channels#altegio")
+    assert steps["a-dental"]["prices"]["altegio"] is False
+    assert {x["altegio"] for key, x in steps["a-dental"].items() if key != "prices"} == {False}
