@@ -41,6 +41,16 @@ def not_test(model, business_id: int | None = None):
         model.conversation_id.is_(None), model.conversation_id.not_in(test_conversations(business_id))))
 
 
+def made_in_test(session: Session, business_id: int, rows) -> set[int]:
+    """Ids of the rows (Booking, Lead, Order, Stay…) made in a test chat: the panel's test chat or a staff test of the
+    bot. Lists keep them visible, as the test chat promises, and mark them «Тест» (review of 9 Dec)."""
+    rows = list(rows)
+    if not rows:
+        return set()
+    tests = set(session.exec(test_conversations(business_id)).all())
+    return {r.id for r in rows if r.channel == TEST_CHANNEL or r.conversation_id in tests}
+
+
 def real_messages(business_id: int | None = None):
     """Condition on Message: not in the test chat."""
     return Message.conversation_id.not_in(test_conversations(business_id))
