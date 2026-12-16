@@ -608,7 +608,7 @@ def by_niche(rows: list[dict]) -> list[dict]:
         g = groups.setdefault(r["b"].niche, {"key": r["b"].niche, "label": r["pack"], "companies": 0, "paying": 0,
                                              "trial": 0, "msgs": 0, "results": 0})
         g["companies"] += 1
-        g["paying"] += bool(r["st"] and r["st"].code == "active")
+        g["paying"] += bool(r["st"] and r["st"].code == "active" and not r["example"])  # an example never pays
         g["trial"] += bool(r["st"] and r["st"].code == "trial")
         g["msgs"] += r["msgs"]
         g["results"] += r["results"]
@@ -633,14 +633,19 @@ def owner_home(request: Request, niche: str = ""):
         ).all()
         cost = {bid: float(c) for bid, c in cost_rows}
         pending = s.exec(select(Payment).where(Payment.status == "pending").order_by(Payment.id.desc())).all()
-        paid30 = s.exec(select(func.coalesce(func.sum(Payment.amount_som), 0)).where(Payment.status == "paid", Payment.paid_at >= since)).one()
-        mrr = billing.mrr(s, now, settings.price_som)
+        # A demo server's example companies are never revenue, even with «Оплатил» pressed to show the button.
+        example_ids = demo_companies.ids(s)
+        paid30 = s.exec(select(func.coalesce(func.sum(Payment.amount_som), 0)).where(
+            Payment.status == "paid", Payment.paid_at >= since, Payment.business_id.not_in(example_ids or [0]))).one()
+        mrr = sum(billing.price_for(x, settings.price_som) for x in subs.values()
+                  if x.business_id not in example_ids and billing.state(x, now).code == "active")  # billing.mrr without them
     rows = []
     counts = {"trial": 0, "active": 0, "free": 0, "grace": 0, "expired": 0, "suspended": 0, "none": 0}
     for b in businesses:
         sub = subs.get(b.id)
         st = billing.state(sub, now) if sub else None
-        counts[st.code if st else "none"] += 1
+        if b.id not in example_ids:  # the header counts the founder's customers; examples are listed below, marked
+            counts[st.code if st else "none"] += 1
         rows.append({
             "b": b, "sub": sub, "st": st, "pack": get_pack(b.niche).label,
             "msgs": msgs.get(b.id, 0), "results": bookings.get(b.id, 0) + leads.get(b.id, 0) + orders.get(b.id, 0),
