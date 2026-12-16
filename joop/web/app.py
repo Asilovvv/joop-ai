@@ -75,6 +75,8 @@ def nav_for(business: Business | None) -> list[tuple[str, str, str]]:
     if pack.has("stay"):
         items.append(("/panel/stays", "stays", f"Брони {pack.stay_noun}"))
     items.append(("/panel/leads", "leads", "Заявки"))
+    if pack.offers("deals"):  # sales that take weeks and a manager: a flat, a wholesale batch, a banquet
+        items.append(("/panel/deals", "deals", "Сделки"))
     items.append(("/panel/funnel", "funnel", "Воронка"))
     if pack.has("booking"):
         items.append(("/panel/cash", "cash", "Касса"))
@@ -104,7 +106,7 @@ def nav_for(business: Business | None) -> list[tuple[str, str, str]]:
     items.append(("/panel/billing", "billing", "Оплата"))
     return items
 NAV_GROUPS = (
-    ("Работа", {"dashboard", "conversations", "customers", "orders", "bookings", "stays", "leads", "funnel", "cash", "jobs"}),
+    ("Работа", {"dashboard", "conversations", "customers", "orders", "bookings", "stays", "leads", "deals", "funnel", "cash", "jobs"}),
     ("Инструменты", {"slots", "tests", "menu", "followups", "gaps", "broadcasts", "memberships", "card", "stock", "replies"}),
     ("Настройка", {"setup", "try", "services", "staff", "faq", "settings", "channels", "accounts", "api", "billing"}),
 )
@@ -233,7 +235,7 @@ def _bid(request: Request) -> int:
 
 # Panel sections only the owner (the company password) opens; staff logins (PanelUser) do the daily work.
 OWNER_ONLY = ("/panel/settings", "/panel/channels", "/panel/altegio", "/panel/crm", "/panel/api", "/panel/setup", "/panel/billing",
-              "/panel/accounts", "/panel/broadcasts", "/panel/example")
+              "/panel/accounts", "/panel/broadcasts", "/panel/example", "/panel/deals/settings")
 # The site chat (webchat.py) runs in an iframe on the business's own site; every other page refuses to be framed.
 EMBEDDABLE = ("/c/",)
 OWNER_NAV = {"settings", "channels", "setup", "billing", "accounts", "broadcasts", "api"}
@@ -1511,7 +1513,10 @@ def leads_page(request: Request):
         done = s.exec(
             select(Lead).where(Lead.business_id == b.id, Lead.status == "done").order_by(Lead.id.desc()).limit(50)
         ).all()
-        return _render(request, "leads.html", "leads", b, new=new, done=done, channel_names=CHANNEL_NAMES)
+        from .deals import from_test_chats, leads_with_deals
+
+        return _render(request, "leads.html", "leads", b, new=new, done=done, channel_names=CHANNEL_NAMES,
+                       lead_deals=leads_with_deals(s, b, new + done), test_leads=from_test_chats(s, b, new + done))
 
 
 @router.post("/panel/leads/{item_id}/done")
@@ -2731,6 +2736,9 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None,
     from .replies import router as replies_router
 
     app.include_router(replies_router)
+    from .deals import router as deals_router
+
+    app.include_router(deals_router)
 
     @app.exception_handler(OwnerRequired)
     async def _owner_required(_request: Request, _exc: OwnerRequired):

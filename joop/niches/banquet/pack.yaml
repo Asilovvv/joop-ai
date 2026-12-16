@@ -5,6 +5,7 @@ catalog_item: позиция
 resource_label: Залы
 resource_item: зал
 outcomes: [stay, lead, handoff]
+features: [deals]
 stay_by: day
 party_size: true
 lead_fields: [какое мероприятие (свадьба, той, юбилей, корпоратив), дата, сколько гостей, бюджет на гостя, нужны ли ведущий, музыка или декор]
