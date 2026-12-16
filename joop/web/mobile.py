@@ -739,7 +739,7 @@ def mobile_cancel(request: Request, item_id: int):
 
 
 # --- the customer card (the panel's Клиенты) -------------------------------------------------------------
-# Assembled by customers.cards from bookings, orders and dialogues; staff add only a note and tags. A master sees
+# Assembled by customers.cards from bookings, stays, orders and dialogues; staff add only a note and tags. A master sees
 # her own visits of the customer (customers.for_staff), as in the panel.
 
 CARD_BOOKINGS = 20
@@ -783,6 +783,7 @@ def mobile_customer(request: Request, key: str):
         return {"customer": {**customer_json(card), "rating": card.rating,
                              "upcoming": _booking(s, upcoming) if upcoming else None,
                              "bookings": [_booking(s, b) for b in card.bookings[:CARD_BOOKINGS]],
+                             "stays": [_stay(s, st) for st in card.stays[:CARD_BOOKINGS]],  # a hotel's, a car hire's, a hall's
                              "orders": [{**order_json(s, o), "label": order_status.label(o),
                                          "created_at_local": _local(o.created_at, who.business.timezone)}
                                         for o in card.orders[:CARD_ORDERS]]}}
