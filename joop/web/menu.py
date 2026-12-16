@@ -48,9 +48,24 @@ PLACE_TEXT = {
 }
 
 
+# What the AI does where no time is booked: the page's description, which a link preview shows, says that.
+DOES = {
+    "ru": {"order": "Отвечает ИИ-администратор — в любое время, принимает заказы",
+           "stay": "Отвечает ИИ-администратор — в любое время, бронирует свободные даты",
+           "request": "Отвечает ИИ-администратор — в любое время, принимает заявки"},
+    "ky": {"order": "ИИ-администратор жооп берет — каалаган убакта, буйрутма кабыл алат",  # проверить носителем
+           "stay": "ИИ-администратор жооп берет — каалаган убакта, бош күндөрдү брондойт",  # проверить носителем
+           "request": "ИИ-администратор жооп берет — каалаган убакта, өтүнмө кабыл алат"},  # проверить носителем
+}
+
+
 def words(pack, lang: str) -> dict:
     """The public page's words for this kind of business, in the page's language."""
-    return {**TEXT[lang], **PLACE_TEXT[lang]} if pack.books_places else TEXT[lang]
+    if pack.books_places:
+        return {**TEXT[lang], **PLACE_TEXT[lang]}
+    if not pack.has("booking"):
+        return {**TEXT[lang], "answers": DOES[lang][pack.promise]}
+    return TEXT[lang]
 
 
 # The niche's word for whom or what customers book, in Kyrgyz (pack.resource_label is Russian). проверить носителем
