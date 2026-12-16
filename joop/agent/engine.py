@@ -96,6 +96,10 @@ EXTERNAL_DOWN_REPLY = (
 ASK_CONTACTS_REPLY = (
     "Чтобы записать вас, напишите, пожалуйста, имя и номер телефона, например: Айбек, 0555 123 456."
 )
+# The same question where nobody is booked for a time: a table, a room, a yurt, a car or a hall is reserved, and a
+# request goes to the staff (a taxi, a repair, a tour). A hotel was told «Чтобы записать вас».
+ASK_RESERVE_CONTACTS = "Чтобы забронировать, напишите, пожалуйста, имя и номер телефона, например: Айбек, 0555 123 456."
+ASK_REQUEST_CONTACTS = "Чтобы передать заявку, напишите, пожалуйста, имя и номер телефона, например: Айбек, 0555 123 456."
 DEFAULT_GREETING = (
     "Здравствуйте! Это ИИ-помощник «{name}»: отвечаю сразу, а если нужно — позову администратора. "
     "Напишите, что беспокоит или на какую услугу хотите записаться, — подберу удобное время."
@@ -457,7 +461,7 @@ def _model_reply(
         name = (result.stay.get("name") or "").strip()[:120]
         phone = normalize_phone(result.stay.get("phone"))
         if not name or not phone or not _name_given(session, conv, name):
-            outcome.reply = ASK_CONTACTS_REPLY
+            outcome.reply = ASK_RESERVE_CONTACTS
         else:
             done = stays.book(session, business, conv, result.stay, outcome.reply, now_local.date(), now, off,
                               channel, name, phone, hidden.staff)
@@ -1011,7 +1015,7 @@ def _try_booking(
     name = (data.get("name") or "").strip()[:120]
     phone = normalize_phone(data.get("phone"))
     if not name or not phone or not _name_given(session, conv, name):
-        return ASK_CONTACTS_REPLY, None
+        return (ASK_RESERVE_CONTACTS if pack is not None and pack.books_places else ASK_CONTACTS_REPLY), None
 
     slot_id = data.get("slot_id")
     slot = session.get(Slot, slot_id) if slot_id else None
@@ -1130,7 +1134,9 @@ def _booking_request(
     name = (data.get("name") or "").strip()[:120]
     phone = normalize_phone(data.get("phone"))
     if not name or not phone or not _name_given(session, conv, name):
-        return ASK_CONTACTS_REPLY, None
+        pack = get_pack(business.niche)
+        return (ASK_REQUEST_CONTACTS if not pack.has("booking") else ASK_RESERVE_CONTACTS if pack.books_places
+                else ASK_CONTACTS_REPLY), None
     conv.customer_name, conv.customer_phone = name, phone
     session.add(conv)
     service = (data.get("service") or "").strip()[:200]
@@ -1268,7 +1274,7 @@ def _qualified_lead(
     name = (data.get("name") or "").strip()[:120]
     phone = normalize_phone(data.get("phone"))
     if not name or not phone or not _name_given(session, conv, name):
-        return ASK_CONTACTS_REPLY, None
+        return ASK_REQUEST_CONTACTS, None
     conv.customer_name, conv.customer_phone = name, phone
     session.add(conv)
     # the niche's own words: «Заявка на подбор / консультацию» read wrong for a removal company or a school
