@@ -76,14 +76,15 @@ def stay_cancel(request: Request, item_id: int, csrf: str = Form("")):
     with new_session() as s:
         b = _panel_business(s, request)
         stay = _own(s, Stay, item_id, b.id)
-        if stay.status == "booked":
-            stays.cancel(s, stay)
-            told = stays.tell_cancelled(s, _rt(request), b, stay, _now_local(b).date(), utcnow())
+        if stay.status == "booked" and stays.cancel(s, stay):  # a second cancel changes nothing and tells nobody
+            today = _now_local(b).date()
+            told = stays.tell_cancelled(s, _rt(request), b, stay, today, utcnow())
             s.commit()
             pack = get_pack(b.niche)
-            freed = ("зал на эту дату снова свободен. Клиенту" if pack.by_day
-                     else "машина на эти даты снова свободна. Клиенту" if pack.rental
-                     else "номер на эти даты снова свободен. Гостю")
-            _flash(request, f"Бронь {stay.customer_name} отменена, {freed} "
-                   + ("написали в чат." if told else "сообщите сами: написать из Joop сейчас нельзя."))
+            freed, whom = (("зал на эту дату снова свободен", "Клиенту") if pack.by_day
+                           else ("машина на эти даты снова свободна", "Клиенту") if pack.rental
+                           else ("номер на эти даты снова свободен", "Гостю"))
+            _flash(request, f"Бронь {stay.customer_name} отменена, {freed}."
+                   + (f" {whom} написали в чат." if told else "")
+                   + (f" {whom} сообщите сами: написать из Joop сейчас нельзя." if not told and stays.ahead(stay, today) else ""))
     return _back("/panel/stays")

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from sqlmodel import Session, update
 
@@ -104,6 +104,22 @@ def move(s: Session, business: Business, booking: Booking, slot: Slot, now_local
     if old is not None:
         s.refresh(old)
     return Move(old=old, member=member)
+
+
+class Cancelled(NamedTuple):
+    """What a staff cancel did beyond freeing the time (joop/web/app.py cancel_booking)."""
+    offered: int = 0  # waiting-list customers offered the freed time
+    told: bool = False  # the customer got a word in the chat they booked in
+    tell_yourself: bool = False  # nobody could write to them about a visit still ahead: staff call or write themselves
+
+
+def cancel_blocked(booking: Booking) -> str:
+    """Why staff cannot cancel this booking in Joop; empty when they can. A visit kept in Altegio is cancelled there,
+    as it is moved there: Joop's sync picks the cancel up (joop/altegio.py), and the customer is told once, by the
+    salon's own Altegio, not by Joop about a record Altegio still holds."""
+    if booking.external_id:
+        return "Запись есть в Altegio: отмените её там, Joop подхватит изменение."
+    return ""
 
 
 def tell_cancelled(s: Session, rt: "Runtime", business: Business, booking: Booking, now_local: datetime,

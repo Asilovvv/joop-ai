@@ -104,6 +104,21 @@ void main() {
     );
 
     blocTest<BookingsBloc, BookingsState>(
+      'a visit already over: the notice asks nobody to tell anyone',
+      build: () => BookingsBloc(repository, today: DateTime(2026, 11, 13, 9)),
+      setUp: () => server.pastBookings.add(2),
+      act: (bloc) async {
+        bloc.add(BookingsDayChanged(DateTime(2026, 11, 13)));
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const BookingCancelRequested(2));
+      },
+      skip: 3, // loading, the day, cancelling
+      expect: () => [
+        isA<BookingsState>().having((s) => s.notice, 'notice', 'Запись отменена, время снова свободно.'),
+      ],
+    );
+
+    blocTest<BookingsBloc, BookingsState>(
       'reports when a booking was already cancelled',
       build: () => BookingsBloc(repository, today: DateTime(2026, 11, 13)),
       setUp: () => server.bookings.first['status'] = 'cancelled',
