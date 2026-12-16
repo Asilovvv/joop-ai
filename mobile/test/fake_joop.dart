@@ -716,8 +716,10 @@ class FakeJoop {
     final cancelStay = RegExp(r'^/api/mobile/stays/(\d+)/cancel$').firstMatch(path);
     if (cancelStay != null) {
       final x = stays.firstWhere((x) => x['id'] == int.parse(cancelStay.group(1)!));
+      final wasBooked = x['status'] == 'booked';
       x['status'] = 'cancelled';
-      return json({'stay': x});
+      // the server tells a guest who booked in a messenger chat (joop/stays.py: tell_cancelled)
+      return json({'stay': x, 'told': wasBooked && x['conversation_id'] != null});
     }
     final done = RegExp(r'^/api/mobile/leads/(\d+)/done$').firstMatch(path);
     if (done != null) {
