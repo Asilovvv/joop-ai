@@ -1722,10 +1722,12 @@ def conversations_page(request: Request):
 PROMISE = {"order": ("Заказ 24/7 — напишите нам", "и примем заказ", "Цены, наличие, заказ", "заказ"),
            "booking": ("Запись 24/7 — напишите нам", "и запишем на свободное время", "Цены, свободное время, запись", "запись"),
            "stay": ("Бронь 24/7 — напишите нам", "и забронируем даты", "Цены, свободные даты, бронь", "бронь"),
+           "place": ("Бронь 24/7 — напишите нам", "и забронируем время", "Цены, свободное время, бронь", "бронь"),
            "request": ("Ответим 24/7 — напишите нам", "и примем заявку", "Цены, сроки, заявка", "заявка")}
 PROMISE_KY = {"order": "Буйрутма 24/7 — бизге жазыңыз",  # check with a native speaker
               "booking": "Жазылуу 24/7 — бизге жазыңыз",
               "stay": "Брондоо 24/7 — бизге жазыңыз",  # check with a native speaker
+              "place": "Брондоо 24/7 — бизге жазыңыз",  # check with a native speaker
               "request": "24/7 жооп беребиз — бизге жазыңыз"}  # check with a native speaker
 
 
@@ -1733,12 +1735,15 @@ PROMISE_KY = {"order": "Буйрутма 24/7 — бизге жазыңыз",  #
 POLICY_LABEL = {"booking": "Порядок записи (например: администратор перезванивает и подтверждает время)",
                 "order": "Порядок заказа (например: менеджер перезванивает и подтверждает заказ)",
                 "stay": "Порядок брони (например: администратор перезванивает и подтверждает даты)",
+                "place": "Порядок брони (например: администратор перезванивает и подтверждает время)",
                 "request": "Порядок работы с заявкой (например: менеджер перезванивает и подтверждает дату и цену)"}
 
 
 def promise_kind(niche: str) -> str:
-    """Which PROMISE a business of this niche prints: order, booking, stay or request (the first outcome it has)."""
-    return get_pack(niche).promise
+    """Which PROMISE a business of this niche prints: order, booking, stay or request (the first outcome it has), and
+    «place» where the booked time is a reserved room or lane (karaoke, bowling: Pack.books_places), a «бронь»."""
+    pack = get_pack(niche)
+    return "place" if pack.promise == "booking" and pack.books_places else pack.promise
 
 
 def _print_target(request: Request, via: str) -> dict:
@@ -1768,8 +1773,10 @@ def _print_target(request: Request, via: str) -> dict:
     options = {"web": (f"{base}/c/{b.slug}", "Чат на сайте")}
     if b.telegram_bot_token and b.telegram_bot_username:  # only where Joop actually answers
         options["telegram"] = (f"https://t.me/{b.telegram_bot_username}", "Telegram")
+    place = get_pack(b.niche).books_places  # a table or a room: the page says «Бронь онлайн»
+    book_label = "Бронь онлайн" if place else "Запись онлайн"
     if booking_why == "":  # customers can book on the page right now
-        options["book"] = (f"{base}/m/{b.slug}/book", "Запись онлайн")
+        options["book"] = (f"{base}/m/{b.slug}/book", book_label)
     whatsapp_on = bool(b.wa_phone_number_id and b.wa_access_token)
     phone = phone_digits(samples.customer_contact(b, "phone"))  # the link goes to customers: never the example's number
     if whatsapp_on and phone:
@@ -1777,7 +1784,10 @@ def _print_target(request: Request, via: str) -> dict:
     notes = {"telegram": "Telegram-бот ещё не подключён — подключите его в «Каналах», и ссылка появится.",
              "whatsapp": ("Укажите телефон для клиентов в «Настройках» — тот, что подключён к WhatsApp: на него поведёт ссылка."
                           if whatsapp_on else "WhatsApp ещё не подключён — подключите его в «Каналах», и ссылка появится."),
-             "book": ("Запись по ссылке сейчас не принимает записи: нужна подписка или пробный период." if booking_why == "unpaid"
+             "book": ("В вашей сфере клиенты не выбирают время на странице — код ведёт в чат." if booking_why == "niche"
+                      else "Ваш график ведётся в Altegio: для записи без переписки используйте онлайн-запись Altegio. "
+                           "Код ведёт в чат." if booking_why == "altegio"
+                      else "Запись по ссылке сейчас не принимает записи: нужна подписка или пробный период." if booking_why == "unpaid"
                       else f"Запись по ссылке выключена — откройте страницу в разделе «{get_pack(b.niche).online_label}» "
                            "и включите там «Клиенты записываются сами», и код появится." if booking_why == "page"
                       else f"Запись по ссылке выключена — включите её в разделе «{get_pack(b.niche).online_label}» "
@@ -1788,8 +1798,9 @@ def _print_target(request: Request, via: str) -> dict:
     kind = promise_kind(b.niche)
     return {"request": request, "b": b, "url": url, "label": label, "chosen": chosen, "qr": Markup(qr_svg(url)), "note": note,  # nosec B704 # segno escapes the address in the SVG
             "title": PROMISE[kind][0], "title_ky": PROMISE_KY[kind], "does": PROMISE[kind][1],
+            "place": place,
             "choices": [("telegram", "Telegram"), ("whatsapp", "WhatsApp"), ("web", "Чат на сайте")]
-                       + ([("book", "Запись онлайн")] if booking_why not in ("niche", "altegio") else [])}
+                       + ([("book", book_label)] if booking_why not in ("niche", "altegio") else [])}
 
 
 @router.get("/panel/card")
