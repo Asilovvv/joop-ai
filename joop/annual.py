@@ -44,8 +44,11 @@ class Candidate:
 
 def candidates(session: Session, now: datetime, default_price: int, annual_months: int) -> list[Candidate]:
     """Paying businesses with two or more monthly payments whose paid period ends within two weeks, no year yet."""
+    from .demo_companies import SOURCE as EXAMPLE  # a demo server's example is never offered a year
+
     out: list[Candidate] = []
-    for sub in session.exec(select(Subscription).where(Subscription.status == "active", Subscription.plan == "pro")).all():
+    for sub in session.exec(select(Subscription).where(Subscription.status == "active", Subscription.plan == "pro",
+                                                       Subscription.source != EXAMPLE)).all():
         if sub.cancelled_at or sub.year_offered_at or not sub.paid_until or sub.paid_until - now > SECOND_MONTH_ENDS_WITHIN:
             continue
         if billing.state(sub, now).code not in ("active", "grace"):

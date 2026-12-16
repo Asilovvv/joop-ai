@@ -30,6 +30,7 @@ import hmac
 import logging
 import re
 import secrets
+from functools import lru_cache
 from datetime import datetime, timedelta
 
 from sqlalchemy import func
@@ -41,7 +42,7 @@ from .models import Business, Slot, Subscription
 from .niches import all_packs, get_pack
 from .presets import create_business, showcase
 from .profile import load_profile, open_times
-from .timeutil import local_now
+from .timeutil import local_now, parse_closed_dates, parse_days_off
 
 log = logging.getLogger(__name__)
 
@@ -115,6 +116,14 @@ def seed(session: Session, settings: Settings, now: datetime) -> list[Business]:
 DAY = timedelta(days=1)
 
 
+@lru_cache(maxsize=None)
+def _plan(niche: str) -> dict | None:
+    """The sphere's example's free-times plan, read once per process (keep_fresh runs on every scheduler round)."""
+    pack = get_pack(niche)
+    plan = load_profile(pack.demo_file).get("slots") if pack.has("booking") else None
+    return plan if isinstance(plan, dict) else None
+
+
 def keep_fresh(session: Session, settings: Settings, now: datetime) -> int:
     """Examples do not run out. They were given a trial and a week of free times once; on a server that keeps its
     database nothing could be booked after a week, and after the trial the AI stopped answering their customers.
@@ -129,10 +138,13 @@ def keep_fresh(session: Session, settings: Settings, now: datetime) -> int:
         if sub is not None and sub.status == "trial" and sub.paid_until is None and ends - sub.trial_ends_at >= DAY:
             sub.trial_ends_at = ends
             session.add(sub)
-        pack = get_pack(business.niche)
-        plan = load_profile(pack.demo_file).get("slots") if pack.has("booking") else None
-        if isinstance(plan, dict):
-            reach = local_now(business.timezone, now).date() + timedelta(days=int(plan.get("days") or 7))
+        plan = _plan(business.niche)
+        if plan is not None:
+            today = local_now(business.timezone, now).date()
+            reach = today + timedelta(days=int(plan.get("days") or 7))
+            off, closed = parse_days_off(business.days_off), parse_closed_dates(business.closed_dates)
+            while reach > today and (reach.isoweekday() in off or reach in closed):
+                reach -= timedelta(days=1)  # a day off has no times: the last working day is as far as they go
             latest = session.exec(select(func.max(Slot.start)).where(Slot.business_id == business.id)).one()
             if latest is None or latest.date() < reach:
                 open_times(session, business, plan, now)
