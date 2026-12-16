@@ -42,7 +42,10 @@ PER_ADDRESS = 120  # a day from one IP: an office or a café shares one address
 PER_BUSINESS = 600  # web messages a day for one business: a public link must not run up the bill
 _TOKEN = re.compile(r"^[a-f0-9]{16,32}$")
 _used: dict[str, tuple[str, int]] = {}  # key -> (day, count); reset with the process, the DB limit still holds
-_answering: dict[int, int] = {}  # business id -> web messages being answered now, not yet counted by the database
+# business id -> the external ids of the web messages being answered now. The engine stores and commits the visitor's
+# message before the model is asked (db.free), so the database may count it already: it is left out there and counted
+# here once. Counted twice, a visitor near the day's limit was refused while another was being answered.
+_answering: dict[int, set[str]] = {}
 _lock = threading.Lock()  # the answers run in threads: a check and its count are one step, or a burst passes them all
 PAUSED_REPLY = "Сообщение получено. Администратор ответит вам — оставьте, пожалуйста, номер телефона, если ещё не оставили."
 LANGS = ("ru", "ky", "en", "zh")  # the page's languages; the AI answers in the language the guest writes in
@@ -105,11 +108,15 @@ def _give_back(keys, day: str) -> None:
                 _used[key] = (day, n - 1)
 
 
-def _web_messages_today(s: Session, business: Business) -> int:
+def _web_messages_today(s: Session, business: Business, answering: frozenset[str] | set[str] = frozenset()) -> int:
+    """The web messages of the business's day, without those being answered now (`answering`: counted apart)."""
     start = local_to_utc(local_now(business.timezone).replace(hour=0, minute=0, second=0, microsecond=0), business.timezone)
-    return int(s.exec(select(func.count()).select_from(Message).join(Conversation, Conversation.id == Message.conversation_id).where(
-        Message.business_id == business.id, Message.role == "customer", Message.created_at >= start,
-        Conversation.channel == CHANNEL)).one() or 0)
+    where = [Message.business_id == business.id, Message.role == "customer", Message.created_at >= start,
+             Conversation.channel == CHANNEL]
+    if answering:
+        where.append(Message.external_id.not_in(list(answering)))
+    return int(s.exec(select(func.count()).select_from(Message).join(Conversation, Conversation.id == Message.conversation_id)
+                      .where(*where)).one() or 0)
 
 
 @router.get("/c/{slug}", response_class=HTMLResponse)
@@ -173,13 +180,15 @@ def _answer(request: Request, slug: str, text: str, visitor: str, lang: str, day
             business = _business(s, slug)
         except HTTPException:
             return JSONResponse({"error": "not found"}, status_code=404)
+        chat_id = f"web-{visitor}"
+        external_id = f"web:{chat_id}:{secrets.token_hex(6)}"
         with _lock:
-            if _web_messages_today(s, business) + _answering.get(business.id, 0) >= PER_BUSINESS:
+            busy = _answering.setdefault(business.id, set())
+            if _web_messages_today(s, business, busy) + len(busy) >= PER_BUSINESS:
                 return JSONResponse({"error": _t("busy", lang), "visitor": visitor},
                                     status_code=429)
-            _answering[business.id] = _answering.get(business.id, 0) + 1
-        chat_id = f"web-{visitor}"
-        incoming = IncomingMessage(CHANNEL, chat_id, "text", text, "Посетитель сайта", f"web:{chat_id}:{secrets.token_hex(6)}",
+            busy.add(external_id)
+        incoming = IncomingMessage(CHANNEL, chat_id, "text", text, "Посетитель сайта", external_id,
                                    staff_test=_staff(request, business))
         try:
             outcome = handle_incoming(s, business, incoming, rt.get_llm, utcnow(), base_url=_settings(request).public_base_url,
@@ -191,7 +200,7 @@ def _answer(request: Request, slug: str, text: str, visitor: str, lang: str, day
             return JSONResponse({"error": _t("failed", lang), "visitor": visitor}, status_code=503)
         finally:
             with _lock:
-                _answering[business.id] -= 1
+                _answering[business.id].discard(external_id)
     if outcome.admin_notes:
         from ..dispatch import notify_admins
 
