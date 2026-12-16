@@ -16,6 +16,7 @@ Authorization: Bearer joop_...
 - Times: `created_at` and `paid.at` are UTC with `Z`; `start_local` is the business's local time.
 - The test chat («Проверить ИИ») is never included. Leads are customer requests only (`request`, `lead`, `handoff`).
 - Order `status`: `new`, `accepted`, `sent` (delivery: on the way; pickup: ready to collect), `done`, `cancelled`.
+- A customer has `visits` and `last_visit_local`, `order_count` (orders not cancelled) and `last_order` (UTC); `counts` is what the business's sphere counts: `visits`, `orders`, or `""` where customers only leave requests.
 - 120 calls a minute per key, then `429` with `Retry-After: 60`. Wrong or missing key: `401`.
 
 ## Webhooks

@@ -1697,7 +1697,7 @@ def customers_csv(request: Request):
     with new_session() as s:
         b = _business(s, request)
         text = customers.export_csv(customers.listing(s, b, staff_id=_staff_scope(s, request)), b.timezone,
-                                    customers.counted(get_pack(b.niche)) or "visits")
+                                    customers.counted(get_pack(b.niche)))
     return PlainTextResponse(text, media_type="text/csv; charset=utf-8",
                              headers={"Content-Disposition": 'attachment; filename="customers.csv"'})
 
