@@ -19,31 +19,33 @@ import re
 from .models import Business
 from .niches import get_pack
 
-DEFAULT_KEYWORDS = "цена, прайс, сколько, запись, записаться, запиши, свободно, окно, канча, баасы, жазыл"  # booking
-# What a customer writes under a post when they want what this sphere gives: a time, a table, goods, a room, a call
-# back. (Russian, Kyrgyz); «жеткир» (жеткирүү) and «брон» (брондоо): проверить носителю.
-_ASKED = (["цена", "прайс", "сколько"], ["канча", "баасы"])
-_WANTS = {
-    "booking": (["запись", "записаться", "запиши", "свободно", "окно"], ["жазыл"]),
-    "place": (["бронь", "забронировать", "свободно"], ["брон"]),  # a café adds «столик» (Pack.serves_tables)
-    "order": (["заказ", "заказать", "доставка", "наличие"], ["жеткир"]),
-    "stay": (["бронь", "забронировать", "свободно", "даты"], ["брон"]),
-    "request": (["стоимость", "заявка", "заказ", "свободно"], []),
+# Every sphere's base: people write «Запишите нас на квест» to a karaoke and «Коттеджге жазылгым келет» to a hotel too.
+DEFAULT_KEYWORDS = "цена, прайс, сколько, запись, записаться, запиши, свободно, окно, канча, баасы, жазыл"
+# What the sphere's customers write besides: a table, goods, a room, a call back. «жеткир» (жеткирүү) and «брон»
+# (брондоо): проверить носителю.
+_ADDS = {
+    "place": ["бронь", "забронировать", "брон"],  # a café adds «столик» (Pack.serves_tables)
+    "order": ["заказ", "заказать", "доставка", "наличие", "жеткир"],
+    "stay": ["бронь", "забронировать", "даты", "брон"],
+    "request": ["стоимость", "заявка", "заказ"],
 }
 DEFAULT_PUBLIC_REPLY = "Ответили вам в Директ"
-_CLOSING = re.compile(r"^\W*(спасибо|благодарю|рахмат|записал)", re.I)  # «Спасибо, запись прошла отлично», «Записалась!»
+# A comment that opens with thanks or with what the customer already did asks nothing: «Записалась, спасибо!»,
+# «Заказала у вас букет — очень красивый», «Бронировали номер в августе, всё понравилось». Past tense only:
+# «Заказываю торт на субботу» is an order.
+_CLOSING = re.compile(r"^\W*(спасибо|благодарю|рахмат|записал|заказал|заказывал|бронировал|забронировал|оплатил)", re.I)
 _ASKING = re.compile(r"скажите|подскажите|можно|есть|хочу|хотим|сколько|какая|какой|когда|канча|барбы|болобу", re.I)
 
 
 def default_keywords(niche: str | None) -> str:
-    """The list used while the owner typed none: a salon's «запись» means nothing under a flower shop's post,
-    where people write «заказать» and «доставка»."""
+    """The list used while the owner typed none: the base, and what the sphere's customers write besides — under
+    a flower shop's post «заказать» and «доставка», under a hotel's «забронировать»."""
     pack = get_pack(niche)
-    kinds = ((["place" if pack.books_places else "booking"] if pack.has("booking") else [])
+    kinds = ((["place"] if pack.has("booking") and pack.books_places else [])
              + (["order"] if pack.has("order") else []) + (["stay"] if pack.has("stay") else []))
-    wants = [_WANTS[k] for k in kinds or ["request"]]
-    words = (_ASKED[0] + [w for ru, _ in wants for w in ru] + (["столик"] if pack.serves_tables else [])
-             + _ASKED[1] + [w for _, ky in wants for w in ky])
+    if not (pack.has("booking") or kinds):
+        kinds = ["request"]
+    words = DEFAULT_KEYWORDS.split(", ") + [w for k in kinds for w in _ADDS[k]] + (["столик"] if pack.serves_tables else [])
     return ", ".join(dict.fromkeys(words))
 
 
