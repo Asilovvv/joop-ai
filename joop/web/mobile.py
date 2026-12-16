@@ -785,6 +785,7 @@ def mobile_customer(request: Request, key: str):
                              "upcoming": _booking(s, upcoming) if upcoming else None,
                              "bookings": [_booking(s, b) for b in card.bookings[:CARD_BOOKINGS]],
                              "stays": [_stay(s, st) for st in card.stays[:CARD_BOOKINGS]],  # a hotel's, a car hire's, a hall's
+                             "stay_kind": _stay_kind(get_pack(who.business.niche)),  # a hall: one date; a car: no guests
                              "orders": [{**order_json(s, o), "label": order_status.label(o),
                                          "created_at_local": _local(o.created_at, who.business.timezone)}
                                         for o in card.orders[:CARD_ORDERS]]}}
