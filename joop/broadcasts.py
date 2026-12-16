@@ -1,7 +1,8 @@
 """Broadcasts: one message from the business to a group of its customers.
 
 Groups come from what the system already knows: who wrote, who came, who has not been back for a while,
-who had a given service, who wrote but never booked. A message goes only where the channel allows a
+who had a given service, who wrote but never booked — and in a sphere that takes orders, who ordered, who has
+not ordered for a while, who wrote but never ordered; in a hotel or a yurt camp the visits are the stays. A message goes only where the channel allows a
 message the business starts: Telegram any time; WhatsApp and Instagram within 24 hours of the customer's
 last message (outside it Meta wants a paid, pre-approved template, so those customers are counted and left
 out). The web chat has no address to write to later, so its visitors are not in any group.
@@ -28,7 +29,8 @@ from sqlmodel import Session, select
 from .followups import SERVICE_WINDOW, _kyrgyz, deliver_to_chat
 from .channels.telegram import is_personal
 from .lang import is_kyrgyz_message
-from .models import Booking, Broadcast, BroadcastDelivery, Business, Conversation, Order, StockWatch
+from .models import Booking, Broadcast, BroadcastDelivery, Business, Conversation, Order, Stay, StockWatch
+from .niches import get_pack
 from .timeutil import utc_to_local
 from .stats import real_conversation
 
@@ -49,8 +51,14 @@ SEGMENTS = {
     "lapsed": "Давно не были",
     "service": "Были на услуге",
     "no_booking": "Писали, но не записались",
+    "ordered": "Заказывали у нас",
+    "lapsed_order": "Давно не заказывали",
+    "no_order": "Писали, но не заказали",
 }
 BOOKING_SEGMENTS = {"visited", "lapsed", "service", "no_booking"}
+STAY_SEGMENTS = {"visited", "lapsed", "no_booking"}  # a hotel's, a yurt camp's, a car hire's, a hall's: from stays
+ORDER_SEGMENTS = {"ordered", "lapsed_order", "no_order"}
+LAPSING = {"lapsed", "lapsed_order"}  # the owner says after how many days
 
 FOOTER = "Чтобы не получать такие сообщения, ответьте «стоп»."
 FOOTER_KY = "Мындай кабарларды албаш үчүн «стоп» деп жазыңыз."
@@ -105,13 +113,27 @@ def opt_reply(opted_out: bool, text: str) -> str:
     return OPT_IN_REPLY_KY if kyrgyz else OPT_IN_REPLY
 
 
-def segments_for(books: bool) -> dict[str, str]:
-    return {k: v for k, v in SEGMENTS.items() if books or k not in BOOKING_SEGMENTS}
+def segments_for(what) -> dict[str, str]:
+    """The groups a business can write to, with its own words. `what` is the sphere's Pack: visits where customers
+    book a time («не записались»; a table or a room: «не забронировали»), stays where they book rooms, orders where
+    they order; a mixed café gets both. A bool is the old call: True for a booking sphere's groups."""
+    if isinstance(what, bool):
+        return {k: v for k, v in SEGMENTS.items() if k == "all" or (what and k in BOOKING_SEGMENTS)}
+    out = {"all": SEGMENTS["all"]}
+    if what.has("booking"):
+        out.update({k: SEGMENTS[k] for k in ("visited", "lapsed", "service", "no_booking")})
+        if what.books_places:
+            out["no_booking"] = "Писали, но не забронировали"
+    elif what.has("stay"):
+        out.update({"visited": SEGMENTS["visited"], "lapsed": SEGMENTS["lapsed"], "no_booking": "Писали, но не забронировали"})
+    if what.has("order"):
+        out.update({k: SEGMENTS[k] for k in ("ordered", "lapsed_order", "no_order")})
+    return out
 
 
-def segment_label(b: Broadcast) -> str:
-    label = SEGMENTS.get(b.segment, b.segment)
-    if b.segment == "lapsed":
+def segment_label(b: Broadcast, pack=None) -> str:
+    label = (segments_for(pack) if pack is not None else SEGMENTS).get(b.segment) or SEGMENTS.get(b.segment, b.segment)
+    if b.segment in LAPSING:
         return f"{label} {b.segment_arg}+ дней"
     if b.segment == "service":
         return f"{label} «{b.segment_arg}»"
@@ -130,6 +152,11 @@ def _group(session: Session, business: Business, segment: str, arg: str, now_utc
     if segment == "all":
         return convs
     now_local = utc_to_local(now_utc, business.timezone)
+    if segment in ORDER_SEGMENTS:
+        return [c for c in convs if c.id in _by_orders(session, business, segment, arg, now_utc, {c.id for c in convs})]
+    pack = get_pack(business.niche)
+    if segment in STAY_SEGMENTS and pack.has("stay") and not pack.has("booking"):
+        return [c for c in convs if c.id in _by_stays(session, business, segment, arg, now_local, {c.id for c in convs})]
     rows = session.exec(select(Booking.conversation_id, Booking.start, Booking.service, Booking.status).where(
         Booking.business_id == business.id, Booking.conversation_id != None)).all()  # noqa: E711
     if segment == "no_booking":
@@ -152,6 +179,44 @@ def _group(session: Session, business: Business, segment: str, arg: str, now_utc
     else:
         return []
     return [c for c in convs if c.id in ids]
+
+
+def _by_orders(session: Session, business: Business, segment: str, arg: str, now_utc: datetime, wrote: set[int]) -> set[int]:
+    """Who ordered (a cancelled order is none), who has not ordered for `arg` days and has nothing on its way, who
+    wrote and never ordered."""
+    rows = session.exec(select(Order.conversation_id, Order.created_at, Order.status).where(
+        Order.business_id == business.id, Order.conversation_id != None)).all()  # noqa: E711
+    placed = [r for r in rows if r[2] != "cancelled"]
+    if segment == "no_order":
+        return wrote - {r[0] for r in placed}
+    if segment == "ordered":
+        return {r[0] for r in placed}
+    last: dict[int, datetime] = {}
+    for cid, at, _ in placed:
+        last[cid] = max(last.get(cid, at), at)
+    on_the_way = {r[0] for r in placed if r[2] != "done"}  # a new, accepted or sent order: not «давно не заказывали»
+    since = now_utc - timedelta(days=_days(arg))
+    return {cid for cid, at in last.items() if at < since and cid not in on_the_way}
+
+
+def _by_stays(session: Session, business: Business, segment: str, arg: str, now_local: datetime, wrote: set[int]) -> set[int]:
+    """A hotel's visits are its stays: who stayed (the check-in day came), who has not been for `arg` days and has no
+    stay ahead, who wrote and never booked one."""
+    rows = session.exec(select(Stay.conversation_id, Stay.check_in, Stay.status).where(
+        Stay.business_id == business.id, Stay.conversation_id != None)).all()  # noqa: E711
+    if segment == "no_booking":
+        return wrote - {r[0] for r in rows}
+    today = now_local.date()
+    booked = [r for r in rows if r[2] == "booked"]
+    came = [r for r in booked if r[1] <= today]
+    if segment == "visited":
+        return {r[0] for r in came}
+    last: dict[int, object] = {}
+    for cid, day, _ in came:
+        last[cid] = max(last.get(cid, day), day)
+    ahead = {r[0] for r in booked if r[1] > today}
+    since = today - timedelta(days=_days(arg))
+    return {cid for cid, day in last.items() if day < since and cid not in ahead}
 
 
 def _days(arg: str) -> int:
@@ -245,7 +310,7 @@ def next_allowed(session: Session, business: Business) -> datetime | None:
     return last.created_at + MIN_GAP if last else None
 
 
-def start(session: Session, business: Business, text: str, text_ky: str, segment: str, arg: str, books: bool,
+def start(session: Session, business: Business, text: str, text_ky: str, segment: str, arg: str, books,
           now_utc: datetime) -> tuple[Broadcast | None, str]:
     """Create the broadcast and its recipients. Returns (broadcast, "") or (None, reason in Russian)."""
     text, text_ky = (text or "").strip(), (text_ky or "").strip()
@@ -265,7 +330,7 @@ def start(session: Session, business: Business, text: str, text_ky: str, segment
               if not c.silenced and _reachable(business, c, now_utc)]
     if not people:
         return None, "В этой группе сейчас некому отправить."
-    arg = str(_days(arg)) if segment == "lapsed" else arg.strip()[:120] if segment == "service" else ""
+    arg = str(_days(arg)) if segment in LAPSING else arg.strip()[:120] if segment == "service" else ""
     b = Broadcast(business_id=business.id, text=text, text_ky=text_ky, segment=segment, segment_arg=arg,
                   total=len(people), created_at=now_utc)
     session.add(b)
