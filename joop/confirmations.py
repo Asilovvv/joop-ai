@@ -46,6 +46,8 @@ _SUM_C = re.compile(r"(?<![\d.,:])(\d{2,})[сc](?![a-zа-яё\d])", re.I)  # «1
 _QTY = re.compile(r"(?<![\d.,:])(\d{1,3})\s*(?:×|x|х|шт\.?)?\s*([а-яёa-z]{3,})|([а-яёa-z]{3,})\s*(?:×|x|х)\s*(\d{1,3})(?![\d])", re.I)
 
 BOOKED_RU, BOOKED_KY = "Ваша запись: {when}, {who}.", "Жазылдыңыз: {when}, {who}."
+# A table, a karaoke room or a lane is reserved, nobody «записан» to it (Pack.books_places). проверить носителем
+BOOKED_PLACE_RU, BOOKED_PLACE_KY = "Ваша бронь: {when}, {who}.", "Брондооңуз: {when}, {who}."
 DONE_BOOKING_RU, DONE_BOOKING_KY = "Записала вас.", "Жазып койдум."
 DONE_ORDER_RU, DONE_ORDER_KY = "Оформила заказ.", "Буйрутмаңызды кабыл алдым."
 DONE_STAY_RU, DONE_STAY_KY = "Забронировала.", "Брондоп койдум."
@@ -151,9 +153,11 @@ def _join(head: str, line: str) -> str:
     return f"{head.rstrip()}\n{line}" if line else head
 
 
-def with_booking(reply: str, booking: Booking, kyrgyz: bool, today: date | None = None) -> str:
+def with_booking(reply: str, booking: Booking, kyrgyz: bool, today: date | None = None, place: bool = False) -> str:
+    """`place`: what was booked is a place that seats guests (Pack.books_places): the line says «бронь»."""
     when = fmt_slot_ky(booking.start) if kyrgyz else fmt_slot(booking.start)
-    line = (BOOKED_KY if kyrgyz else BOOKED_RU).format(when=when, who=booking.staff_name)
+    lines = (BOOKED_PLACE_KY, BOOKED_PLACE_RU) if place else (BOOKED_KY, BOOKED_RU)
+    line = (lines[0] if kyrgyz else lines[1]).format(when=when, who=booking.staff_name)
     booked_time, booked_day, booked_weekday = f"{booking.start:%H:%M}", (booking.start.day, booking.start.month), booking.start.weekday()
 
     def wrong(sentence: str) -> bool:
@@ -161,7 +165,8 @@ def with_booking(reply: str, booking: Booking, kyrgyz: bool, today: date | None 
         return bool(times and booked_time not in times) or bool(days and days != {booked_day}) \
             or bool(week and week != {booked_weekday})
 
-    head, claims = _keep(reply, wrong, DONE_BOOKING_KY if kyrgyz else DONE_BOOKING_RU)
+    head, claims = _keep(reply, wrong, (DONE_STAY_KY if kyrgyz else DONE_STAY_RU) if place
+                         else (DONE_BOOKING_KY if kyrgyz else DONE_BOOKING_RU))
     exact = any(booked_time in clock_times(c) and booked_day in day_months(c) for c in claims)
     return _join(head, "" if exact else line)
 

@@ -24,6 +24,7 @@ from .channels.base import IncomingMessage
 from .followups import _kyrgyz, deliver_to_chat
 from .lang import is_kyrgyz_message
 from .models import Booking, Business, Conversation, Slot
+from .niches import get_pack
 from .slots import release_slot, seats_needed
 from .stats import TEST_CHANNEL
 from .timeutil import fmt_slot, local_to_utc, utc_to_local
@@ -77,12 +78,13 @@ def reply_line(business: Business, booking: Booking, now_utc: datetime, kyrgyz: 
     now_local = utc_to_local(now_utc, business.timezone)
     until = _when(utc_to_local(booking.deposit_deadline, business.timezone), now_local)
     details = business.deposit_details.strip()
+    place = get_pack(business.niche).books_places  # a table or a room: «бронь»
     if kyrgyz:
-        line = (f"\n\nЖазылууну бекитүү үчүн {_amount(booking.deposit_due)} сом алдын ала төлөө керек. Кантип төлөө: {details}. "
-                f"{until} чейин төлөп, чекти (скриншот) ушул жерге жибериңиз.")
+        line = (f"\n\n{'Брондоону' if place else 'Жазылууну'} бекитүү үчүн {_amount(booking.deposit_due)} сом алдын ала "  # проверить носителем
+                f"төлөө керек. Кантип төлөө: {details}. {until} чейин төлөп, чекти (скриншот) ушул жерге жибериңиз.")
         return line + (" Төлөнбөсө, убакыт бошотулат." if business.deposit_auto_cancel else "")
-    line = (f"\n\nЧтобы закрепить запись, нужна предоплата {_amount(booking.deposit_due)} сом. Как оплатить: {details}. "
-            f"Оплатите до {until} и пришлите сюда чек (скриншот).")
+    line = (f"\n\nЧтобы закрепить {'бронь' if place else 'запись'}, нужна предоплата {_amount(booking.deposit_due)} сом. "
+            f"Как оплатить: {details}. Оплатите до {until} и пришлите сюда чек (скриншот).")
     return line + (" Без предоплаты время освободится." if business.deposit_auto_cancel else "")
 
 
