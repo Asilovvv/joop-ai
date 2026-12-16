@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from dataclasses import replace
 
 from fastapi import APIRouter, Request
 from starlette.concurrency import run_in_threadpool
@@ -14,7 +15,7 @@ from ..catalog import parse_price
 from ..db import new_session
 from ..followups import _plural
 from ..models import Faq, Service
-from .app import _back, _business, _check_csrf, _flash, _render, _rt
+from .app import ALTEGIO_PRICES, _back, _business, _check_csrf, _flash, _render, _rt
 
 router = APIRouter()
 PER_DAY = 10
@@ -55,13 +56,20 @@ async def autofill_preview(request: Request):
         if proposal is None:
             _flash(request, "ИИ сейчас не смог разобрать текст. Попробуйте через минуту.", "error")
             return _back(back)
+        altegio = bool(b.altegio_location_id)
+        if altegio and proposal.services:  # the price list is Altegio's: the next sync would switch typed rows off
+            proposal = replace(proposal, services=[])
+            if proposal.empty:
+                _flash(request, ALTEGIO_PRICES.format(what="добавьте услуги") + " Из текста здесь добавляются только "
+                       "ответы на вопросы.", "error")
+                return _back(back)
         if proposal.empty:
             _flash(request, "В тексте не нашлось услуг с ценами или ответов на вопросы.", "error")
             return _back(back)
         n = proposal.dropped
         dropped = f"{n} {_plural(n, 'строку', 'строки', 'строк')}" if n else ""
         return _render(request, "autofill.html", "services", b, proposal=proposal, back=back, dropped=dropped,
-                       cut=len(source) > autofill.MAX_SOURCE, max_source=autofill.MAX_SOURCE)
+                       cut=len(source) > autofill.MAX_SOURCE, max_source=autofill.MAX_SOURCE, altegio=altegio)
 
 
 @router.post("/panel/autofill/save")
@@ -85,7 +93,8 @@ def _autofill_save(request: Request, form):
         have = {n.lower() for n in s.exec(select(Service.name).where(Service.business_id == b.id)).all()}
         asked = {q.lower() for q in s.exec(select(Faq.question).where(Faq.business_id == b.id)).all()}
         sort = s.exec(select(func.max(Service.sort)).where(Service.business_id == b.id)).one() or 0
-        for i in range(autofill.MAX_SERVICES):
+        altegio = bool(b.altegio_location_id)  # the price list is Altegio's: no typed rows, as on /panel/services
+        for i in range(0 if altegio else autofill.MAX_SERVICES):
             name = field(f"s{i}_name", 120)
             if not form.get(f"s{i}_on") or not name or name.lower() in have:
                 continue
@@ -103,7 +112,11 @@ def _autofill_save(request: Request, form):
             asked.add(q.lower())
             added_faq += 1
         s.commit()
-    if added_services or added_faq:
+    if altegio and added_faq:
+        _flash(request, f"Добавлено вопросов: {added_faq}. Проверьте их в «Вопросах».")
+    elif altegio and any(form.get(f"s{i}_on") for i in range(autofill.MAX_SERVICES)):
+        _flash(request, ALTEGIO_PRICES.format(what="добавьте услуги"), "error")
+    elif added_services or added_faq:
         _flash(request, f"Добавлено: услуг {added_services}, вопросов {added_faq}. Проверьте их в прайсе и в «Вопросах».")
     else:
         _flash(request, "Ничего не добавлено: не отмечено ни одной строки.", "error")
