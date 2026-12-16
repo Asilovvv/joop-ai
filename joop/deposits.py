@@ -126,10 +126,16 @@ def capture(session: Session, business: Business, conv: Conversation, incoming: 
     booking.deposit_status = "check"
     session.add(booking)
     kyrgyz = is_kyrgyz_message(text) or _kyrgyz(session, conv.id)
-    reply = ("Рахмат! Администратор төлөмдү текшерип, жазылууңузду ырастайт." if kyrgyz
-             else "Спасибо! Администратор проверит оплату и подтвердит запись.")
+    place = get_pack(business.niche).books_places  # a table or a room: «бронь», as the deposit's request said
+    if place:  # проверить носителю: «брондооңузду ырастайт»
+        reply = ("Рахмат! Администратор төлөмдү текшерип, брондооңузду ырастайт." if kyrgyz
+                 else "Спасибо! Администратор проверит оплату и подтвердит бронь.")
+    else:
+        reply = ("Рахмат! Администратор төлөмдү текшерип, жазылууңузду ырастайт." if kyrgyz
+                 else "Спасибо! Администратор проверит оплату и подтвердит запись.")
     what = "прислал(а) чек" if is_receipt else f"пишет: «{(text or '')[:80]}»"
-    note = (f"Предоплата: {booking.customer_name}, {booking.customer_phone} {what} по записи {fmt_slot(booking.start)}. "
+    note = (f"Предоплата: {booking.customer_name}, {booking.customer_phone} {what} по {'брони' if place else 'записи'} "
+            f"{fmt_slot(booking.start)}. "
             f"Проверьте поступление {_amount(booking.deposit_due)} сом и отметьте в панели («Записи» → «Предоплата получена»).")
     return Captured(reply=reply, note=note)
 
@@ -189,13 +195,20 @@ def check_deadlines(session: Session, rt: "Runtime", business: Business, now_utc
             slot = _release(session, booking)
             conv = session.get(Conversation, booking.conversation_id) if booking.conversation_id else None
             kyrgyz = bool(conv) and _kyrgyz(session, conv.id)
-            text = (f"Алдын ала төлөм келген жок, ошондуктан {fmt_slot(booking.start)} убактысы бошотулду. "
-                    "Кааласаңыз, кайра жазам — ыңгайлуу убакытты жазыңыз." if kyrgyz else
-                    f"Предоплата не поступила, поэтому время {fmt_slot(booking.start)} освобождено. "
-                    "Если хотите, запишу снова — напишите удобное время.")
+            if get_pack(business.niche).books_places:  # as confirm.release_text says it; проверить носителю
+                text = (f"Алдын ала төлөм келген жок, ошондуктан {fmt_slot(booking.start)} брондоо алынып салынды. "
+                        "Кааласаңыз, кайра брондойм — ыңгайлуу убакытты жазыңыз." if kyrgyz else
+                        f"Предоплата не поступила, поэтому бронь на {fmt_slot(booking.start)} снята. "
+                        "Если хотите, забронирую снова — напишите удобное время.")
+            else:
+                text = (f"Алдын ала төлөм келген жок, ошондуктан {fmt_slot(booking.start)} убактысы бошотулду. "
+                        "Кааласаңыз, кайра жазам — ыңгайлуу убакытты жазыңыз." if kyrgyz else
+                        f"Предоплата не поступила, поэтому время {fmt_slot(booking.start)} освобождено. "
+                        "Если хотите, запишу снова — напишите удобное время.")
             told = deliver_to_chat(session, rt, business, conv, text, now_utc) if conv else False
             offered = waitlist.offer_freed_slot(session, rt, business, slot, now_utc) if slot is not None else 0
-            notes.append(f"Запись снята: {who}, {fmt_slot(booking.start)} — предоплата не пришла к сроку."
+            notes.append(f"{'Бронь' if get_pack(business.niche).books_places else 'Запись'} снята: {who}, "
+                         f"{fmt_slot(booking.start)} — предоплата не пришла к сроку."
                          + ("" if told else " Клиенту сообщите сами.")
                          + (f" Время предложено из листа ожидания: {offered}." if offered else ""))
             released += 1
