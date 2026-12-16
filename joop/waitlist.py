@@ -54,12 +54,15 @@ def add_entry(session: Session, business: Business, conv: Conversation, lead: Le
     return entry
 
 
-def offer_text(slot: Slot, member: Staff | None, kyrgyz: bool) -> str:
+def offer_text(slot: Slot, member: Staff | None, kyrgyz: bool, place: bool = False) -> str:
+    """`place`: a table or a room comes free (Pack.books_places): the offer is to reserve it."""
     who = f" ({member.name})" if member else ""
     if kyrgyz:
-        return (f"Жакшы кабар: убакыт бошоду — {fmt_slot(slot.start)}{who}. Сизди жазып коёюнбу? "
-                "Башка бирөө ээлеп ала электе жооп бериңиз.")
-    return f"Хорошая новость: освободилось время — {fmt_slot(slot.start)}{who}. Записать вас? Ответьте, пока его не заняли."
+        return (f"Жакшы кабар: убакыт бошоду — {fmt_slot(slot.start)}{who}. "
+                + ("Сизге брондоп коёюнбу? " if place else "Сизди жазып коёюнбу? ")  # проверить носителем
+                + "Башка бирөө ээлеп ала электе жооп бериңиз.")
+    return (f"Хорошая новость: освободилось время — {fmt_slot(slot.start)}{who}. "
+            + ("Забронировать для вас?" if place else "Записать вас?") + " Ответьте, пока его не заняли.")
 
 
 def offer_freed_slot(session: Session, rt: "Runtime", business: Business, slot: Slot, now_utc: datetime) -> int:
@@ -83,7 +86,7 @@ def offer_freed_slot(session: Session, rt: "Runtime", business: Business, slot: 
         conv = session.get(Conversation, entry.conversation_id) if entry.conversation_id else None
         last = session.exec(select(Message.text).where(Message.conversation_id == entry.conversation_id,
                                                        Message.role == "customer").order_by(Message.id.desc())).first()
-        if deliver_to_chat(session, rt, business, conv, offer_text(slot, member, bool(last) and is_kyrgyz_message(last)), now_utc):
+        if deliver_to_chat(session, rt, business, conv, offer_text(slot, member, bool(last) and is_kyrgyz_message(last), get_pack(business.niche).books_places), now_utc):
             entry.status, entry.notified_at = "notified", now_utc
             session.add(entry)
             told += 1

@@ -20,6 +20,7 @@ from .db import free
 from .channels.telegram import is_personal
 from .lang import chat_is_kyrgyz, is_kyrgyz_message
 from .models import Booking, Business, Conversation, Lead, Message, Service
+from .niches import get_pack
 from .stats import not_test
 from .timeutil import fmt_slot, local_to_utc, utc_to_local
 
@@ -196,12 +197,15 @@ def _service_for(services: list[Service], booking: Booking) -> Service | None:
 
 
 def return_text(business: Business, service: Service, days: int, kyrgyz: bool) -> str:
+    place = get_pack(business.niche).books_places  # a table or a room is reserved again, nobody «записан» to it
     if kyrgyz:
         title = service.name_ky or service.name
         return (f"Саламатсызбы! «{business.name}» акыркы жолу «{title}» болгонуна {days} күн өттү. "
-                "Кайра жазып коёюнбу? Ыңгайлуу убакытты тандап берем.")
+                + ("Кайра брондоп коёюнбу?" if place else "Кайра жазып коёюнбу?")  # проверить носителем
+                + " Ыңгайлуу убакытты тандап берем.")
     return (f"Здравствуйте! С прошлого визита в «{business.name}» ({service.name}) прошло {days} "
-            f"{_plural(days, 'день', 'дня', 'дней')}. Записать вас снова? Подберу удобное время.")
+            f"{_plural(days, 'день', 'дня', 'дней')}. "
+            + ("Забронировать для вас снова?" if place else "Записать вас снова?") + " Подберу удобное время.")
 
 
 def _same_customer(a: Booking, b: Booking) -> bool:

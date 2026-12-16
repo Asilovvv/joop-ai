@@ -3,7 +3,7 @@
 {% block content %}
 <section class="stack">
   <h1>API и вебхуки</h1>
-  <p class="muted">{{ ((['записи'] if pack.has('booking') else []) + (['заказы'] if pack.has('order') else []) + ['заявки', 'клиенты'])|joined|capitalize }} сами уходят в 1С, Google Таблицы, Make, n8n или вашу программу — без ручного копирования. Оба способа выключены, пока вы их не включите здесь. Тестовый чат «Проверить ИИ» не передаётся.</p>
+  <p class="muted">{{ (([('брони' if pack.books_places else 'записи')] if pack.has('booking') else []) + (['заказы'] if pack.has('order') else []) + ['заявки', 'клиенты'])|joined|capitalize }} сами уходят в 1С, Google Таблицы, Make, n8n или вашу программу — без ручного копирования. Оба способа выключены, пока вы их не включите здесь. Тестовый чат «Проверить ИИ» не передаётся.</p>
 </section>
 
 <section class="card stack">
@@ -14,7 +14,7 @@
   {% endif %}
   <p class="small muted">Программа читает данные запросом с заголовком <span class="mono">Authorization: Bearer &lt;ключ&gt;</span>. Ключ только читает — изменить или удалить что-то через него нельзя{% if pack.has('booking') %}; записывать клиентов он может, только если вы включите «Запись через API» ниже{% endif %}.</p>
   <div class="list">
-    {% for path, what, shown in [('bookings', 'записи', pack.has('booking')), ('orders', 'заказы с товарами', pack.has('order')), ('leads', 'заявки и обращения', True), ('customers', 'карточки клиентов', True)] if shown %}
+    {% for path, what, shown in [('bookings', 'брони' if pack.books_places else 'записи', pack.has('booking')), ('orders', 'заказы с товарами', pack.has('order')), ('leads', 'заявки и обращения', True), ('customers', 'карточки клиентов', True)] if shown %}
     <div class="item"><div class="main"><span class="mono small">GET {{ base }}/api/v1/{{ path }}</span><div class="muted small">{{ what }}</div></div></div>
     {% endfor %}
   </div>
@@ -45,7 +45,7 @@
 
 <section class="card stack">
   <h2>Вебхуки {% if business.webhook_url %}<span class="chip ok">включены</span>{% endif %}</h2>
-  <p class="small muted">Как только ИИ {% if pack.has('booking') %}записал клиента, {% endif %}{% if pack.has('order') %}принял заказ или заявку{% else %}принял заявку{% endif %}{% if pack.has('booking') %}, или вы отметили оплату в кассе{% endif %}, Joop отправляет событие POST-запросом на ваш адрес: {% if pack.has('booking') %}<span class="mono">booking.created</span>, <span class="mono">booking.paid</span>, {% endif %}{% if pack.has('order') %}<span class="mono">order.created</span>, {% endif %}<span class="mono">lead.created</span>. Если адрес не ответил, Joop повторяет каждые несколько минут, по порядку, в течение суток.</p>
+  <p class="small muted">Как только ИИ {% if pack.has('booking') %}{{ 'оформил бронь' if pack.books_places else 'записал клиента' }}, {% endif %}{% if pack.has('order') %}принял заказ или заявку{% else %}принял заявку{% endif %}{% if pack.has('booking') %}, или вы отметили оплату в кассе{% endif %}, Joop отправляет событие POST-запросом на ваш адрес: {% if pack.has('booking') %}<span class="mono">booking.created</span>, <span class="mono">booking.paid</span>, {% endif %}{% if pack.has('order') %}<span class="mono">order.created</span>, {% endif %}<span class="mono">lead.created</span>. Если адрес не ответил, Joop повторяет каждые несколько минут, по порядку, в течение суток.</p>
   {% if new_secret %}
   <p class="flash ok">Секрет подписи — скопируйте его в свою программу сейчас, больше он показан не будет.</p>
   <input class="mono" value="{{ new_secret }}" readonly aria-label="Секрет подписи" onfocus="this.select()">
