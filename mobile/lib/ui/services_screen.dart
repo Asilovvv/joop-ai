@@ -37,7 +37,7 @@ class ServicesScreen extends StatelessWidget {
           }
           final editable = context.read<AuthBloc>().state is AuthSignedIn &&
               (context.read<AuthBloc>().state as AuthSignedIn).account.role != 'master';
-          final altegio = state.services.any((x) => x.fromAltegio);
+          final altegio = state.altegio || state.services.any((x) => x.fromAltegio);
           final editing = editable && !altegio;
           if (state.services.isEmpty && !(editing && state.status == LoadStatus.success)) {
             return ListView(children: [
@@ -45,7 +45,7 @@ class ServicesScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(32),
                 child: Center(
                   child: state.status == LoadStatus.success
-                      ? Text(S.current.pricesEmpty)
+                      ? Text(altegio ? S.current.altegioNotLoaded : S.current.pricesEmpty, key: const Key('prices-empty'))
                       : const CircularProgressIndicator(),
                 ),
               ),

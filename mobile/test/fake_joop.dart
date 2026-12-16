@@ -154,12 +154,18 @@ class FakeJoop {
   /// The owner's test chat (/api/mobile/try).
   final tryChat = <Map<String, dynamic>>[];
 
+  /// What «Новый диалог» cancelled, as the server words it ('' sends no `what`, as an older server).
+  String tryWhat = '';
+
+  /// The price list comes from the salon's Altegio (the setup step and GET /api/mobile/services say so).
+  bool pricesAltegio = false;
+
   /// Contradictions the server found in the owner's settings (joop/conflicts.py).
   List<Map<String, dynamic>> conflicts = [];
 
   Map<String, dynamic> setupJson([List<Map> notes = const []]) => {
         'steps': [
-          {'key': 'prices', 'done': false, 'title': 'Прайс: 3, из них пример: 1', 'hint': 'Услуги и цены.', 'panel': 'https://joop.test/panel/services'},
+          {'key': 'prices', 'done': false, 'title': 'Прайс: 3, из них пример: 1', 'hint': 'Услуги и цены.', 'panel': 'https://joop.test/panel/services', 'altegio': pricesAltegio},
           {'key': 'telegram', 'done': botConnected, 'title': 'Telegram-бот', 'hint': 'Клиенты пишут боту.', 'panel': 'https://joop.test/panel/channels'},
           {'key': 'try', 'done': tryChat.isNotEmpty, 'title': 'Проверьте ИИ', 'hint': 'Напишите как клиент.', 'panel': 'https://joop.test/panel/try'},
           {'key': 'contacts', 'done': contacts['example'].isEmpty && contacts['address'] != '', 'title': 'Контакты и часы работы', 'hint': 'Осталось указать: адрес.', 'panel': 'https://joop.test/panel/settings'},
@@ -514,7 +520,7 @@ class FakeJoop {
     }
     if (path == '/api/mobile/try/reset') {
       tryChat.clear();
-      return json({'cancelled': 1, 'messages': []});
+      return json({'cancelled': 1, if (tryWhat.isNotEmpty) 'what': tryWhat, 'messages': []});
     }
     if (path == '/api/mobile/setup/telegram') {
       final body = jsonDecode(request.body) as Map;
@@ -830,7 +836,7 @@ class FakeJoop {
       }
       return json(d);
     }
-    if (path == '/api/mobile/services' && request.method == 'GET') return json({'services': services});
+    if (path == '/api/mobile/services' && request.method == 'GET') return json({'services': services, 'altegio': pricesAltegio});
     if (path.startsWith('/api/mobile/services') && request.method == 'POST' && !path.endsWith('/available')) {
       await Future<void>.delayed(editDelay); // a free server waking up
       if (refuseEdits != null) return json({'error': refuseEdits}, 409);

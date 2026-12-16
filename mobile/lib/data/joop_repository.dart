@@ -107,9 +107,12 @@ class JoopRepository {
     );
   }
 
-  /// «Новый диалог»: how many test bookings were cancelled.
-  Future<int> tryReset() async =>
-      ((await _api.post('/api/mobile/try/reset', const {}) as Map<String, dynamic>)['cancelled'] as int?) ?? 0;
+  /// «Новый диалог»: how many of the test's bookings, stays, orders and requests were cancelled, and what they were in
+  /// the app's language («1 заказ и 1 заявка»; '' from an older server).
+  Future<(int, String)> tryReset() async {
+    final data = await _api.post('/api/mobile/try/reset', const {}) as Map<String, dynamic>;
+    return ((data['cancelled'] as int?) ?? 0, (data['what'] as String?) ?? '');
+  }
 
   static List<DialogueMessage> _tryMessages(Map<String, dynamic> data) =>
       [for (final m in (data['messages'] as List? ?? const [])) DialogueMessage.fromJson(m as Map<String, dynamic>)];
@@ -399,7 +402,11 @@ class JoopRepository {
   Future<Dialogue> reply(int conversationId, String text) async => Dialogue.fromJson(
       await _api.post('/api/mobile/conversations/$conversationId/reply', {'text': text}) as Map<String, dynamic>);
 
-  Future<List<Service>> services() async => _services(await _api.get('/api/mobile/services') as Map<String, dynamic>);
+  /// The price list, and whether it comes from the salon's Altegio (also before the first sync, with no row yet).
+  Future<(List<Service>, bool)> services() async {
+    final data = await _api.get('/api/mobile/services') as Map<String, dynamic>;
+    return (_services(data), (data['altegio'] as bool?) ?? false);
+  }
 
   /// A new row of the price list; the list as it stands after.
   Future<List<Service>> addService(ServiceDraft draft) async =>
