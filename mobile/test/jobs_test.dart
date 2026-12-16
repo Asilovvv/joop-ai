@@ -103,6 +103,7 @@ void main() {
     await _addJob(tester, item: 'Брюки, ушить', phone: '0700 111 222');
     await _setStatus(tester, 11, 'ready');
     expect(find.textContaining('Позвоните: 0700 111 222'), findsOneWidget);
+    expect(find.byKey(const Key('snack-call')), findsOneWidget); // the call or WhatsApp, a tap away
 
     // issued: under «Выданные и отменённые», no longer opened for a change
     await _setStatus(tester, 10, 'issued');

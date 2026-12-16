@@ -7,6 +7,7 @@ import '../core/format.dart';
 import '../core/strings.dart';
 import '../data/joop_repository.dart';
 import '../data/models.dart';
+import 'phone_actions.dart';
 
 /// The panel's «Заказы в работе» at the counter: a receipt taken for what was left (or is made to order), its status,
 /// and «готов», which sends the customer the panel's message. The sheets only collect what was typed and close; the
@@ -60,9 +61,16 @@ class _JobsScreenState extends State<JobsScreen> {
     }
   }
 
-  void _say(String text) => ScaffoldMessenger.of(context)
+  /// A note at the bottom; with [phone], an action to call or write the customer.
+  void _say(String text, {String phone = ''}) => ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text)));
+    ..showSnackBar(SnackBar(
+      content: Text(text),
+      action: phone.isEmpty
+          ? null
+          : SnackBarAction(
+              key: const Key('snack-call'), label: S.current.callCustomer, onPressed: () => showPhoneActions(context, phone)),
+    ));
 
   Future<void> _load() => _run(() => context.read<JoopRepository>().jobs(query: _query));
 
@@ -109,6 +117,10 @@ class _JobsScreenState extends State<JobsScreen> {
       return info;
     }, done: () {
       final s = S.current;
+      if (told == false && job.customerPhone.isNotEmpty) {  // nobody could tell them: a call or WhatsApp, a tap away
+        _say(s.jobReadyCall(job.number, formatPhone(job.customerPhone)), phone: job.customerPhone);
+        return null;
+      }
       return switch (told) {
         true => s.jobReadyTold(job.number),
         false => s.jobReadyCall(job.number, formatPhone(job.customerPhone)),
@@ -448,8 +460,13 @@ class _JobSheetState extends State<_JobSheet> {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('№${job.number} · ${job.item}', style: Theme.of(context).textTheme.titleLarge),
           if (job.customerPhone.isNotEmpty)
-            Text([job.customerName, formatPhone(job.customerPhone)].where((x) => x.isNotEmpty).join(' · '),
-                style: Theme.of(context).textTheme.bodySmall),
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                if (job.customerName.isNotEmpty) Text(job.customerName, style: Theme.of(context).textTheme.bodySmall),
+                PhoneChip(job.customerPhone),
+              ]),
+            ),
           const SizedBox(height: 12),
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final st in _statuses)

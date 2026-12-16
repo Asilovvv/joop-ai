@@ -197,6 +197,12 @@ class S {
     required this.noBookingsThisDay,
     required this.cancelledTold,
     required this.cancelledCallYourself,
+    required this.callCustomer,
+    required this.writeWhatsApp,
+    required this.copyNumber,
+    required this.callOrWrite,
+    required this.numberCopied,
+    required this.phoneActions,
     required this.channelSite,
     required this.channelManual,
     required this.channelApi,
@@ -641,6 +647,16 @@ class S {
 
   /// After a cancel: no chat to write to (booked by phone, a closed channel window): staff call.
   final String cancelledCallYourself;
+
+  /// A customer's phone (ui/phone_actions.dart): the dialer, WhatsApp, the number copied.
+  final String callCustomer;
+  final String writeWhatsApp;
+  final String copyNumber;
+  final String callOrWrite;
+  final String numberCopied;
+
+  /// What a screen reader says of a tappable phone.
+  final String Function(String phone) phoneActions;
   final String channelSite;
   final String channelManual;
 
@@ -1090,6 +1106,12 @@ class S {
     noBookingsThisDay: 'В этот день записей нет.',
     cancelledTold: 'Запись отменена, время снова свободно. Клиенту написали в чат.',
     cancelledCallYourself: 'Запись отменена, время снова свободно. Сообщите клиенту сами: написать ему из Joop нельзя.',
+    callCustomer: 'Позвонить',
+    writeWhatsApp: 'Написать в WhatsApp',
+    copyNumber: 'Скопировать номер',
+    callOrWrite: 'Позвонить или написать',
+    numberCopied: 'Номер скопирован',
+    phoneActions: _ruPhoneActions,
     channelSite: 'Сайт',
     channelManual: 'Вручную',
     channelApi: 'через API',
@@ -1513,6 +1535,12 @@ class S {
     noBookingsThisDay: 'Бул күнү жазылуу жок.',
     cancelledTold: 'Жазылуу жокко чыгарылды, убакыт кайра бош. Кардарга чатка жазылды.',
     cancelledCallYourself: 'Жазылуу жокко чыгарылды, убакыт кайра бош. Кардарга өзүңүз билдириңиз: Joopтон жазуу мүмкүн эмес.',
+    callCustomer: 'Чалуу', // check with a native speaker
+    writeWhatsApp: 'WhatsAppка жазуу', // check with a native speaker
+    copyNumber: 'Номерди көчүрүү', // check with a native speaker
+    callOrWrite: 'Чалуу же жазуу', // check with a native speaker
+    numberCopied: 'Номер көчүрүлдү', // check with a native speaker
+    phoneActions: _kyPhoneActions,
     channelSite: 'Сайт',
     channelManual: 'Колдон',
     channelApi: 'API аркылуу', // check with a native speaker
@@ -1767,6 +1795,8 @@ String _ruNoConnection(String server) => 'Нет связи с сервером 
 String _kyNoConnection(String server) => 'Сервер менен байланыш жок ($server)';
 String _ruSignedInAs(String who) => 'Вы вошли: $who';
 String _kySignedInAs(String who) => 'Сиз кирдиңиз: $who';
+String _ruPhoneActions(String phone) => 'Позвонить или написать: $phone';
+String _kyPhoneActions(String phone) => 'Чалуу же жазуу: $phone'; // check with a native speaker
 String _ruCancelBookingText(String who) =>
     'Запись «$who» будет отменена, время снова станет свободным. Если клиент записался в чате, ему придёт сообщение.';
 String _kyCancelBookingText(String who) =>

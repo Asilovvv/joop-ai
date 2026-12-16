@@ -8,6 +8,7 @@ import '../core/format.dart';
 import '../core/strings.dart';
 import '../data/joop_repository.dart';
 import '../data/models.dart';
+import 'phone_actions.dart';
 import 'theme.dart';
 
 /// A request's dialogue: what the customer and the AI wrote, and the owner's reply through the customer's channel.
@@ -130,10 +131,21 @@ class _DialogueState extends State<_Dialogue> {
                           color: theme.colorScheme.errorContainer,
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        child: Text(
-                          [blocked, s.callInstead(formatPhone(dialogue.customerPhone))].where((x) => x.isNotEmpty).join('\n'),
-                          style: TextStyle(color: theme.colorScheme.onErrorContainer),
-                        ),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                          Text(
+                            [blocked, s.callInstead(formatPhone(dialogue.customerPhone))].where((x) => x.isNotEmpty).join('\n'),
+                            style: TextStyle(color: theme.colorScheme.onErrorContainer),
+                          ),
+                          if (dialogue.customerPhone.isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            FilledButton.tonalIcon(
+                              key: const Key('blocked-call'),
+                              onPressed: () => showPhoneActions(context, dialogue.customerPhone),
+                              icon: const Icon(Icons.call_outlined),
+                              label: Text(s.callOrWrite),
+                            ),
+                          ],
+                        ]),
                       )
                     : Column(mainAxisSize: MainAxisSize.min, children: [
                         if (dialogue.quickReplies.isNotEmpty)
