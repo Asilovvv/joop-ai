@@ -80,3 +80,17 @@ def test_no_sphere_loses_a_word_of_the_base_and_thanks_for_past_orders_are_left_
         for text in comments:
             assert not ig_comments.wanted(_b(niche), text), (niche, text)
     assert ig_comments.wanted(_b("florist"), "Заказала вчера, когда доставка")  # thanks, then a question: answered
+
+
+def test_a_question_after_a_past_order_is_answered_by_the_verb_it_opens_with():
+    """The second review of 16 Dec: past-tense stems in the closing list hid the keyword they carried, so a real
+    question with no «?» that opened with it lost its Direct reply (it had one before)."""
+    asked = {"bakery": "Заказали торт на субботу, когда можно забрать",
+             "hotel": "Бронировали номер на август, можно ли перенести на сентябрь",
+             "beauty": "Записалась на пятницу, можно перенести на субботу",
+             "florist": "Заказала букет на 8 марта, хочу ещё один такой же"}
+    for niche, text in asked.items():
+        assert ig_comments.wanted(_b(niche), text), (niche, text)
+    for niche, text in (("hotel", "Бронировали номер в августе, всё понравилось"),
+                        ("florist", "Заказала у вас букет — очень красивый"), ("beauty", "Записалась, спасибо!")):
+        assert not ig_comments.wanted(_b(niche), text), (niche, text)
