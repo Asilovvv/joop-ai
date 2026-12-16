@@ -104,8 +104,14 @@ class Undone:
     def total(self) -> int:
         return len(self.slots) + self.stays + self.orders + self.leads
 
-    def words(self) -> str:
-        """«1 бронь и 1 заказ»: what the owner reads after «Новый диалог»."""
+    def words(self, kyrgyz: bool = False) -> str:
+        """«1 бронь и 1 заказ»: what the owner reads after «Новый диалог»; in the app in Kyrgyz «1 брондоо жана
+        1 буйрутма» (a noun after a number does not change there). проверить носителю"""
+        if kyrgyz:
+            forms_ky = [(len(self.slots), "брондоо" if self.place else "жазылуу"), (self.stays, "брондоо"),
+                        (self.orders, "буйрутма"), (self.leads, "өтүнмө")]
+            parts = [f"{n} {word}" for n, word in forms_ky if n]
+            return (parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " жана " + parts[-1]) if parts else ""
         forms = [(len(self.slots), ("бронь", "брони", "броней") if self.place else ("запись", "записи", "записей")),
                  (self.stays, ("бронь", "брони", "броней")), (self.orders, ("заказ", "заказа", "заказов")),
                  (self.leads, ("заявка", "заявки", "заявок"))]
