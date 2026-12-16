@@ -15,12 +15,18 @@
   <h2>{{ total }} {{ 'клиент' if total % 10 == 1 and total % 100 != 11 else 'клиента' if 2 <= total % 10 <= 4 and not 12 <= total % 100 <= 14 else 'клиентов' }}</h2>
   {% if rows %}
   <div class="scroll"><table class="table">
-    <tr><th>Клиент</th><th>Визитов</th><th>Последний визит</th><th>Последнее обращение</th><th>По прайсу, сом</th><th>Оценка</th><th>Теги</th></tr>
+    {% set counts = customers_counted(pack) %}
+    <tr><th>Клиент</th>{% if counts == 'orders' %}<th>Заказов</th><th>Последний заказ</th>{% elif counts %}<th>Визитов</th><th>Последний визит</th>{% endif %}<th>Последнее обращение</th><th>По прайсу, сом</th><th>Оценка</th><th>Теги</th></tr>
     {% for c in rows %}
     <tr>
       <td><a href="/panel/customers/{{ c.key }}"><b>{{ c.name or 'без имени' }}</b></a><br><span class="muted small">{{ c.phone or '—' }}{% if c.channels %} · {% for ch in c.channels | sort %}{{ channel_names.get(ch, ch) }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</span></td>
+      {% if counts == 'orders' %}
+      <td class="mono">{{ c.placed | length }}</td>
+      <td>{{ c.last_order | local_day(business.timezone) if c.last_order else '—' }}</td>
+      {% elif counts %}
       <td class="mono">{{ c.visits }}</td>
       <td>{{ c.last_visit.strftime('%d.%m.%Y') if c.last_visit else '—' }}</td>
+      {% endif %}
       <td>{{ c.last_contact | local(business.timezone) if c.last_contact else '—' }}</td>
       <td class="mono">{{ '{:,}'.format(c.spend_som).replace(',', ' ') if c.spend_som else '—' }}</td>
       <td class="mono">{{ c.rating or '—' }}</td>
