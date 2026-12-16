@@ -19,6 +19,7 @@ from datetime import datetime, time
 from sqlmodel import Session, select
 
 from .models import Booking, Business, Conversation, Customer, Order, Service, Stay
+from .niches import get_pack
 from .stats import not_test, real_conversation
 from .timeutil import utc_to_local, utcnow
 
@@ -50,15 +51,18 @@ class Card:
     note: str = ""
     tags: str = ""
     now_local: datetime | None = None  # a visit is a booking whose time has come; later ones are upcoming
+    hall: bool = False  # a hall's event counts once its day is over, as in the funnel (joop/funnel.py)
 
     def _done(self) -> list[Booking]:
         return [b for b in self.bookings if b.status == "booked" and (self.now_local is None or b.start <= self.now_local)]
 
     def _came(self) -> list[datetime]:
-        """Each time the customer came: a booking whose time has come, a stay whose first day has come."""
+        """Each time the customer came: a booking whose time has come, a stay whose first day has come (a hall's
+        event: the day after it, when it is over)."""
         today = self.now_local.date() if self.now_local is not None else None
-        return [b.start for b in self._done()] + [datetime.combine(st.check_in, time()) for st in self.stays
-                                                   if st.status == "booked" and (today is None or st.check_in <= today)]
+        return [b.start for b in self._done()] + [
+            datetime.combine(st.check_in, time()) for st in self.stays
+            if st.status == "booked" and (today is None or (st.check_out if self.hall else st.check_in) <= today)]
 
     @property
     def visits(self) -> int:
@@ -146,8 +150,9 @@ def cards(session: Session, business: Business) -> dict[str, Card]:
         if row.key in out:
             out[row.key].note, out[row.key].tags = row.note, row.tags
     now_local = utc_to_local(utcnow(), business.timezone)
+    hall = get_pack(business.niche).by_day
     for c in out.values():
-        c.now_local = now_local
+        c.now_local, c.hall = now_local, hall
         c.bookings.sort(key=lambda b: b.start, reverse=True)
         c.orders.sort(key=lambda o: o.created_at, reverse=True)
         c.stays.sort(key=lambda st: st.check_in, reverse=True)
