@@ -97,7 +97,7 @@ def test_a_new_business_tries_the_ai_and_then_removes_the_example(app_client, ll
     llm.replies.append(AgentReply("Записала вас!", booking={"slot_id": slot.id, "name": "Тест", "phone": "0555 123 456"}))
     token = csrf_of(app_client.get("/panel/try").text)
     app_client.post("/panel/try", data={"text": "Запишите меня, Тест, 0555 123 456", "csrf": token})
-    assert "Тестовые записи отменены, время снова свободно: 1." in app_client.post("/panel/try/reset", data={"csrf": token}).text
+    assert "Из теста отменено: 1 запись." in app_client.post("/panel/try/reset", data={"csrf": token}).text
     r = app_client.post("/panel/staff/example/delete", data={"csrf": token})
     assert r.status_code == 200 and "Пример удалён" in r.text
     with db.new_session() as s:
