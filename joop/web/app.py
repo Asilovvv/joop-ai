@@ -830,13 +830,17 @@ def dashboard(request: Request):
 # --- price list, staff, FAQ --------------------------------------------------------------------------
 
 
+ALTEGIO_PRICES = "Прайс берётся из Altegio: {what} там — Joop подхватит изменения сам."
+
+
 @router.get("/panel/services")
 def services_page(request: Request):
     with new_session() as s:
         b = _business(s, request)
         rows = s.exec(select(Service).where(Service.business_id == b.id).order_by(Service.sort, Service.id)).all()
         example = samples.hidden_from_customers(s, b, "panel").services  # rows still exactly the sign-up example
-        return _render(request, "services.html", "services", b, rows=rows, example=example)
+        return _render(request, "services.html", "services", b, rows=rows, example=example,
+                       altegio=bool(b.altegio_location_id))
 
 
 def _delete_service(s: Session, item: Service) -> None:
@@ -864,6 +868,9 @@ def service_add(
     _check_csrf(request, csrf)
     with new_session() as s:
         b = _business(s, request)
+        if b.altegio_location_id:  # the next sync would switch a typed row off: the app refuses it too
+            _flash(request, ALTEGIO_PRICES.format(what="добавьте услугу"), "error")
+            return _back("/panel/services")
         if name.strip():
             last = s.exec(select(func.max(Service.sort)).where(Service.business_id == b.id)).one() or 0
             s.add(Service(business_id=b.id, name=name.strip(), name_ky=name_ky.strip(), price=price.strip(),
@@ -918,6 +925,17 @@ def service_update(
     with new_session() as s:
         b = _business(s, request)
         row = _own(s, Service, item_id, b.id)
+        if b.altegio_location_id:
+            # Altegio's sync rewrites the name, the price, the comment and the stop-list; the Kyrgyz name is Joop's own
+            if row.external_id:
+                row.name_ky = name_ky.strip()
+                s.add(row)
+                s.commit()
+                _flash(request, "Кыргызское название сохранено. " + ALTEGIO_PRICES.format(what="цены и услуги меняйте"))
+            else:
+                _flash(request, ALTEGIO_PRICES.format(what="добавьте услугу") + " Эту строку ИИ не использует — её можно удалить.",
+                       "error")
+            return _back("/panel/services")
         if name.strip():
             row.name, row.name_ky, row.price, row.note = name.strip(), name_ky.strip(), price.strip(), note.strip()
             row.price_value = parse_price(row.price)
@@ -933,7 +951,11 @@ def service_delete(request: Request, item_id: int, csrf: str = Form("")):
     _check_csrf(request, csrf)
     with new_session() as s:
         b = _business(s, request)
-        _delete_service(s, _own(s, Service, item_id, b.id))
+        item = _own(s, Service, item_id, b.id)
+        if b.altegio_location_id and item.external_id:  # the next sync would bring it back
+            _flash(request, ALTEGIO_PRICES.format(what="снимите услугу"), "error")
+            return _back("/panel/services")
+        _delete_service(s, item)
         s.commit()
         _flash(request, "Услуга удалена.")
     return _back("/panel/services")
