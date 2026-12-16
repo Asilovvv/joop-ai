@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../core/api_client.dart';
+import '../core/clock.dart';
 import '../core/format.dart';
 import '../core/strings.dart';
 import '../data/joop_repository.dart';
@@ -287,7 +288,7 @@ class _DueField extends StatelessWidget {
         TextButton(
           key: fieldKey,
           onPressed: () async {
-            final now = DateTime.now();
+            final now = BusinessClock.now();
             final picked = await showDatePicker(
               context: context,
               initialDate: day ?? now,
