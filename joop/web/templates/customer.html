@@ -5,11 +5,20 @@
   <p><a class="small" href="/panel/customers">← Клиенты</a></p>
   <h1>{{ c.name or 'Без имени' }}</h1>
   <p class="muted">{{ c.phone or 'телефон не известен' }}{% if c.channels %} · {% for ch in c.channels | sort %}{{ channel_names.get(ch, ch) }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</p>
+  {% set counts = customers_counted(pack) %}
   <div class="stats">
+    {% if counts == 'orders' %}
+    <div class="stat"><b>{{ c.placed | length }}</b><span>{{ (c.placed | length)|forms('заказ', 'заказа', 'заказов') }}</span></div>
+    {% elif counts %}
     <div class="stat"><b>{{ c.visits }}</b><span>{{ c.visits|forms('визит', 'визита', 'визитов') }}</span></div>
+    {% endif %}
     <div class="stat"><b>{{ '{:,}'.format(c.spend_som).replace(',', ' ') if c.spend_som else '—' }}</b><span>сом по прайсу</span></div>
     <div class="stat"><b>{{ c.rating or '—' }}</b><span>средняя оценка</span></div>
+    {% if counts == 'orders' %}
+    <div class="stat"><b>{{ c.last_order | local_day(business.timezone, '%d.%m') if c.last_order else '—' }}</b><span>последний заказ</span></div>
+    {% elif counts %}
     <div class="stat"><b>{{ c.last_visit.strftime('%d.%m') if c.last_visit else '—' }}</b><span>последний визит</span></div>
+    {% endif %}
   </div>
 </section>
 <section class="card stack">
