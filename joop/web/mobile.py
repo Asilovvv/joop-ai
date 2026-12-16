@@ -502,13 +502,14 @@ def mobile_try_send(request: Request, body: TryIn):
 
 @router.post("/api/mobile/try/reset")
 def mobile_try_reset(request: Request):
-    """«Новый диалог»: the test's bookings cancelled and their times free again, a fresh chat."""
+    """«Новый диалог»: the test's bookings, stays, orders and requests cancelled, times and goods free again, a fresh chat."""
     with new_session() as s:
         who, denied = _owner_only(s, request)
         if denied:
             return denied
-        cancelled = try_chat.reset(s, _rt(request), s.get(Business, who.business.id))
-        return {"cancelled": cancelled, "messages": []}
+        undone = try_chat.reset(s, _rt(request), s.get(Business, who.business.id))
+        # «cancelled»: everything the test left (bookings, stays, orders, requests); «what»: it in the panel's words
+        return {"cancelled": undone.total, "what": undone.words(), "messages": []}
 
 
 @router.get("/api/mobile/me")

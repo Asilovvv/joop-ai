@@ -370,7 +370,7 @@ def test_test_chat_booking_is_marked_and_a_new_dialogue_cancels_it(app_client, l
     with db.new_session() as s:
         assert s.get(Slot, slot.id).status == "booked"
     r = app_client.post("/panel/try/reset", data={"csrf": token})
-    assert "Тестовые записи отменены, время снова свободно: 1." in r.text
+    assert "Из теста отменено: 1 запись." in r.text
     with db.new_session() as s:
         assert s.exec(select(Booking)).one().status == "cancelled" and s.get(Slot, slot.id).status == "free"
 
