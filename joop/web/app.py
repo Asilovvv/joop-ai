@@ -2223,6 +2223,7 @@ def channels_page(request: Request):
             chat_url=f"{base or str(request.base_url).rstrip('/')}/c/{b.slug}",
             chat_qr=_chat_qr(f"{base or str(request.base_url).rstrip('/')}/c/{b.slug}"),
             altegio_synced=utc_to_local(b.altegio_synced_at, b.timezone) if b.altegio_synced_at else None,
+            ig_keywords=ig_comments.default_keywords(b.niche),  # what an empty field means for this sphere
         )
 
 
