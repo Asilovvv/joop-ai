@@ -564,7 +564,7 @@ def _model_reply(
     # with no reply, the chat's — «Айбек 0555…» alone says nothing.
     ky = looks_kyrgyz(outcome.reply) if outcome.reply.strip() else chat_is_kyrgyz([text, *recent])
     if booked is not None:
-        outcome.reply = confirmations.with_booking(outcome.reply, booked, ky, now_local.date())
+        outcome.reply = confirmations.with_booking(outcome.reply, booked, ky, now_local.date(), get_pack(business.niche).books_places)
     if ordered is not None:
         rows = list(session.exec(select(OrderLine).where(OrderLine.order_id == ordered.id).order_by(OrderLine.id)).all())
         names_ky = {sv.id: sv.name_ky for sv in services if sv.name_ky} if ky else {}

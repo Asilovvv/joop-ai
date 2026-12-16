@@ -51,13 +51,20 @@ class Words:
 
 
 def words(pack: Pack) -> Words:
-    if pack.has("order") and pack.has("booking"):  # a café: dishes ordered, tables reserved
-        return Words("Заказ или бронь", "Выполнено", "заявок стали заказом или бронью", "заказов и броней выполнено",
-                     "появился заказ или бронь — «заказ или бронь», заказ выполнен или время брони прошло без отмены — "
+    if pack.has("order") and pack.has("booking"):  # a café: dishes ordered, tables reserved; or orders and visits
+        if pack.books_places:
+            return Words("Заказ или бронь", "Выполнено", "заявок стали заказом или бронью", "заказов и броней выполнено",
+                         "появился заказ или бронь — «заказ или бронь», заказ выполнен или время брони прошло без отмены — "
+                         "«выполнено»", "заявка")
+        return Words("Заказ или запись", "Выполнено", "заявок стали заказом или записью", "заказов и записей выполнено",
+                     "появился заказ или запись — «заказ или запись», заказ выполнен или время визита прошло без отмены — "
                      "«выполнено»", "заявка")
     if pack.has("order"):
         return Words("Заказал", "Заказ выполнен", "заявок стали заказом", "заказов выполнено",
                      "появился заказ — «заказал», заказ отмечен «Выполнен» в «Заказах» — «заказ выполнен»", "заявка")
+    if pack.has("booking") and pack.books_places:  # karaoke, bowling: a room or a lane is reserved
+        return Words("Забронировал", "Пришёл", "заявок стали бронью", "броней дошли до визита",
+                     "появилась бронь — «забронировал», время брони прошло без отмены — «пришёл»", "бронь")
     if pack.has("booking"):
         return Words("Записан", "Пришёл", "заявок стали записью", "записей дошли до визита",
                      "появилась запись — «записан», время визита прошло без отмены — «пришёл»", "запись")
@@ -84,9 +91,10 @@ def advance(session: Session, business: Business, now_utc: datetime) -> int:
         booking = session.exec(select(Booking).where(Booking.business_id == business.id, Booking.conversation_id == lead.conversation_id,
                                                      Booking.created_at >= lead.created_at,
                                                      Booking.status == "booked").order_by(Booking.start)).first()
-        order = None if booking else session.exec(select(Order).where(Order.business_id == business.id, Order.conversation_id == lead.conversation_id,
-                                                                       Order.created_at >= lead.created_at,
-                                                                       Order.status != "cancelled").order_by(Order.id)).first()
+        orders = session.exec(select(Order).where(Order.business_id == business.id, Order.conversation_id == lead.conversation_id,
+                                                  Order.created_at >= lead.created_at, Order.status != "cancelled")
+                              .order_by(Order.id)).all()
+        order = next((o for o in orders if o.status == "done"), orders[0] if orders else None)  # a done one first
         stay = None if booking or order or not stays else session.exec(select(Stay).where(
             Stay.business_id == business.id, Stay.conversation_id == lead.conversation_id, Stay.created_at >= lead.created_at,
             Stay.status == "booked").order_by(Stay.check_in)).first()
