@@ -508,8 +508,9 @@ def mobile_try_reset(request: Request):
         if denied:
             return denied
         undone = try_chat.reset(s, _rt(request), s.get(Business, who.business.id))
-        # «cancelled»: everything the test left (bookings, stays, orders, requests); «what»: it in the panel's words
-        return {"cancelled": undone.total, "what": undone.words(), "messages": []}
+        # «cancelled»: everything the test left (bookings, stays, orders, requests); «what»: it in the panel's words,
+        # in the app's language (the app said «Тестовые записи отменены, время снова свободно: 2» for an order and a request)
+        return {"cancelled": undone.total, "what": undone.words(kyrgyz=_lang(request) == "ky"), "messages": []}
 
 
 @router.get("/api/mobile/me")
@@ -1130,7 +1131,8 @@ def mobile_services(request: Request):
             return _fail(401, "Войдите заново.")
         rows = s.exec(select(Service).where(Service.business_id == who.business.id).order_by(Service.sort, Service.id)).all()
         example = _example_services(s, who.business)
-        return {"services": [_service(who.business, x, example) for x in rows]}
+        # `altegio`: the price list comes from Altegio, also before its first sync, when there is no row to say so
+        return {"services": [_service(who.business, x, example) for x in rows], "altegio": bool(who.business.altegio_location_id)}
 
 
 def _example_services(s: Session, b: Business) -> frozenset[int]:
@@ -2074,6 +2076,7 @@ def mobile_place(request: Request, slug: str):
         return {"slug": b.slug, "name": b.name, "niche": b.niche, "description": shown["description"],
                 "address": shown["address"], "phone": shown["phone"], "hours": "" if hidden.hours else b.hours_text,
                 "booking": pack.has("booking"),
+                "books_places": pack.books_places,  # a table or a room: the button reserves, as the counter card says
                 "book_url": f"{base}/m/{b.slug}/book{in_ky}" if page_booking.unavailable(s, b, utcnow()) == "" else "",
                 "page_url": f"{base}/m/{b.slug}{in_ky}" if b.menu_enabled else "",
                 "page_label": checklist_ky.online_label(pack) if ky else pack.online_label,
