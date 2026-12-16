@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Этапы сделок{% endblock %}
+{% block content %}
+<section class="stack">
+  <a class="small" href="/panel/deals">← Сделки</a>
+  <h1>Этапы сделок</h1>
+  <p class="muted">Колонки доски «Сделки» слева направо. Рабочие этапы — шаги вашей продажи: показ, замер, договор, предоплата. Этапы «успешно» и «отказ» закрывают сделку и всегда стоят последними. На доске остаётся хотя бы по одному этапу каждого вида; этап со сделками не удаляется — сначала перенесите их.</p>
+</section>
+
+<section class="card">
+  <div class="list">
+    {% set kinds = stages|map(attribute='kind')|list %}
+    {% for st in stages %}
+    {% set n = counts.get(st.id, 0) %}
+    <div class="item deal-stage-row">
+      <form class="main deal-stage-name" method="post" action="/panel/deals/settings/{{ st.id }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input name="name" value="{{ st.name }}" maxlength="40" required aria-label="Название этапа">
+        <button class="btn small ghost" type="submit">Сохранить</button>
+      </form>
+      <div class="actions">
+        <span class="chip{{ ' ok' if st.kind == 'won' else (' warn' if st.kind == 'lost' else '') }}">{{ kind_words[st.kind] }}</span>
+        <span class="muted small">{{ n }} {{ n|forms('сделка', 'сделки', 'сделок') }}</span>
+        {% if st.kind == 'open' and open_count > 1 %}
+        <form method="post" action="/panel/deals/settings/{{ st.id }}/up"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small ghost" type="submit" aria-label="Левее: «{{ st.name }}»" title="Левее">←</button></form>
+        <form method="post" action="/panel/deals/settings/{{ st.id }}/down"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small ghost" type="submit" aria-label="Правее: «{{ st.name }}»" title="Правее">→</button></form>
+        {% endif %}
+        {% if n == 0 and kinds.count(st.kind) > 1 %}<form method="post" action="/panel/deals/settings/{{ st.id }}/delete"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small danger" type="submit">Удалить</button></form>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card">
+  <h2>Добавить этап</h2>
+  <form class="deal-note" method="post" action="/panel/deals/settings">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input name="name" maxlength="40" required placeholder="Например: Показ" aria-label="Название нового этапа">
+    <button class="btn small" type="submit">Добавить</button>
+  </form>
+  <p class="muted small">Новый этап встаёт последним среди рабочих. Всего этапов — не больше {{ max_stages }}.</p>
+</section>
+{% endblock %}

@@ -67,7 +67,7 @@ fitness clubs, massage and spa, medical centres and labs, veterinary clinics and
 schools, hotels and guest houses, banquet and toi halls (one date per hall, held until prepayment),
 tours, photo studios, quest rooms / karaoke / bowling, and dry cleaning / repair / tailoring.
 A pack sets the panel labels, what a conversation can produce (booking, request, order, lead,
-stay, handoff; `stay_by: day` books single dates instead of nights), niche rules, optional modules (`features: [level_test]`, `[area_price]`, `[repeat_order]`, `[route_price]`, `[prescription]`), demo data and evaluation dialogues. Design: [docs/multi-niche-design.md](docs/multi-niche-design.md).
+stay, handoff; `stay_by: day` books single dates instead of nights), niche rules, optional modules (`features: [level_test]`, `[area_price]`, `[repeat_order]`, `[route_price]`, `[prescription]`, `[deals]`), demo data and evaluation dialogues. Design: [docs/multi-niche-design.md](docs/multi-niche-design.md).
 
 First market: private dental clinics in Bishkek, where messages that arrive in the evening and at
 weekends often go unanswered until the next working day.
@@ -260,6 +260,12 @@ WhatsApp message fees for reminders.
 - **Funnel** (`/panel/funnel`): requests of the last 30 days by stage — the AI moves them (a staff
   reply → «связались», a booking or order → «записан», the visit time passing → «пришёл»); a person
   only marks «потерян». Two conversions: requests → bookings, bookings → visits (`joop/funnel.py`).
+- **Deals** (`/panel/deals`, niches with the pack feature `deals`: realty, wholesale, renovation, furniture,
+  events, banquet halls, legal and other long sales): a board of stages the owner names and orders
+  (`/panel/deals/settings`, at least one open, one «успешно» and one «отказ» stage). A request becomes a deal with
+  one click («В сделку», never from a test chat); cards move by dragging or by the card's own list; a won or lost
+  stage closes the deal, back to work opens it; each column's count and sums per currency are counted by code;
+  every change keeps a line of history with who and when. The AI never reads deals (`joop/deals.py`).
 - **App on the phone**: the panel is a PWA — a manifest and a service worker at `/sw.js`; the
   dashboard offers «Установить» (Android) or the Safari steps (iPhone). Only the shell is cached;
   pages with customers' data always come from the network, offline shows `/offline`.
