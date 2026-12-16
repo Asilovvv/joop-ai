@@ -31,7 +31,7 @@
   {% if not free %}
   <div class="card stack">
     <h2>Бесплатный тариф для тех, кто работает один</h2>
-    <p class="muted small">Если вы работаете одна (один), ИИ бесплатен без срока: он подписывается «Joop AI» в первом сообщении диалога и при записи — так о нас узнают ваши клиенты.{% if not solo %} Сейчас в разделе «{{ pack.resource_label }}» больше одной строки, поэтому тариф недоступен.{% elif st and st.code == 'active' %} Перейти можно после оплаченного периода.{% endif %}</p>
+    <p class="muted small">Если вы работаете одна (один), ИИ бесплатен без срока: он подписывается «Joop AI» в первом сообщении диалога{% if pack.has('booking') %} и при {{ 'брони' if pack.books_places else 'записи' }}{% endif %} — так о нас узнают ваши клиенты.{% if not solo %} Сейчас в разделе «{{ pack.resource_label }}» больше одной строки, поэтому тариф недоступен.{% elif st and st.code == 'active' %} Перейти можно после оплаченного периода.{% endif %}</p>
     {% if solo and not (st and st.code == 'active') %}<form method="post" action="/panel/billing/free"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost" type="submit">Перейти на бесплатный тариф</button></form>{% endif %}
   </div>
   {% endif %}

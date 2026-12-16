@@ -32,7 +32,7 @@ from .. import missed_calls, tgbusiness, workers
 from ..catalog import parse_price
 from ..models import (TAKEOVER_CHOICES, Booking, Business, Conversation, ConversationNote, Faq, Lead, Message, Order, OrderLine, PanelUser, Service,
                       SignatureClick, Slot, Staff, Stay, StockMove, WaitlistEntry, takeover_words)
-from ..niches import all_packs, get_pack, picker_packs
+from ..niches import all_packs, get_pack, joined, picker_packs
 from ..lang import plural
 from ..phone import display_phone, normalize_phone
 from .. import health as model_health  # `health` here is the /health route
@@ -162,6 +162,7 @@ def booking_origin(b: Booking) -> str:
 templates.env.filters["origin"] = booking_origin
 templates.env.filters["forms"] = plural  # {{ n|forms('диалог', 'диалога', 'диалогов') }}
 templates.env.filters["phone"] = display_phone  # +996 777 444 555
+templates.env.filters["joined"] = joined  # {{ pack.results('gen')|joined }}: «заказов и броней»
 
 
 def _media_link(text: str) -> str:
