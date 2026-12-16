@@ -72,6 +72,10 @@
          ph: '输入消息…', send: '发送', by: '技术支持', off: '无网络连接，请重试。', staff: '工作人员', label: '消息', privacy: '隐私政策'}
   };
   try { visitor = localStorage.getItem(key) || ''; lang = localStorage.getItem('joop-lang') || ''; } catch (e) {}
+  try {  // a page in Kyrgyz (/m/…?lang=ky) opens the chat in Kyrgyz: the customer chose it there
+    var asked = new URLSearchParams(location.search).get('lang');
+    if (asked && Object.prototype.hasOwnProperty.call(T, asked)) lang = asked;
+  } catch (e) {}
   if (!T[lang]) {
     // many phones here run in English while their owners write Russian or Kyrgyz: English only by the button
     var nav = (navigator.language || 'ru').slice(0, 2).toLowerCase();
