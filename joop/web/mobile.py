@@ -1608,7 +1608,8 @@ def mobile_new_stay(request: Request, body: NewStayIn):
 
 @router.post("/api/mobile/stays/{item_id}/cancel")
 def mobile_stay_cancel(request: Request, item_id: int):
-    """As the panel's «Отменить»: the room, car or hall is free again for those dates; the customer is told by staff."""
+    """As the panel's «Отменить»: the room, car or hall is free again for those dates, and the customer is told in
+    their chat where the channel allows it (`told`); otherwise staff tell them."""
     with new_session() as s:
         who, denied = _stays_business(s, request)
         if denied:
@@ -1616,11 +1617,14 @@ def mobile_stay_cancel(request: Request, item_id: int):
         stay = s.get(Stay, item_id)
         if stay is None or stay.business_id != who.business.id:
             return _fail(404, "Бронь не найдена.")
+        told = False
         if stay.status == "booked":
             stays.cancel(s, stay)
+            told = stays.tell_cancelled(s, _rt(request), who.business, stay,
+                                        local_now(who.business.timezone).date(), utcnow())
             s.commit()
             s.refresh(stay)
-        return {"stay": _stay(s, stay)}
+        return {"stay": _stay(s, stay), "told": told}
 
 
 def _lead(x: Lead, tz: str | None) -> dict:

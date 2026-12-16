@@ -17,11 +17,17 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
 from sqlalchemy.exc import IntegrityError
+from typing import TYPE_CHECKING
+
 from sqlmodel import Session, delete, select
 
+from .followups import _kyrgyz, deliver_to_chat
 from .models import Business, Conversation, Message, RoomNight, Staff, Stay
 from .niches import Pack, get_pack
 from .timeutil import parse_closed_dates
+
+if TYPE_CHECKING:
+    from .runtime import Runtime
 
 MAX_NIGHTS = 30
 MAX_AHEAD_DAYS = 365
@@ -314,6 +320,29 @@ def cancel(session: Session, stay: Stay) -> None:
     stay.status = "cancelled"
     session.add(stay)
     session.exec(delete(RoomNight).where(RoomNight.stay_id == stay.id))
+
+
+def tell_cancelled(session: Session, rt: "Runtime", business: Business, stay: Stay, today: date, now_utc: datetime) -> bool:
+    """Tell the customer in their chat that staff cancelled their stay, as a cancelled visit is told
+    (joop/reschedule.py): whether it went out. Only a stay that has not begun, booked in a chat the channel lets the
+    business write to now; staff call the others themselves, and the panel and the app say so."""
+    if stay.check_in < today or not stay.conversation_id:
+        return False
+    conv = session.get(Conversation, stay.conversation_id)
+    if conv is None:
+        return False
+    return deliver_to_chat(session, rt, business, conv, cancelled_text(business, stay, _kyrgyz(session, conv.id)), now_utc)
+
+
+def cancelled_text(business: Business, stay: Stay, kyrgyz: bool) -> str:
+    """What the customer is told when staff cancel their stay: what, when, and how to pick other dates."""
+    hall = by_day(business)
+    dates = _fmt(stay.check_in) if hall else f"{_fmt(stay.check_in)}–{_fmt(stay.check_out)}"
+    if kyrgyz:  # проверить носителем
+        return (f"«{stay.room_name}» {dates} брондооңуз жокко чыгарылды. "
+                f"Башка {'күн' if hall else 'күндөр'} керек болсо, ушул жерге жазыңыз.")
+    return (f"Ваша бронь «{stay.room_name}» на {dates} отменена. "
+            f"Если хотите выбрать {'другую дату' if hall else 'другие даты'} — напишите сюда.")
 
 
 def occupancy(session: Session, business_id: int, start: date, days: int,
