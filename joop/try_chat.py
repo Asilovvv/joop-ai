@@ -17,7 +17,7 @@ from sqlmodel import Session, select
 from .agent.engine import handle_incoming
 from .channels.base import IncomingMessage
 from .db import new_session
-from .models import Booking, Business, Conversation, Message, Slot, WaitlistEntry
+from .models import Booking, Business, Conversation, Message, Order, Slot, Stay, WaitlistEntry
 from .slots import release_slot, seats_needed
 from .timeutil import utcnow
 
@@ -90,7 +90,7 @@ def send(rt, business_id: int, text: str, base_url: str, limit: int | None = Non
 
 
 def reset(s: Session, rt, b: Business) -> int:
-    """«Новый диалог»: the test's bookings cancelled, a fresh chat; the old dialogue stays in the panel. Commits
+    """«Новый диалог»: the test's bookings, stays and orders cancelled, a fresh chat; the old dialogue stays in the panel. Commits
     first, then offers the freed times to the waiting list: no message goes out while the writes are held."""
     conv = conversation(s, b)
     if conv is None:
@@ -107,9 +107,19 @@ def reset(s: Session, rt, b: Business) -> int:
 
 
 def undo_test_bookings(s: Session, conv: Conversation) -> list[int]:
-    """A new test dialogue leaves nothing behind on the schedule: the test's bookings are cancelled, their times
-    freed and its waiting-list entries closed. Returns one slot id per cancelled booking, for the caller to offer to
-    customers on the waiting list (as after any cancellation) once this is committed."""
+    """A new test dialogue leaves nothing behind: the test's bookings are cancelled and their times freed, its stays
+    cancelled and their rooms freed (joop/stays.py), its open orders cancelled and their goods put back on the shelf
+    (joop/stock.py; one already marked «Выполнен» is history), and its waiting-list entries closed. Returns one slot
+    id per cancelled booking, for the caller to offer to customers on the waiting list (as after any cancellation)
+    once this is committed."""
+    from . import stays, stock
+
+    for stay in s.exec(select(Stay).where(Stay.conversation_id == conv.id, Stay.status == "booked")).all():
+        stays.cancel(s, stay)
+    for order in s.exec(select(Order).where(Order.conversation_id == conv.id, Order.status.not_in(["cancelled", "done"]))).all():
+        order.status = "cancelled"
+        s.add(order)
+        stock.return_for_order(s, order.id, "Новый диалог в тестовом чате", utcnow())
     freed: list[int] = []
     for booking in s.exec(select(Booking).where(Booking.conversation_id == conv.id, Booking.status == "booked")).all():
         booking.status = "cancelled"
