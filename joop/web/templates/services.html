@@ -3,9 +3,23 @@
 {% block content %}
 <section class="stack">
   <h1>{{ pack.catalog_label }}</h1>
+  {% if altegio %}
+  <p class="muted">Прайс приходит из Altegio: услуги, цены, комментарии и стоп-лист меняйте там — Joop подхватит изменения при обновлении (а сразу — кнопкой «Обновить сейчас» в <a href="/panel/channels#altegio">«Каналах»</a>). Здесь можно вписать кыргызские названия: ИИ использует их в ответах на кыргызском — пусть их проверит носитель языка.</p>
+  {% else %}
   <p class="muted">ИИ называет клиентам только эти цены. Цена — свободный текст: «3 000», «от 3 500». Галочка «есть» снята — позиция в стоп-листе, ИИ её не предлагает. Кыргызское название ИИ использует в ответах на кыргызском — пусть его проверит носитель языка.</p>
+  {% endif %}
 </section>
+{% if altegio and example %}
+<section class="card warn stack">
+  <p><b>{{ example | length }} из {{ rows | length }} — пример</b>, который мы добавили при регистрации. ИИ его не использует: ваш прайс приходит из Altegio. Пример можно удалить.</p>
+  <form method="post" action="/panel/services/example/delete" class="row-tail">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="btn small danger" type="submit">Удалить весь пример ({{ example | length }})</button>
+  </form>
+</section>
+{% elif not altegio %}
 {% with ex_what="эти цены", ex_action="/panel/services/example/delete", ex_add="Добавить: " ~ pack.catalog_item %}{% include "_example_banner.html" %}{% endwith %}
+{% endif %}
 <section class="card ky-fill">
   <form method="post" action="/panel/kyrgyz/fill" class="ky-fill-form">
     <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -14,6 +28,7 @@
     <button class="btn small ghost" type="submit">Заполнить пустые с помощью ИИ</button>
   </form>
 </section>
+{% if not altegio %}
 <section class="card stack">
   <h2>Заполнить из текста</h2>
   <p class="muted small">Вставьте прайс из Instagram, сообщение из WhatsApp, текст с сайта или просто ссылку на страницу вашего сайта — ИИ найдёт услуги с ценами и ответы на частые вопросы (адрес, часы, парковка, оплата). Вы проверите список и добавите нужное; цены, которых нет в тексте, ИИ не ставит.</p>
@@ -24,19 +39,22 @@
     <div><button class="btn small ghost" type="submit">Разобрать текст с помощью ИИ</button></div>
   </form>
 </section>
+{% endif %}
 <section class="card">
   {% for r in rows %}
   {% if r.id in example %}<p class="small"><span class="chip warn">пример</span></p>{% endif %}
   <form class="row c4" method="post" action="/panel/services/{{ r.id }}">
     <input type="hidden" name="csrf" value="{{ csrf }}">
-    <input name="name" value="{{ r.name }}" aria-label="Услуга" required>
+    {% set synced = altegio and r.external_id %}
+    <input name="name" value="{{ r.name }}" aria-label="Услуга" required {{ 'readonly' if synced }}>
     <input name="name_ky" value="{{ r.name_ky }}" aria-label="Название по-кыргызски" placeholder="по-кыргызски">
-    <input name="price" value="{{ r.price }}" aria-label="Цена, сом">
-    <input name="note" value="{{ r.note }}" aria-label="Комментарий" placeholder="комментарий">
+    <input name="price" value="{{ r.price }}" aria-label="Цена, сом" {{ 'readonly' if synced }}>
+    <input name="note" value="{{ r.note }}" aria-label="Комментарий" placeholder="комментарий" {{ 'readonly' if synced }}>
     <div class="row-tail">
-      <label class="check small" title="Снимите галочку, если позиции нет в наличии (стоп-лист)"><input type="checkbox" name="available" value="1" {{ 'checked' if r.available }}> есть</label>
+      {% if synced %}<span class="small muted">{{ 'есть' if r.available else 'снята в Altegio' }}</span>
+      {% else %}<label class="check small" title="Снимите галочку, если позиции нет в наличии (стоп-лист)"><input type="checkbox" name="available" value="1" {{ 'checked' if r.available }}> есть</label>{% endif %}
       <button class="btn small ghost" type="submit">Сохранить</button>
-      <button class="btn small danger" type="submit" formaction="/panel/services/{{ r.id }}/delete">Удалить</button>
+      {% if not synced %}<button class="btn small danger" type="submit" formaction="/panel/services/{{ r.id }}/delete">Удалить</button>{% endif %}
     </div>
   </form>
   {% else %}<p class="muted">Прайс пуст.</p>{% endfor %}
@@ -58,6 +76,7 @@
   </form>
 </section>
 {% endif %}
+{% if not altegio %}
 <section class="card" id="add">
   <h2>Добавить: {{ pack.catalog_item }}</h2>
   <form class="row c4" method="post" action="/panel/services">
@@ -69,4 +88,5 @@
     <div class="row-tail"><button class="btn small" type="submit">Добавить</button></div>
   </form>
 </section>
+{% endif %}
 {% endblock %}
