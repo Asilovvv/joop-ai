@@ -12,7 +12,7 @@
   <div class="stats">
     <div class="stat"><b>{{ '{:,}'.format(d.total).replace(',', ' ') }}</b><span>сом за день</span></div>
     {% for k, v in d.by_method.items() %}<div class="stat"><b>{{ '{:,}'.format(v).replace(',', ' ') }}</b><span>{{ methods.get(k, k) }}</span></div>{% endfor %}
-    <div class="stat"><b>{{ '{:,}'.format(m.total).replace(',', ' ') }}</b><span>сом за месяц, {{ m.visits }} визитов</span></div>
+    <div class="stat"><b>{{ '{:,}'.format(m.total).replace(',', ' ') }}</b><span>сом за месяц, {{ m.visits }} {{ m.visits|forms('визит', 'визита', 'визитов') }}</span></div>
     {% if d.no_receipt %}<div class="stat"><b>{{ d.no_receipt | length }}</b><span>оплат без отметки о чеке ККМ</span></div>{% endif %}
   </div>
 </section>
