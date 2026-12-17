@@ -41,6 +41,7 @@
       <li><b>Нет SMS-рассылок.</b> Рассылки идут в мессенджеры, где клиент уже писал вам.</li>
       <li><b>Нет интеграций с маркетплейсами.</b> Для своей программы есть API и вебхуки.</li>
       <li><b>Не заменяет администратора днём.</b> Сложные вопросы ИИ передаёт вашей команде.</li>
+      {% if not voice %}<li><b>Голосовые сообщения ИИ пока не слушает.</b> Их сразу получает ваша команда: в «Заявках» и, если подключены уведомления, в Telegram.</li>{% endif %}
     </ul>
   </div>
 </section>
@@ -48,7 +49,7 @@
 <section class="final">
   <div class="wrap">
     <h2>Попробуйте на своём бизнесе</h2>
-    {% if signup %}<a class="cta" href="/signup">Попробовать {{ trial_days }} дней бесплатно</a>{% else %}<a class="cta" href="/#contact">Попробовать {{ trial_days }} дней бесплатно</a>{% endif %}
+    {% if signup %}<a class="cta" href="/signup">Попробовать {{ trial_days }} {{ trial_days|forms('день', 'дня', 'дней') }} бесплатно</a>{% else %}<a class="cta" href="/#contact">Попробовать {{ trial_days }} {{ trial_days|forms('день', 'дня', 'дней') }} бесплатно</a>{% endif %}
   </div>
 </section>
 {% endblock %}
