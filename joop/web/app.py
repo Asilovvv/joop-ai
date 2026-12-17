@@ -502,10 +502,19 @@ FEATURE_GROUPS = [
 ]
 
 
+VOICE_CARD = "Понимает голосовые"
+
+
 @router.get("/vozmozhnosti")
 def features(request: Request):
+    """Voice messages are heard only where the server has a speech-to-text account (joop/voice.py, STT_PROVIDER): without
+    it they go to the team, and the page says so among what Joop does not do yet, instead of promising them."""
     s = _settings(request)
-    return _site(request, "site_features.html", groups=FEATURE_GROUPS, price=s.price_som, trial_days=s.trial_days, signup=s.signup_enabled)
+    voice = bool(s.stt_provider and s.stt_api_key)
+    groups = FEATURE_GROUPS if voice else [
+        {**g, "cards": [c for c in g["cards"] if c[0] != VOICE_CARD]} for g in FEATURE_GROUPS]
+    return _site(request, "site_features.html", groups=groups, voice=voice, price=s.price_som, trial_days=s.trial_days,
+                 signup=s.signup_enabled)
 
 
 @router.get("/privacy")
