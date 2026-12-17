@@ -4,6 +4,7 @@ import re
 
 from fastapi.testclient import TestClient
 
+from joop.lang import plural
 from joop.niches import picker_packs
 from joop.web.app import create_app, spheres
 
@@ -35,4 +36,4 @@ def test_the_share_preview_counts_the_niches_the_site_offers(settings, rt, engin
             preview = re.search(r'<meta property="og:description" content="([^"]*)"', html).group(1)
             assert spheres(offered) in preview and "15 сфер" not in preview, (page, preview)
         home = re.sub(r"\s+", " ", c.get("/").text)
-    assert f"<b>{offered}</b><span>сфер бизнеса</span>" in home  # the home page counts the same
+    assert f"<b>{offered}</b><span>{plural(offered, 'сфера', 'сферы', 'сфер')} бизнеса</span>" in home  # the same count

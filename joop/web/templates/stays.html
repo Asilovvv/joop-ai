@@ -32,7 +32,7 @@
   <form method="post" action="/panel/stays/new" class="stack">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <label for="n-room">{{ 'Зал' if pack.by_day else 'Машина' if pack.rental else 'Юрта' if pack.stay_kind == 'yurt' else 'Номер' }}
-      <select id="n-room" name="room_id">{% for r in rooms %}<option value="{{ r.id }}">{{ r.name }}{% if r.capacity and not pack.rental %} (до {{ r.capacity }} гостей){% endif %}</option>{% endfor %}</select>
+      <select id="n-room" name="room_id">{% for r in rooms %}<option value="{{ r.id }}">{{ r.name }}{% if r.capacity and not pack.rental %} (до {{ r.capacity }} {{ r.capacity|forms('гостя', 'гостей', 'гостей') }}){% endif %}</option>{% endfor %}</select>
     </label>
     <div class="grid2">
       {% if pack.by_day %}
