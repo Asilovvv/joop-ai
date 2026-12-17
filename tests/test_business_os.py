@@ -3,6 +3,7 @@
 import dataclasses
 import json
 import uuid
+from datetime import timedelta
 
 import httpx
 import pytest
@@ -10,7 +11,7 @@ from fastapi.testclient import TestClient
 from sqlmodel import select
 
 from joop import business_os, db
-from joop.models import Booking, Business, Lead
+from joop.models import Booking, Business, Lead, Order
 from joop.scheduler import run_due_jobs
 from joop.web.app import create_app
 
@@ -20,6 +21,17 @@ from .test_web import client, csrf_of, login  # noqa: F401  (client is a fixture
 
 KEY = "bos_0123456789_" + "k" * 43
 BASE = "https://os.example.kg"
+# Business OS (Java) counts length in UTF-16 units: an emoji is two
+LIMITS = {("eventId",): 200, ("channel",): 30, ("note",): 4000, ("contact", "name"): 200, ("contact", "phone"): 40,
+          ("deal", "title"): 200}
+
+
+def units(text: str) -> int:
+    return len(text.encode("utf-16-le")) // 2
+
+
+def stamp(when) -> str:
+    return when.strftime("%Y%m%d%H%M%S%f")
 
 
 class FakeBos:
@@ -27,6 +39,7 @@ class FakeBos:
         self.events, self.seen = [], []
         self.deals: dict[str, str] = {}  # eventId -> deal id: a repeated eventId gets the same deal, as in Business OS
         self.fail: dict[str, int] = {}  # deal title -> status to answer
+        self.down: int | None = None  # every event gets this status (an outage, a wrong address)
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         self.seen.append(request)
@@ -37,10 +50,20 @@ class FakeBos:
             return httpx.Response(200, json={"organization": "Ак-Тиш", "currency": "KGS", "timezone": "Asia/Bishkek",
                                              "key": "Joop AI"})
         if path == "/api/v1/inbound/events" and request.method == "POST":
+            if self.down:
+                return httpx.Response(self.down)
             event = json.loads(request.content)
             title = (event.get("deal") or {}).get("title", "")
             if title in self.fail:
                 return httpx.Response(self.fail[title], json={"code": "validation_failed", "detail": "Invalid event."})
+            if "\\u0000" in request.content.decode():  # PostgreSQL cannot store it (Business OS: 400)
+                return httpx.Response(400, json={"code": "invalid_characters", "detail": "U+0000"})
+            for field, limit in LIMITS.items():
+                value = event
+                for key in field:
+                    value = (value or {}).get(key)
+                if value is not None and units(value) > limit:
+                    return httpx.Response(400, json={"code": "validation_failed", "detail": ".".join(field)})
             if event["eventId"] in self.deals:
                 return httpx.Response(200, json={"status": "duplicate", "dealId": self.deals[event["eventId"]]})
             self.events.append(event)
@@ -71,7 +94,9 @@ def test_events_with_contact_amount_and_note_once(business, rt, bos):
     booking, handoff, order = bos.events
     assert [e["type"] for e in bos.events] == ["booking.created", "lead.created", "order.created"]
     assert {e["source"] for e in bos.events} == {"joop"}
-    assert booking["eventId"] == f"{business.slug}:booking:1" and booking["channel"] == "Telegram"
+    # the id names the item and when it was made: a reused number (a restored database) is a different item
+    assert booking["eventId"] == f"{business.slug}:booking:1:{stamp(NOW_UTC - timedelta(hours=1))}"
+    assert booking["channel"] == "Telegram"
     assert booking["contact"] == {"name": "Айбек", "phone": "+996555123456"}
     assert booking["deal"]["title"].startswith("Запись: Чистка зубов — ") and booking["deal"]["amount"] is None
     assert "Предоплата: 500 сом" in booking["note"] and "Доктор Асель" in booking["note"]
@@ -149,3 +174,77 @@ def test_panel_connect_checks_the_key(client, settings, business, rt):  # noqa: 
         assert "Business OS отключён" in panel.post("/panel/business-os", data={**form, "action": "disconnect"}).text
     with db.new_session() as s:
         assert s.get(Business, business.id).bos_key == ""
+
+
+def test_one_item_business_os_cannot_take_never_holds_up_the_rest(business, rt, bos):
+    """A refused item is skipped for good, a server error skips an item only this time; an outage or a wrong address
+    stops the round, so nothing is marked refused because of the server."""
+    seed(business.id)
+    bos.fail["Вопрос администратору: Жалоба на мастера"] = 409  # refused for its own data
+    bos.fail["Заказ №1"] = 500  # a server error while taking this one
+    with db.new_session() as s:
+        b = s.get(Business, business.id)
+        assert business_os.push_due(s, rt.business_os(b), b, NOW_UTC) == {"sent": 1, "skipped": 1}
+        assert s.exec(select(Lead.bos_id).where(Lead.kind == "handoff")).one() == "-"
+        assert s.exec(select(Order.bos_id)).one() == ""  # tried again next time
+        assert "не ответил (500" in b.bos_error
+        s.commit()
+    bos.fail.clear()
+    with db.new_session() as s:
+        b = s.get(Business, business.id)
+        assert business_os.push_due(s, rt.business_os(b), b, NOW_UTC) == {"sent": 1, "skipped": 0}
+        assert b.bos_error == ""  # all went through
+        for i in range(5):
+            s.add(Lead(business_id=business.id, kind="request", summary=f"Новая {i}", created_at=NOW_UTC))
+        s.commit()
+
+    for status, tries in ((503, 3), (404, 1)):  # down: three tries in a row; no such address: one
+        bos.down, before = status, len(bos.seen)
+        with db.new_session() as s:
+            b = s.get(Business, business.id)
+            assert business_os.push_due(s, rt.business_os(b), b, NOW_UTC) == {}
+            assert f"не ответил ({status}" in b.bos_error
+            assert set(s.exec(select(Lead.bos_id).where(Lead.summary.startswith("Новая"))).all()) == {""}
+        assert len(bos.seen) - before == tries
+
+
+def test_text_fits_how_business_os_counts_and_never_carries_nul(business, rt, bos):
+    """Emoji count twice in Business OS, and U+0000 cannot be stored there: an item is cut and cleaned, not refused."""
+    with db.new_session() as s:
+        s.add(Lead(business_id=business.id, kind="request", summary="Торт\x00 на заказ " + "🎂" * 150,
+                   customer_name="😀" * 150 + "\x00", customer_phone="+996555000111", channel="telegram",
+                   details="Свечи\x00 и надпись", created_at=NOW_UTC))
+        s.commit()
+    with db.new_session() as s:
+        b = s.get(Business, business.id)
+        assert business_os.push_due(s, rt.business_os(b), b, NOW_UTC) == {"sent": 1, "skipped": 0}
+    (event,) = bos.events
+    assert "\x00" not in json.dumps(event, ensure_ascii=False)
+    assert event["contact"]["name"] == "😀" * 100  # 200 units, no half of an emoji
+    assert units(event["deal"]["title"]) <= 200 and ": Торт на заказ 🎂" in event["deal"]["title"]
+    assert "Свечи и надпись" in event["note"]
+
+
+def test_a_reused_item_number_is_a_new_deal(business, rt, bos):
+    """A database restored from a backup numbers new items again from where the backup stopped: a new request with
+    an old number is a new deal, not a repeat of the deal the old one became."""
+    with db.new_session() as s:
+        s.add(Lead(business_id=business.id, kind="request", summary="Первая", customer_name="Айжан",
+                   created_at=NOW_UTC - timedelta(hours=2)))
+        s.commit()
+    with db.new_session() as s:
+        b = s.get(Business, business.id)
+        assert business_os.push_due(s, rt.business_os(b), b, NOW_UTC) == {"sent": 1, "skipped": 0}
+        lead = s.exec(select(Lead)).one()
+        number, first = lead.id, lead.bos_id
+        s.delete(lead)  # the backup was taken before this request came
+        s.commit()
+    with db.new_session() as s:
+        s.add(Lead(id=number, business_id=business.id, kind="request", summary="Вторая", customer_name="Бакыт",
+                   created_at=NOW_UTC - timedelta(hours=1)))
+        s.commit()
+    with db.new_session() as s:
+        b = s.get(Business, business.id)
+        assert business_os.push_due(s, rt.business_os(b), b, NOW_UTC) == {"sent": 1, "skipped": 0}
+        assert s.exec(select(Lead.bos_id)).one() not in ("", first)
+    assert [e["contact"]["name"] for e in bos.events] == ["Айжан", "Бакыт"]
