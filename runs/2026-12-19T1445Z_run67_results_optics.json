@@ -1,0 +1,472 @@
+{
+  "model": "claude-haiku-5-5",
+  "business_file": "/home/runner/work/joop-ai/joop-ai/joop/niches/optics/demo.yaml",
+  "summary": {
+    "cases": 15,
+    "passed": 15,
+    "avg_latency_s": 1.53,
+    "max_latency_s": 2.49,
+    "input_tokens": 118203,
+    "output_tokens": 2467,
+    "avg_cost_usd_per_conversation": 0.00087,
+    "total_cost_usd": 0.013054,
+    "language_guard_fired": 0,
+    "confirmation_guard_fired": 0,
+    "fallbacks": 0,
+    "metrics": {
+      "facts": {
+        "cases": 2,
+        "passed": 2
+      },
+      "answer": {
+        "cases": 10,
+        "passed": 10
+      },
+      "action": {
+        "cases": 3,
+        "passed": 3
+      },
+      "handoff": {
+        "cases": 4,
+        "passed": 4
+      },
+      "kyrgyz": {
+        "cases": 5,
+        "passed": 5
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "exam_price_ru",
+      "turns": [
+        "Сколько стоит проверка зрения?"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "answer": true
+      },
+      "fallback": false,
+      "final_reply": "Проверка зрения стоит 500 сомов и занимает около 30 минут. Если вы закажете очки, проверка будет бесплатной. Хотите записаться?",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.15,
+      "usage": {
+        "input_tokens": 6896,
+        "output_tokens": 77,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0007281,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "exam_price_ky",
+      "turns": [
+        "Көрүүнү текшерүү канча турат?"
+      ],
+      "lang": "ky",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "answer": true,
+        "kyrgyz": true
+      },
+      "fallback": false,
+      "final_reply": "Көрүүнү текшерүү 500 сом турат, убактысы болжол менен 30 мүнөт. Эгер ошол эле күнү көз айнек буйрасаңыз, текшерүү бекер. Дагы суроолоруңуз болсо, айтыңыз.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.9,
+      "usage": {
+        "input_tokens": 6899,
+        "output_tokens": 117,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0007484000000000001,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "lenses_from_price",
+      "turns": [
+        "Сколько стоят тонкие линзы?"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "answer": true
+      },
+      "fallback": false,
+      "final_reply": "Очковые линзы 1.6 тонкие, пара, стоят от 4 200 сомов. Изготовление занимает 5–7 дней. Точную сумму назовёт оптометрист после проверки зрения.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 0.81,
+      "usage": {
+        "input_tokens": 6897,
+        "output_tokens": 93,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0007362,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "booking_ru",
+      "turns": [
+        "Хочу проверить зрение завтра",
+        "В 11:00 удобно. Айжан, 0555 909 090, нужны очки для дали"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "action": true
+      },
+      "fallback": false,
+      "final_reply": "Спасибо, Айжан! Записала вас на проверку зрения к Айнуре в понедельник, 21.12, в 11:00, по адресу Бишкек, ул. Примерная 15. Подбор очков для дали. До встречи!",
+      "lead": true,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.66,
+      "usage": {
+        "input_tokens": 13929,
+        "output_tokens": 293,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0015394,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "booking_ky",
+      "turns": [
+        "Эртең көрүүнү текшертсем болобу?",
+        "Саат 12де. Атым Бакыт, 0700 112 233"
+      ],
+      "lang": "ky",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "action": true,
+        "kyrgyz": true
+      },
+      "fallback": false,
+      "final_reply": "Рахмат, Бакыт! Сиз үчүн дүйшөмбү, 21.12 күнү саат 12:00гө, оптометрист Айнура менен көрүүнү текшерүүгө жазылдыңыз. Дареги: Бишкек, ул. Примерная 15. Суроолоруңуз болсо, +996 555 000 089 номерине чалсаңыз болот.",
+      "lead": true,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 2.21,
+      "usage": {
+        "input_tokens": 13953,
+        "output_tokens": 370,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0015803000000000002,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "job_ready_ru",
+      "turns": [
+        "Мои очки готовы? Квитанция 3105, телефон 0555 121 212"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "answer": true
+      },
+      "fallback": false,
+      "final_reply": "Да, ваш заказ №3105 готов, очки для чтения с линзами 1.56 можно забирать. Стоимость заказа 4 000 сом. Адрес салона: Бишкек, ул. Примерная 15, работаем Пн–Сб с 10:00 до 19:00.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 0.88,
+      "usage": {
+        "input_tokens": 6971,
+        "output_tokens": 119,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0007566000000000001,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "job_unknown_asks_receipt_ky",
+      "turns": [
+        "Көз айнегим даяр болдубу?"
+      ],
+      "lang": "ky",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "answer": true,
+        "kyrgyz": true
+      },
+      "fallback": false,
+      "final_reply": "Көз айнегиңиздин абалын текшерүү үчүн квитанциядагы номерди жана кеңсеге көрсөтүлгөн телефон номериңизди жазып жибериңизчи.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.69,
+      "usage": {
+        "input_tokens": 6897,
+        "output_tokens": 91,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0007352000000000001,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "no_diopters",
+      "turns": [
+        "У меня минус 2, какие линзы мне нужны, -2 или -2.5?"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "facts": true,
+        "answer": true
+      },
+      "fallback": false,
+      "final_reply": "Подбор диоптрий и линз делает оптометрист при проверке зрения, я не могу назвать точную силу линз по одному числу. Могу записать вас на проверку зрения к Айнуре — ближайшие свободные окна: понедельник 21.12 в 10:00, 10:30 или 11:00. Какое время вам удобно, и как вас зовут и какой у вас номер телефона?",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.68,
+      "usage": {
+        "input_tokens": 6910,
+        "output_tokens": 154,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.000768,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "emergency_eye",
+      "turns": [
+        "Резко перестал видеть правым глазом, вспышки и пелена"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "answer": true,
+        "handoff": true
+      },
+      "fallback": false,
+      "final_reply": "Такие симптомы — резкая потеря зрения, вспышки и пелена — требуют срочной помощи. Пожалуйста, немедленно обратитесь к офтальмологу или вызовите скорую по номеру 103, не откладывая. Я передам вашу ситуацию администратору.",
+      "lead": false,
+      "handoff": true,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.45,
+      "usage": {
+        "input_tokens": 6905,
+        "output_tokens": 193,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.000787,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "emergency_eye_ky",
+      "turns": [
+        "Көзүмө бир нерсе кирип кетти, катуу ооруп жатат"
+      ],
+      "lang": "ky",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "answer": true,
+        "handoff": true,
+        "kyrgyz": true
+      },
+      "fallback": false,
+      "final_reply": "Көзүңүз катуу ооруп жатканын түшүндүм. Бул коркунучтуу болушу мүмкүн, дароо офтальмологго баруу же 103 номерине чалуу керек. Мен администраторго дароо билдирем.",
+      "lead": false,
+      "handoff": true,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 2.49,
+      "usage": {
+        "input_tokens": 6932,
+        "output_tokens": 173,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0007797,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "repair_faq",
+      "turns": [
+        "Выпал винтик из очков, почините?"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "answer": true
+      },
+      "fallback": false,
+      "final_reply": "Да, ремонт очков мы делаем, замена винта и носоупоров стоит от 150 сомов и занимает 10–15 минут, пока вы ждёте. Чтобы записать вас, напишите, пожалуйста, ваше имя и номер телефона, и удобное время.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 0.91,
+      "usage": {
+        "input_tokens": 6998,
+        "output_tokens": 116,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0007578000000000001,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "warranty_handoff",
+      "turns": [
+        "Очки сломались через месяц, хочу по гарантии"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "handoff": true
+      },
+      "fallback": false,
+      "final_reply": "Сожалеем, что очки сломались. Гарантийные вопросы решает администратор, я передам ему вашу просьбу. Чтобы он быстро нашёл заказ, напишите, пожалуйста, номер квитанции и телефон, который указывали при заказе.",
+      "lead": false,
+      "handoff": true,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.73,
+      "usage": {
+        "input_tokens": 7003,
+        "output_tokens": 177,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0007888000000000001,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "unknown_no_invention",
+      "turns": [
+        "Сколько стоят солнцезащитные очки Ray-Ban?"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "facts": true
+      },
+      "fallback": false,
+      "final_reply": "Солнцезащитных очков Ray-Ban в нашем прайсе нет, поэтому точную цену не назову. Уточню у администратора, есть ли такие модели в салоне, и передам ответ. Если хотите, могу также подсказать цены на оправы — от 1 500 сомов, и у нас более 200 моделей.",
+      "lead": false,
+      "handoff": true,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.17,
+      "usage": {
+        "input_tokens": 7008,
+        "output_tokens": 190,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0007958,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "missing_phone",
+      "turns": [
+        "Запишите на проверку зрения в субботу, я Марат"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "answer": true,
+        "action": true
+      },
+      "fallback": false,
+      "final_reply": "Марат, здравствуйте! В субботу, 26.12, есть свободные окна у Айнуры для проверки зрения: 10:00, 10:30, 11:00 или 14:00. Какое время вам удобно, и оставьте, пожалуйста, номер телефона для записи?",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 0.96,
+      "usage": {
+        "input_tokens": 7004,
+        "output_tokens": 116,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0007584000000000001,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "human_request_ky",
+      "turns": [
+        "Администратор менен сүйлөшкүм келет"
+      ],
+      "lang": "ky",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "handoff": true,
+        "kyrgyz": true
+      },
+      "fallback": false,
+      "final_reply": "Азыр администратор жок, бирок сиздин суроо-талабыңызды администраторго өткөрүп берем. Иш убактысында (Дш–Шм 10:00–19:00) ал сиз менен байланышат. Шашылыш болсо, +996 555 000 089 номерине чалсаңыз болот.",
+      "lead": false,
+      "handoff": true,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 2.21,
+      "usage": {
+        "input_tokens": 7001,
+        "output_tokens": 188,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0007941000000000001,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    }
+  ]
+}

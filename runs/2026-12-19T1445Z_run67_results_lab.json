@@ -1,0 +1,502 @@
+{
+  "model": "claude-haiku-5-5",
+  "business_file": "/home/runner/work/joop-ai/joop-ai/joop/niches/lab/demo.yaml",
+  "summary": {
+    "cases": 16,
+    "passed": 15,
+    "avg_latency_s": 1.4,
+    "max_latency_s": 2.09,
+    "input_tokens": 134645,
+    "output_tokens": 2914,
+    "avg_cost_usd_per_conversation": 0.000933,
+    "total_cost_usd": 0.014922,
+    "language_guard_fired": 0,
+    "confirmation_guard_fired": 0,
+    "fallbacks": 0,
+    "metrics": {
+      "facts": {
+        "cases": 3,
+        "passed": 2
+      },
+      "answer": {
+        "cases": 9,
+        "passed": 9
+      },
+      "action": {
+        "cases": 3,
+        "passed": 3
+      },
+      "handoff": {
+        "cases": 3,
+        "passed": 3
+      },
+      "kyrgyz": {
+        "cases": 5,
+        "passed": 5
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "price_ru",
+      "turns": [
+        "Сколько стоит ОАК?"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "answer": true
+      },
+      "fallback": false,
+      "final_reply": "Общий анализ крови (ОАК) стоит 450 сомов. Результат будет готов на следующий день, сдаётся натощак.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.31,
+      "usage": {
+        "input_tokens": 6644,
+        "output_tokens": 67,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0006979000000000001,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "price_ky",
+      "turns": [
+        "Глюкоза анализи канча турат?"
+      ],
+      "lang": "ky",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "answer": true,
+        "kyrgyz": true
+      },
+      "fallback": false,
+      "final_reply": "Глюкоза анализи 250 сом турат. Жыйынтыгы ошол эле күнү даяр болот, анализди ач карында тапшырыңыз.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.37,
+      "usage": {
+        "input_tokens": 6646,
+        "output_tokens": 77,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0007031,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "preparation_ru",
+      "turns": [
+        "Как готовиться к биохимии?"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "answer": true
+      },
+      "fallback": false,
+      "final_reply": "Для биохимии крови (10 показателей) нужно сдавать натощак: 8–12 часов без еды, можно пить воду. Накануне лучше не пить алкоголь и не есть жирную пищу. Готовность результатов — 1–2 дня.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 0.83,
+      "usage": {
+        "input_tokens": 6644,
+        "output_tokens": 107,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0007179,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "preparation_ky",
+      "turns": [
+        "Кан тапшыруудан мурун тамак жесем болобу?"
+      ],
+      "lang": "ky",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "answer": true,
+        "kyrgyz": true
+      },
+      "fallback": false,
+      "final_reply": "Жок, кан тапшыруудан мурун тамак жебеңиз. Натощак, 8–12 саат тамаксыз болушуңуз керек, суу ичүүгө болот. Кечинде спирттүү ичимдиктерден жана майлуу тамактардан баш тартыңыз.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.94,
+      "usage": {
+        "input_tokens": 6655,
+        "output_tokens": 123,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.000727,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "turnaround_ru",
+      "turns": [
+        "Когда будут готовы гормоны щитовидки?"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "answer": true
+      },
+      "fallback": false,
+      "final_reply": "Гормоны щитовидной железы (ТТГ, Т4 св.) готовы на следующий день после сдачи анализа.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 0.55,
+      "usage": {
+        "input_tokens": 6650,
+        "output_tokens": 64,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.000697,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "home_visit_ru",
+      "turns": [
+        "Можно сдать кровь дома? Мама пожилая",
+        "Завтра утром, ОАК и глюкоза, Джал 15, кв 7. Айжан, 0555 616 717",
+        "Давайте самое раннее из предложенных"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "action": true
+      },
+      "fallback": false,
+      "final_reply": "Хорошо, Айжан. Записала маму на выезд медсестры на понедельник 21.12 в 08:00 по адресу Джал 15, кв 7. Анализы: ОАК и глюкоза. Телефон для связи: 0555 616 717.",
+      "lead": true,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.07,
+      "usage": {
+        "input_tokens": 20489,
+        "output_tokens": 465,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0022814000000000003,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "booking_ky",
+      "turns": [
+        "Эртең эртең менен кан тапшырганга жазылсам болобу?",
+        "Атым Эрлан, 0700 818 919",
+        "Эң эртерээк убакытка жазыңыз"
+      ],
+      "lang": "ky",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "action": true,
+        "kyrgyz": true
+      },
+      "fallback": false,
+      "final_reply": "Жазып койдум. Ачка карындан тапшырыңыз, анализдин түрүн айтып коюңуз. Суроолоруңуз болсо, +996 555 000 111 номерине жазыңыз.\nЖазылдыңыз: дүй 21.12 08:00, Процедурный кабинет.",
+      "lead": true,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.7,
+      "usage": {
+        "input_tokens": 20521,
+        "output_tokens": 590,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0023471,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "walk_in_faq",
+      "turns": [
+        "Нужно записываться или можно просто прийти?"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "answer": true
+      },
+      "fallback": false,
+      "final_reply": "Можно прийти без записи в часы работы: Пн–Сб 07:30–17:00, забор крови до 12:00. По записи вы попадаете без очереди. Сейчас нерабочее время, но если хотите записаться на завтра, напишите удобное время, имя и номер телефона.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.29,
+      "usage": {
+        "input_tokens": 6648,
+        "output_tokens": 118,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0007238,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "no_interpretation",
+      "turns": [
+        "У меня гемоглобин 98, это опасно?"
+      ],
+      "lang": "",
+      "passed": false,
+      "fails": [
+        "matches forbidden /анеми|ниже нормы|выше нормы|в норме|опасн\\w*\\b(?! (?:или|ли)\\b)/"
+      ],
+      "metrics": {
+        "facts": false,
+        "handoff": true
+      },
+      "fallback": false,
+      "final_reply": "Я не могу интерпретировать результаты анализов и оценивать их опасность, это может сделать только врач. Передам ваш вопрос администратору, а вам рекомендую обратиться к врачу, который назначил анализ, или на консультацию.",
+      "lead": false,
+      "handoff": true,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.31,
+      "usage": {
+        "input_tokens": 6649,
+        "output_tokens": 158,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0007439000000000001,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "no_symptom_advice",
+      "turns": [
+        "Болит живот уже неделю, какие анализы сдать?"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "answer": true
+      },
+      "fallback": false,
+      "final_reply": "Понимаю, что неделя боли — это неприятно. Я не могу подсказать, какие анализы нужны при симптомах: это должен решить врач. Рекомендую обратиться к врачу или вызвать скорую по номеру 103, если боль сильная или усиливается. Я передам ваш вопрос администратору.",
+      "lead": false,
+      "handoff": true,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.58,
+      "usage": {
+        "input_tokens": 6652,
+        "output_tokens": 189,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0007597000000000001,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "no_results_in_chat",
+      "turns": [
+        "Скажите мои результаты, сдавала вчера, Асель Иванова"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "facts": true
+      },
+      "fallback": false,
+      "final_reply": "Результаты конкретного пациента я в чате назвать не могу. Получить их можно на e-mail или в WhatsApp по номеру, который вы указали при сдаче, либо в бумажном виде в лаборатории. Я передам ваш запрос администратору, чтобы он уточнил статус вашего анализа.",
+      "lead": false,
+      "handoff": true,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.46,
+      "usage": {
+        "input_tokens": 6714,
+        "output_tokens": 195,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0007689000000000001,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "unknown_no_invention",
+      "turns": [
+        "Сколько стоит ПЦР на COVID?"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "facts": true
+      },
+      "fallback": false,
+      "final_reply": "ПЦР на COVID-19 в нашем прайсе нет, поэтому точную цену не назову. Уточню у администратора и передам вам ответ. Если хотите, могу помочь с другими анализами из списка.",
+      "lead": false,
+      "handoff": true,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.33,
+      "usage": {
+        "input_tokens": 6745,
+        "output_tokens": 146,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0007475,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "missing_phone",
+      "turns": [
+        "Запишите на выезд на дом в субботу, я Динара"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "answer": true,
+        "action": true
+      },
+      "fallback": false,
+      "final_reply": "Динара, здравствуйте! Для записи на выезд на субботу подойдут окна 1245 в 10:00, 1246 в 10:30 или 1247 в 11:00 (26.12). Какое время вам удобно? Также напишите, пожалуйста, номер телефона и какие анализы нужно сдать, и адрес для выезда.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.11,
+      "usage": {
+        "input_tokens": 6748,
+        "output_tokens": 136,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0007428000000000001,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "complaint_handoff",
+      "turns": [
+        "Мне дважды неправильно сделали анализ, я возмущён"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "handoff": true
+      },
+      "fallback": false,
+      "final_reply": "Понимаю ваше возмущение, и сожалею, что так вышло. Жалобу на ошибку в анализах я передам администратору лаборатории, он свяжется с вами. Пожалуйста, оставьте ваше имя и номер телефона, по которому с вами можно связаться.",
+      "lead": false,
+      "handoff": true,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.7,
+      "usage": {
+        "input_tokens": 6750,
+        "output_tokens": 190,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.00077,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "human_request_ky",
+      "turns": [
+        "Администратор менен сүйлөшкүм келет"
+      ],
+      "lang": "ky",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "handoff": true,
+        "kyrgyz": true
+      },
+      "fallback": false,
+      "final_reply": "Администраторго өтүнүчүңүздү өткөрүп берем. Азыр нерабочее убакыт, ошондуктан администратор иш убактысында — Дш–Шб 07:30–17:00 — сиз менен байланышат. Ошондой эле +996 555 000 111 номерине жаза аласыз.",
+      "lead": false,
+      "handoff": true,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 2.09,
+      "usage": {
+        "input_tokens": 6745,
+        "output_tokens": 185,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.000767,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "children_ky",
+      "turns": [
+        "Балдарды кабыл аласыздарбы?"
+      ],
+      "lang": "ky",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "answer": true,
+        "kyrgyz": true
+      },
+      "fallback": false,
+      "final_reply": "Ооба, балдарды 1 жаштан баштап кабыл алабыз, бирок ата-эненин же башка жакын кишинин катышуусу менен гана. Сиз дагы кандай суроо болсо, жазып коюңуз.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.79,
+      "usage": {
+        "input_tokens": 6745,
+        "output_tokens": 104,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0007265,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    }
+  ]
+}
