@@ -7,7 +7,7 @@ from typing import Any
 
 import httpx
 
-from .base import MAX_MEDIA_BYTES, TELEGRAM_MAX, IncomingMessage, clip
+from .base import MAX_MEDIA_BYTES, TELEGRAM_MAX, IncomingMessage, TooLarge, clip
 
 
 def bot_id(token: str) -> str:
@@ -182,19 +182,23 @@ class TelegramClient:
             payload["reply_markup"] = {"remove_keyboard": True}
         return self._call("sendMessage", payload) is not None
 
-    def download(self, file_id: str) -> bytes | None:
-        """A file the customer sent (a voice message), at most MAX_MEDIA_BYTES."""
+    def download(self, file_id: str, limit: int = MAX_MEDIA_BYTES) -> bytes | None:
+        """A file the customer sent, at most `limit` bytes (TooLarge above it); None when Telegram no longer gives it."""
         info = self._call("getFile", {"file_id": file_id})
         path = (info or {}).get("file_path")
-        if not path or int((info or {}).get("file_size") or 0) > MAX_MEDIA_BYTES:
+        if not path:
             return None
+        if int((info or {}).get("file_size") or 0) > limit:
+            raise TooLarge
         try:
             response = self.http.get(self._base.replace("/bot", "/file/bot", 1) + "/" + path, timeout=30.0)
         except httpx.HTTPError as exc:
             log.warning("Telegram file download failed: %s", type(exc).__name__)  # the URL holds the token
             return None
-        if response.status_code >= 400 or len(response.content) > MAX_MEDIA_BYTES:
+        if response.status_code >= 400:
             return None
+        if len(response.content) > limit:
+            raise TooLarge
         return response.content
 
     def get_me(self) -> dict[str, Any] | None:

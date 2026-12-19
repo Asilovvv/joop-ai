@@ -3,10 +3,12 @@
 import dataclasses
 
 import httpx
+import pytest
 from sqlmodel import select
 
 from joop import db, voice
 from joop.agent.llm import AgentReply
+from joop.channels.base import TooLarge
 from joop.channels.meta import InstagramClient, WhatsAppClient, parse_instagram, parse_whatsapp
 from joop.channels.telegram import TelegramClient, parse_update
 from joop.dispatch import process_incoming
@@ -69,7 +71,8 @@ def test_downloads_per_channel():
     assert ig.download("https://cdn.fbsbx.com/v/a.mp4") == AUDIO
     assert ig.download("https://evil.test/a.mp4") is None and ig.download("http://cdn.fbsbx.com/a") is None  # only Meta's https
     big = _http({"https://tg.test/botT0K/getFile": httpx.Response(200, json={"ok": True, "result": {"file_path": "v", "file_size": 11 * 2**20}})}, [])
-    assert TelegramClient(big, "https://tg.test", "T0K").download("VOICE-1") is None  # over 10 MB: not downloaded
+    with pytest.raises(TooLarge):  # over 10 MB: not downloaded, and the caller knows why
+        TelegramClient(big, "https://tg.test", "T0K").download("VOICE-1")
 
 
 def test_elevenlabs_request_and_answer(settings):
