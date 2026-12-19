@@ -29,7 +29,8 @@ from ..models import Booking, Business, Conversation, ConversationNote, Faq, Lea
 from ..niches import Pack, get_pack, joined
 from ..phone import normalize_phone
 from ..pricing import cost_usd, empty_usage
-from ..slots import claim_slot, free_slots, lead_for, release_slot, requested_time, seats_left, seats_needed
+from ..slots import (claim_slot, free_slots, lead_for, named_time, names_a_day_or_a_time, release_slot, requested_time,
+                     seats_left, seats_needed)
 from ..security import new_link_code
 from ..stats import is_test
 from ..timeutil import fmt_slot, is_off_hours, parse_closed_dates, utc_to_local, utcnow
@@ -1051,9 +1052,26 @@ def _try_booking(
 
     slot_id = data.get("slot_id")
     slot = session.get(Slot, slot_id) if slot_id else None
+    named_is_free = True
+    if slot is not None and slot.business_id == business.id:
+        wanted = _time_the_customer_named(session, business, conv, reply, now)
+        if wanted is not None and slot.start != wanted:
+            # The model takes a time by its number from a list of up to 200 lines and sometimes copies a neighbour's:
+            # «на четверг в 15:00» was saved as Wednesday 15:00 while the reply said Thursday (demo server, 19.12.2026).
+            # The customer named the time, so that time is booked, with the person the model chose, or nothing is.
+            named = session.exec(select(Slot).where(
+                Slot.business_id == business.id, Slot.staff_id == slot.staff_id, Slot.start == wanted, Slot.status == "free",
+            )).first()
+            log.warning("%s: the model chose %s for a customer who named %s: %s", business.slug, fmt_slot(slot.start),
+                        fmt_slot(wanted), "the named time is booked" if named else "nothing is booked")
+            if named is not None:
+                slot = named
+            else:
+                named_is_free = False  # the «уже занято» answer below, with this person's other free times
     member = session.get(Staff, slot.staff_id) if slot else None
     usable = (
         slot is not None
+        and named_is_free
         and slot.business_id == business.id
         and slot.status == "free"
         and slot.start > now_local
@@ -1136,6 +1154,40 @@ def _try_booking(
     session.add(conv)
     session.flush()
     return reply, booking
+
+
+def _time_the_customer_named(session: Session, business: Business, conv: Conversation, reply: str, now: datetime) -> datetime | None:
+    """The day and time this booking is for, in the customer's own words; None when the code cannot tell.
+
+    - The message being answered names one day and one time («на четверг в 15:00, Айбек, 0555…»): that is the time.
+    - It names neither (a name and a phone number): the last message that named both, and only when the model's
+      reply names that day and that time and no other time. The customer said it and the model repeats it, so only
+      the number the model chose can be wrong.
+    - It names a day or a time alone («давайте в 16:00», «лучше в пятницу»): the customer is choosing anew, and the
+      code does not hold them to earlier words.
+
+    Each message is read against the day it was sent: «завтра», written yesterday, is today."""
+    rows = session.exec(
+        select(Message.text, Message.created_at)
+        .where(Message.conversation_id == conv.id, Message.role == "customer", Message.created_at >= now - HISTORY_WINDOW)
+        .order_by(Message.id.desc())
+        .limit(4)
+    ).all()
+    if not rows:
+        return None
+    sent = [(text or "", utc_to_local(at, business.timezone).date()) for text, at in rows]
+    last, last_day = sent[0]
+    wanted = named_time(last, last_day)
+    if wanted is not None or names_a_day_or_a_time(last, last_day):
+        return wanted
+    earlier = next((t for t in (named_time(text, day) for text, day in sent[1:]) if t is not None), None)
+    if earlier is None:
+        return None
+    today = utc_to_local(now, business.timezone).date()
+    repeated = confirmations.clock_times(reply) == {f"{earlier:%H:%M}"} and (
+        (earlier.day, earlier.month) in confirmations.named_days(reply, today) or earlier.weekday() in confirmations.weekdays(reply))
+    return earlier if repeated else None
+
 
 _TO_CYRILLIC = [("sh", "ш"), ("ch", "ч"), ("zh", "ж"), ("kh", "х"), ("ya", "я"), ("yu", "ю"), ("ts", "ц")]
 _LATIN = str.maketrans(dict(zip("abcdefghijklmnopqrstuvwxyz", "абкдефгхижклмнопкрстуввхиз")))
