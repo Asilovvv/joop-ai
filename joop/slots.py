@@ -277,6 +277,78 @@ def requested_time(text: str, today: date) -> datetime | None:
     return None
 
 
+# --- the one day and the one time a message names, for the check before a booking is saved --------
+
+_ANOTHER_WEEK = re.compile(r"следующ|через\s+недел|келерки|кийинки|эмки", re.I)
+_PHONE_RUN = re.compile(r"\+?\d[\d ()\-]{7,}\d")  # «0555 10 30 00» holds no time
+_CLOCK_RUN = re.compile(r"\d{1,2}[:.]\d{2}")
+_HOUR_ONLY = (
+    # «в 10», «к 9», «на 15», «саат 10»; not «на 23 декабря», «на 2 человек», «в 5 кабинет»
+    re.compile(r"(?<![а-яёa-z])(?:саат|в|к|на)\s+([01]?\d|2[0-3])\b(?![:.,]?\d)"
+               r"(?!\s*(?:человек|чел|персон|киши|гост|адам|орун|мест|кабинет|числ|янв|фев|мар|апр|ма[йяе]|июн|июл|авг|сен|окт|ноя|дек))",
+               re.I),
+    _TIMES[2],  # 10до, 12де
+)
+_AFTERNOON = re.compile(r"\bдня\b|после\s+обеда|түштөн\s+кийин", re.I)
+
+
+def _named(text: str, today: date) -> tuple[set[date], set[time], bool]:
+    """(the days, the times, whether the wording leaves the week open) a message names."""
+    # Here, not at the top: many modules import slots first, and confirmations brings the follow-up and channel code.
+    from .confirmations import clock_times, day_months, weekdays
+
+    text = _PHONE_RUN.sub(" ", text or "")
+    unclear = bool(_ANOTHER_WEEK.search(text))
+    days: set[date] = set()
+    rest = text
+    for pattern, shift in _DAY_WORDS:  # «послезавтра» holds «завтра»: a word is counted once
+        if pattern.search(rest):
+            days.add(today + timedelta(days=shift))
+            rest = pattern.sub(" ", rest)
+    for weekday in weekdays(text):
+        ahead = (weekday - today.weekday()) % 7
+        if ahead == 0:
+            unclear = True  # «в среду», said on a Wednesday: this one or the next
+        days.add(today + timedelta(days=ahead))
+    for day, month in day_months(text):
+        try:
+            named = date(today.year, month, day)
+            if named < today:
+                named = date(today.year + 1, month, day)  # «05.01», said in December
+        except ValueError:
+            unclear = True
+            continue
+        if (named - today).days > 60:
+            unclear = True  # a date that has passed, or one nobody books yet
+        days.add(named)
+    hours: set[tuple[int, int]] = {(int(x[:2]), int(x[3:])) for x in clock_times(text)}
+    rest = _CLOCK_RUN.sub(" ", text)  # «10:15те» is a quarter past ten, not also 15:00
+    hours |= {(int(m.group(1)), 0) for pattern in _HOUR_ONLY for m in pattern.finditer(rest)}
+    later = bool(_EVENING.search(text) or _AFTERNOON.search(text))
+    times = {time(h + 12 if later and h < 12 and (h < 7 or _EVENING.search(text)) else h, m) for h, m in hours}
+    return days, {t for t in times if 7 <= t.hour <= 23}, unclear
+
+
+def named_time(text: str, today: date) -> datetime | None:
+    """The one day and the one time a customer's message names: «на четверг в 15:00», «бейшемби күнү саат 10го»,
+    «завтра в 18:00», «06.11 в 12:00». None when the day or the time is missing, or when the words leave a choice:
+    two days, two times, «в следующий четверг», a weekday that is today, a date that has passed.
+
+    requested_time above reads only «сегодня», «завтра» and «послезавтра», and its answer goes into the prompt as a
+    hint. This one never reaches the model: the engine checks the model's choice of a time against it
+    (engine._time_the_customer_named)."""
+    days, times, unclear = _named(text, today)
+    if unclear or len(days) != 1 or len(times) != 1:
+        return None
+    return datetime.combine(next(iter(days)), next(iter(times)))
+
+
+def names_a_day_or_a_time(text: str, today: date) -> bool:
+    """«Давайте в 16:00», «лучше в пятницу»: the customer is choosing, even where named_time cannot tell what."""
+    days, times, unclear = _named(text, today)
+    return bool(days or times or unclear)
+
+
 def close_dates(session: Session, business: Business, days: set[date]) -> int:
     """Remove the free times on closed dates; returns how many bookings already fall on them (they stay: the owner
     moves or cancels them, the customer must hear it from a person). Altegio's schedule lives in Altegio."""
