@@ -12,7 +12,7 @@ import re
 import threading
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Callable
 
 from sqlmodel import Session, select
@@ -29,7 +29,8 @@ from ..models import Booking, Business, Conversation, ConversationNote, Faq, Lea
 from ..niches import Pack, get_pack, joined
 from ..phone import normalize_phone
 from ..pricing import cost_usd, empty_usage
-from ..slots import claim_slot, free_slots, lead_for, release_slot, requested_time, seats_left, seats_needed
+from ..slots import (claim_slot, free_slots, lead_for, named_time, names_a_day_or_a_time, release_slot, requested_time,
+                     seats_left, seats_needed)
 from ..security import new_link_code
 from ..stats import is_test
 from ..timeutil import fmt_slot, is_off_hours, parse_closed_dates, utc_to_local, utcnow
@@ -1009,11 +1010,15 @@ def _requested_slot_hint(
 
 def _alternatives(
     session: Session, business: Business, now_local: datetime, staff_id: int | None, min_capacity: int = 0,
-    min_seats: int = 1, hidden_staff: frozenset[int] = frozenset(),
+    min_seats: int = 1, hidden_staff: frozenset[int] = frozenset(), on_day: date | None = None,
 ) -> list[str]:
+    """`on_day`: the day the customer named. This person's free times of that day come first, when there are any."""
     lead = lead_for(business)
-    rows = (free_slots(session, business.id, now_local, staff_id=staff_id, limit=50, lead_minutes=lead)
-            if staff_id and staff_id not in hidden_staff else [])
+    rows: list = []
+    if staff_id and staff_id not in hidden_staff:
+        if on_day:
+            rows = free_slots(session, business.id, now_local, staff_id=staff_id, limit=50, lead_minutes=lead, on_day=on_day)
+        rows = rows or free_slots(session, business.id, now_local, staff_id=staff_id, limit=50, lead_minutes=lead)
     rows = [(slot, m) for slot, m in rows if seats_left(slot) >= min_seats][:3]
     if not rows:
         rows = [(slot, m) for slot, m in free_slots(session, business.id, now_local, limit=200, exclude_staff=hidden_staff,
@@ -1051,9 +1056,27 @@ def _try_booking(
 
     slot_id = data.get("slot_id")
     slot = session.get(Slot, slot_id) if slot_id else None
+    named_day: date | None = None  # set when the time the reply names cannot be booked
+    if slot is not None and slot.business_id == business.id:
+        wanted = _time_the_number_missed(session, business, conv, reply, slot.start, now)
+        if wanted is not None:
+            # The model takes a time by its number from a list of up to 200 lines and sometimes copies a neighbour's:
+            # «на четверг в 15:00» was saved as Wednesday 15:00 while the reply said Thursday (demo server, 19.12.2026).
+            # The customer named the time and the reply repeats it, so that time is booked, with the person the model
+            # chose, or nothing is. It is taken from the list the model is offered: not a closed day, not too soon.
+            offered = free_slots(session, business.id, now_local, staff_id=slot.staff_id, exclude_staff=hidden_staff,
+                                 lead_minutes=lead_for(business), on_day=wanted.date())
+            named = next((s for s, _ in offered if s.start == wanted), None)
+            log.warning("%s: the model chose %s for a customer who named %s: %s", business.slug, fmt_slot(slot.start),
+                        fmt_slot(wanted), "the named time is booked" if named else "nothing is booked")
+            if named is not None:
+                slot = named
+            else:
+                named_day = wanted.date()  # the «уже занято» answer below, with this person's free times of that day
     member = session.get(Staff, slot.staff_id) if slot else None
     usable = (
         slot is not None
+        and named_day is None
         and slot.business_id == business.id
         and slot.status == "free"
         and slot.start > now_local
@@ -1077,7 +1100,8 @@ def _try_booking(
         text += (" Есть места: " + "; ".join(options) + ". Какое время удобно?") if options else " Оставьте телефон — администратор подберёт время."
         return text, None
     if not usable or not claim_slot(session, slot.id, seats_needed(slot, party)):
-        options = _alternatives(session, business, now_local, slot.staff_id if slot else None, hidden_staff=hidden_staff)
+        options = _alternatives(session, business, now_local, slot.staff_id if slot else None, hidden_staff=hidden_staff,
+                                on_day=named_day)
         if options:
             text = "Извините, это время уже занято. Свободно: " + "; ".join(options) + ". Какое удобно?"
         else:
@@ -1136,6 +1160,51 @@ def _try_booking(
     session.add(conv)
     session.flush()
     return reply, booking
+
+
+def _time_the_number_missed(session: Session, business: Business, conv: Conversation, reply: str, chosen: datetime,
+                            now: datetime) -> datetime | None:
+    """The day and time the customer named and the model's reply repeats, where the number the model chose is for
+    another time; None where the number fits or the code cannot tell.
+
+    The customer's time:
+    - The message being answered names one day and one time («на четверг в 15:00, Айбек, 0555…»): that one.
+    - It names neither (a name and a phone number): the last message that named both.
+    - It names a day or a time alone («давайте в 16:00», «лучше в пятницу»): the customer is choosing anew, and the
+      code does not hold them to earlier words.
+    Each message is read against the day it was sent: «завтра», written yesterday, is today. A message that came
+    after the one being answered, while the model was thinking, is answered by its own reply and is not read here.
+
+    The reply has to name that time and that day, and no other day, and not the time of the chosen number. Then the
+    model's words and its number disagree, and the words are the customer's own. Where the reply names what it chose
+    («в 15:00 занято, записала на 16:00», «вместо пятницы — на субботу»), or the customer's message holds a time that
+    is not the visit's («вчера звонила в 15:00»), the model read the request, and the choice stays the model's."""
+    rows = session.exec(
+        select(Message.text, Message.created_at)
+        .where(Message.conversation_id == conv.id, Message.role == "customer",
+               Message.created_at >= now - HISTORY_WINDOW, Message.created_at <= now)
+        .order_by(Message.id.desc())
+        .limit(4)
+    ).all()
+    if not rows:
+        return None
+    sent = [(text or "", utc_to_local(at, business.timezone).date()) for text, at in rows]
+    last, last_day = sent[0]
+    wanted = named_time(last, last_day)
+    if wanted is None and not names_a_day_or_a_time(last, last_day):
+        wanted = next((t for t in (named_time(text, day) for text, day in sent[1:]) if t is not None), None)
+    if wanted is None or wanted == chosen:
+        return None
+    times = confirmations.clock_times(reply)
+    if f"{wanted:%H:%M}" not in times or (chosen.time() != wanted.time() and f"{chosen:%H:%M}" in times):
+        return None
+    day, weekday = (wanted.day, wanted.month), wanted.weekday()
+    days = confirmations.named_days(reply, utc_to_local(now, business.timezone).date())
+    weekdays = confirmations.weekdays(reply)
+    if (days - {day}) or (weekdays - {weekday}) or not (day in days or weekday in weekdays):
+        return None
+    return wanted
+
 
 _TO_CYRILLIC = [("sh", "ш"), ("ch", "ч"), ("zh", "ж"), ("kh", "х"), ("ya", "я"), ("yu", "ю"), ("ts", "ц")]
 _LATIN = str.maketrans(dict(zip("abcdefghijklmnopqrstuvwxyz", "абкдефгхижклмнопкрстуввхиз")))

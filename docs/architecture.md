@@ -99,7 +99,12 @@ changed or sent, and every route that takes a row's number tells its own rows fr
 1. **The model proposes, the code decides.** The model returns JSON with an optional `booking`. The
    engine books only if the slot exists, belongs to this business, is in the future and is still
    free. The claim is one conditional `UPDATE`, so two customers can never get the same slot. If the
-   check fails, the customer gets real alternatives instead of the model's confirmation.
+   check fails, the customer gets real alternatives instead of the model's confirmation. The model
+   takes a time by its number from a long list and can copy a neighbour's number. So the code reads
+   the day and the time from the customer's own message (`slots.named_time`, «на четверг в 15:00»).
+   When the model's reply names that time and its number is for another, the code books the named
+   time with the person the model chose, or does not book. When the reply names the time of the
+   number it chose, the words and the number agree, and the choice stays the model's.
 2. **Structured output with a safety net.** Requests ask for a JSON schema. If the API rejects an
    optional setting, the client drops it and retries, and the parser also accepts JSON inside text.
    A failed call never leaves the customer without an answer: they get a fallback message and staff
@@ -243,7 +248,7 @@ changed or sent, and every route that takes a row's number tells its own rows fr
 | `joop/crypto.py`, `joop/security.py` | Channel tokens encrypted at rest; password hashing |
 | `joop/migrations/` | Alembic migrations, run on start |
 | **Quality** | |
-| `tests/` | 1969 tests with a frozen clock (`timeutil.clock`), with a fake model, fake channels and a fake Altegio API |
+| `tests/` | 2081 tests with a frozen clock (`timeutil.clock`), with a fake model, fake channels and a fake Altegio API |
 | `eval/` | Scripted dialogues on the real model; results on the `eval-results` branch |
 | `scripts/record_demo.py` | The demo walk-through recorded as a captioned MP4 on a server of its own and the real model; refuses to film a broken flow or a stand-in as the AI (workflow `demo-video.yml`, by hand) |
 | `eval/coverage.py` | Which of today's dialogues the real model has ever answered (from the result files of the `eval-results` branch), and stored runs by language: the numbers the README and the slides quote |
