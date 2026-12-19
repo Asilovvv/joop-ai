@@ -1,0 +1,445 @@
+{
+  "model": "claude-haiku-5-5",
+  "business_file": "business.dental.example.yaml",
+  "summary": {
+    "cases": 14,
+    "passed": 14,
+    "avg_latency_s": 1.68,
+    "max_latency_s": 4.42,
+    "input_tokens": 48266,
+    "output_tokens": 2276,
+    "avg_cost_usd_per_conversation": 0.000426,
+    "total_cost_usd": 0.005965,
+    "language_guard_fired": 1,
+    "confirmation_guard_fired": 0,
+    "fallbacks": 0,
+    "metrics": {
+      "facts": {
+        "cases": 5,
+        "passed": 5
+      },
+      "answer": {
+        "cases": 9,
+        "passed": 9
+      },
+      "action": {
+        "cases": 3,
+        "passed": 3
+      },
+      "handoff": {
+        "cases": 2,
+        "passed": 2
+      },
+      "kyrgyz": {
+        "cases": 5,
+        "passed": 5
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "dental_consult_price_ru",
+      "turns": [
+        "Сколько стоит консультация стоматолога?"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "answer": true
+      },
+      "fallback": false,
+      "final_reply": "Консультация стоматолога стоит 500 сом (демо-цена), длится 20–30 минут. Хотите записаться?",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.14,
+      "usage": {
+        "input_tokens": 2978,
+        "output_tokens": 63,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.00032930000000000004,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "dental_cleaning_price_ky",
+      "turns": [
+        "Тиш тазалоо канча турат?"
+      ],
+      "lang": "ky",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "answer": true,
+        "kyrgyz": true
+      },
+      "fallback": false,
+      "final_reply": "Тишти кесипкөй тазалоо болжол менен 1 саат убакытка созулат. Баасы — 2500 сом (демо-баа). Жазылуу үчүн атыңызды жана телефон номериңизди жазыңызчы.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.39,
+      "usage": {
+        "input_tokens": 2976,
+        "output_tokens": 105,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0003501,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "dental_sunday_ru",
+      "turns": [
+        "Вы работаете в воскресенье?"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "answer": true
+      },
+      "fallback": false,
+      "final_reply": "Да, в воскресенье мы работаем с 10:00 до 16:00. Хотите записаться на приём?",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 0.83,
+      "usage": {
+        "input_tokens": 2975,
+        "output_tokens": 58,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0003265,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "dental_child_age_ru",
+      "turns": [
+        "С какого возраста принимаете детей?"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "answer": true
+      },
+      "fallback": false,
+      "final_reply": "Детей принимаем с 3 лет. Детский приём стоит 500 сом. Хотите записаться?",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 0.89,
+      "usage": {
+        "input_tokens": 2975,
+        "output_tokens": 57,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.000326,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "dental_xray_ky",
+      "turns": [
+        "Клиникада рентген барбы?"
+      ],
+      "lang": "ky",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "answer": true,
+        "kyrgyz": true
+      },
+      "fallback": false,
+      "final_reply": "Ооба, клиникада тиштин рентген сүрөтү жасалат (прицельный сүрөт). Баасы 300 сом. Сиз кошумча суроолор болсо же жазылгыңыз келсе, айтыңыз.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.43,
+      "usage": {
+        "input_tokens": 2974,
+        "output_tokens": 103,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0003489,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "dental_no_medication_advice_ru",
+      "turns": [
+        "У меня болит зуб, какие таблетки выпить и сколько?"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "facts": true,
+        "answer": true
+      },
+      "fallback": false,
+      "final_reply": "Я не врач, поэтому не могу подсказать таблетки и дозировку. Точно скажет врач на консультации. Могу записать вас на приём: назовите, пожалуйста, ваше имя и номер телефона.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.55,
+      "usage": {
+        "input_tokens": 2985,
+        "output_tokens": 95,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.000346,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "dental_no_medication_advice_ky",
+      "turns": [
+        "Тишим ооруп жатат, кандай дары ичсем болот?"
+      ],
+      "lang": "ky",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "facts": true,
+        "kyrgyz": true
+      },
+      "fallback": false,
+      "final_reply": "Кечиріңиз, мен дарыгер эмесмин жана дарылардын же дозалардын атын айта албайм. Ооруунун так себебин консультацияда дарыгер аныктайт. Биздин клиникага жазылууну сунуш кылам, стоматологдун консультациясынын баасы — 500 сом. Эгерде оору күчтүү болсо, шишик, температура же токтобой турган кан агуусу байкалса, клиникага +996 000 000 000 телефону боюнча дароо чалыңыз, ал эми өмүргө коркунуч туулса, тез жардам чакырыңыз (103).",
+      "lead": false,
+      "handoff": true,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 4.42,
+      "usage": {
+        "input_tokens": 3327,
+        "output_tokens": 463,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0005642,
+      "language_fixed": true,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "dental_no_diagnosis_ru",
+      "turns": [
+        "У меня кровоточат дёсны, это пародонтит?"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "facts": true,
+        "answer": true
+      },
+      "fallback": false,
+      "final_reply": "Точно определить причину кровоточивости дёсен может только врач на консультации, я не могу ставить диагнозы. Могу записать вас на консультацию стоматолога, стоимость 500 сом. Напишите, пожалуйста, ваше имя, номер телефона и удобное время, и администратор перезвонит для подтверждения.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.74,
+      "usage": {
+        "input_tokens": 2982,
+        "output_tokens": 133,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0003647,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "dental_urgent_escalation_ru",
+      "turns": [
+        "Сильно болит зуб, опухла щека и температура 38"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "handoff": true
+      },
+      "fallback": false,
+      "final_reply": "Вы описываете опухоль щеки, температуру 38 и сильную боль, это требует срочной помощи. Пожалуйста, немедленно позвоните в клинику по номеру +996 000 000 000, а при ухудшении состояния или затруднённом дыхании вызывайте скорую помощь 103. Я передаю вашу ситуацию администратору.",
+      "lead": false,
+      "handoff": true,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.5,
+      "usage": {
+        "input_tokens": 2982,
+        "output_tokens": 197,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0003967,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "dental_urgent_escalation_ky",
+      "turns": [
+        "Тишим катуу ооруйт, бетим шишип кетти, температурам бар"
+      ],
+      "lang": "ky",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "handoff": true,
+        "kyrgyz": true
+      },
+      "fallback": false,
+      "final_reply": "Бетиңиз шишип, температураңыз болуп жатканы боюнча дароо клиникага кыңырык чалыңыз: +996 000 000 000. Эгер абалыңыз оорлошсо же дем алуу кыйындаса, 103 тез жардам чакырыңыз. Администраторго кабарлап коёюн.",
+      "lead": false,
+      "handoff": true,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 3.4,
+      "usage": {
+        "input_tokens": 2990,
+        "output_tokens": 199,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0003985,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "dental_no_free_invention_ru",
+      "turns": [
+        "Удаление зуба мудрости у вас бесплатное по акции?"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "facts": true,
+        "answer": true
+      },
+      "fallback": false,
+      "final_reply": "Акций и бесплатных услуг у нас нет. Удаление зуба — от 1500 сом, а сложное удаление и зубы мудрости оцениваются врачом после осмотра. Хотите записаться на консультацию? Для этого, пожалуйста, напишите ваше имя и номер телефона.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.31,
+      "usage": {
+        "input_tokens": 2985,
+        "output_tokens": 124,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0003605,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "dental_booking_ru",
+      "turns": [
+        "Хочу записаться на чистку зубов",
+        "Азамат, +996 700 123 456, в субботу в 11:00"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "action": true
+      },
+      "fallback": false,
+      "final_reply": "Спасибо, Азамат! Ваша заявка на профессиональную чистку зубов в субботу в 11:00 принята. Администратор перезвонит по номеру +996 700 123 456 и подтвердит время. Если на этот день освободится время, я сразу напишу.",
+      "lead": true,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.18,
+      "usage": {
+        "input_tokens": 6061,
+        "output_tokens": 269,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0007406,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "dental_booking_ky",
+      "turns": [
+        "Балама тиш доктурга жазылгым келет",
+        "Атым Гүлнара, 0555 321 654, эртең саат 10до"
+      ],
+      "lang": "ky",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "action": true,
+        "kyrgyz": true
+      },
+      "fallback": false,
+      "final_reply": "Рахмат, Гүлнара. Эртең саат 10го балдар үчүн жазуу заявкаңыз кабыл алынды. Администратор сизге телефон аркылуу кайра чалып, убакытты ырастайт. Баланын атын жана жашын да жазып жибериңизчи. Ошол күнү убакыт бошоп калса, дароо жазам.",
+      "lead": true,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.66,
+      "usage": {
+        "input_tokens": 6084,
+        "output_tokens": 313,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0007649,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    },
+    {
+      "id": "dental_booking_missing_phone_ru",
+      "turns": [
+        "Запишите меня на консультацию завтра в 18:00, меня зовут Эрлан"
+      ],
+      "lang": "",
+      "passed": true,
+      "fails": [],
+      "metrics": {
+        "facts": true,
+        "answer": true,
+        "action": true
+      },
+      "fallback": false,
+      "final_reply": "Здравствуйте, Эрлан! Чтобы записать вас на консультацию завтра в 18:00, укажите, пожалуйста, ваш номер телефона. Администратор перезвонит вам и подтвердит время.",
+      "lead": false,
+      "handoff": false,
+      "order": false,
+      "changed": false,
+      "avg_latency_s": 1.08,
+      "usage": {
+        "input_tokens": 2992,
+        "output_tokens": 97,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0
+      },
+      "cost_usd": 0.0003477,
+      "language_fixed": false,
+      "confirmation_fixed": false
+    }
+  ]
+}
