@@ -154,7 +154,9 @@ to 0047 in one run, repeated without changes, with no foreign-key errors and all
 ## 8. Alert when the whole server is down
 
 The server tells you when the AI stops answering, but not when the server itself is gone (machine off, disk full,
-domain or certificate expired). A GitHub check does that from outside, every 10 minutes, for free:
+domain or certificate expired). A GitHub check does that from outside, for free. Its schedule asks for every
+10 minutes, but GitHub starts scheduled runs when it has capacity: on this repository, 18–20 December 2026, about
+every 3–6 hours. It tells you that the server was down, not the minute it went down:
 
 1. On GitHub: **Settings → Secrets and variables → Actions → Variables → New repository variable**:
    `JOOP_URL` = `https://joop.kg` (your `PUBLIC_BASE_URL`).
